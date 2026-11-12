@@ -1,50 +1,57 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import type { UserRole } from '../types'
+import styles from './Layout.module.css'
 
-const HR_NAV = [
-  { to: '/hr', label: '대시보드', end: true },
-  { to: '/hr/graph', label: '인재 그래프' },
-]
+const NAV: Record<UserRole, { to: string; label: string; end?: boolean }[]> = {
+  hr: [
+    { to: '/hr',       label: '대시보드',   end: true },
+    { to: '/hr/graph', label: '인재 그래프' },
+  ],
+  pm: [
+    { to: '/pm',       label: '인재 추천',  end: true },
+    { to: '/pm/graph', label: '그래프 탐색' },
+  ],
+  employee: [],
+  manager:  [],
+}
+
+const ROLE_LABEL: Record<UserRole, string> = {
+  hr: 'HR 담당자', pm: 'PM', employee: '일반 사원', manager: '상급자',
+}
 
 export function Layout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
-
-  const navItems = user?.role === 'hr' ? HR_NAV : []
+  const navItems = user ? NAV[user.role] : []
 
   return (
-    <div style={{ display: 'flex', height: '100vh', fontFamily: 'sans-serif' }}>
-      <aside style={{ width: 200, background: '#1a1a2e', color: '#fff', padding: '24px 0', display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
-        <div style={{ padding: '0 20px 24px', fontWeight: 700, fontSize: 18 }}>JevRa</div>
-        <nav style={{ flex: 1 }}>
+    <div className={styles.root}>
+      <aside className={styles.sidebar}>
+        <div className={styles.brand}>JevRa</div>
+        <nav className={styles.nav}>
           {navItems.map(item => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.end}
-              style={({ isActive }) => ({
-                display: 'block',
-                padding: '10px 20px',
-                color: isActive ? '#7c8cfb' : '#ccc',
-                textDecoration: 'none',
-                background: isActive ? 'rgba(124,140,251,0.1)' : 'transparent',
-              })}
+              className={({ isActive }) =>
+                `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
+              }
             >
               {item.label}
             </NavLink>
           ))}
         </nav>
-        <div style={{ padding: '16px 20px', fontSize: 13, color: '#aaa' }}>
-          <div>{user?.name}</div>
-          <button
-            onClick={() => { logout(); navigate('/login') }}
-            style={{ marginTop: 8, background: 'none', border: '1px solid #555', color: '#aaa', padding: '4px 10px', cursor: 'pointer', borderRadius: 4 }}
-          >
+        <div className={styles.foot}>
+          <div className={styles.footUser}>{user?.name}</div>
+          <div className={styles.footRole}>{user ? ROLE_LABEL[user.role] : ''}</div>
+          <button className={styles.logoutBtn} onClick={() => { logout(); navigate('/login') }}>
             로그아웃
           </button>
         </div>
       </aside>
-      <main style={{ flex: 1, overflow: 'auto', padding: 24, background: '#f8f9fa' }}>
+      <main className={styles.main}>
         <Outlet />
       </main>
     </div>

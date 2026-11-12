@@ -2,51 +2,59 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import type { UserRole } from '../types'
+import styles from './LoginPage.module.css'
 
-const ROLE_LABELS: Record<UserRole, string> = {
-  hr: 'HR 담당자',
-  pm: 'PM',
-  employee: '일반 사원',
-  manager: '상급자',
-}
+type Option = { role: UserRole; label: string; home: string; wip?: boolean }
 
-const ROLE_HOME: Record<UserRole, string> = {
-  hr: '/hr',
-  pm: '/login',
-  employee: '/login',
-  manager: '/login',
-}
+const OPTIONS: Option[] = [
+  { role: 'hr',       label: 'HR',      home: '/hr' },
+  { role: 'pm',       label: 'PM',      home: '/pm' },
+  { role: 'employee', label: '일반사원', home: '', wip: true },
+]
 
 export function LoginPage() {
   const [role, setRole] = useState<UserRole>('hr')
   const { login } = useAuth()
   const navigate = useNavigate()
 
+  const selected = OPTIONS.find(o => o.role === role)!
+
   const handleLogin = () => {
+    if (selected.wip) return
     login(role)
-    navigate(ROLE_HOME[role])
+    navigate(selected.home)
   }
 
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: '#f0f2f5' }}>
-      <div style={{ background: '#fff', padding: 40, borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', width: 320 }}>
-        <h1 style={{ margin: '0 0 24px', fontSize: 24 }}>JevRa 로그인</h1>
-        <label style={{ display: 'block', marginBottom: 8, fontSize: 14, color: '#555' }}>역할 선택</label>
-        <select
-          value={role}
-          onChange={e => setRole(e.target.value as UserRole)}
-          style={{ width: '100%', padding: '8px 12px', marginBottom: 20, border: '1px solid #ddd', borderRadius: 4, fontSize: 14 }}
-        >
-          {(Object.entries(ROLE_LABELS) as [UserRole, string][]).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
+    <div className={styles.root}>
+      <div className={styles.logo}>JevRa</div>
+      <div className={styles.card}>
+        <h1 className={styles.title}>로그인</h1>
+        <p className={styles.subtitle}>인재 관계 그래프 플랫폼</p>
+
+        <p className={styles.label}>역할 선택</p>
+        <div className={styles.seg}>
+          {OPTIONS.map(o => (
+            <button
+              key={o.role}
+              className={`${styles.segBtn} ${role === o.role ? styles.segBtnActive : ''}`}
+              onClick={() => setRole(o.role)}
+            >
+              {o.label}
+            </button>
           ))}
-        </select>
+        </div>
+
         <button
+          className={`${styles.loginBtn} ${selected.wip ? styles.loginBtnDisabled : ''}`}
           onClick={handleLogin}
-          style={{ width: '100%', padding: '10px', background: '#7c8cfb', color: '#fff', border: 'none', borderRadius: 4, fontSize: 15, cursor: 'pointer' }}
         >
           로그인
         </button>
+
+        {selected.wip && (
+          <p className={styles.wip}>일반사원 · 상급자 화면은 추후 제공 예정입니다</p>
+        )}
       </div>
     </div>
   )

@@ -5,6 +5,7 @@ import { LoginPage } from './pages/LoginPage'
 import { HrDashboardPage } from './pages/hr/HrDashboardPage'
 import { ReviewDetailPage } from './pages/hr/ReviewDetailPage'
 import { GraphPage } from './pages/hr/GraphPage'
+import { PmDashboardPage } from './pages/pm/PmDashboardPage'
 import type { UserRole } from './types'
 
 function RequireRole({ role }: { role: UserRole }) {
@@ -20,13 +21,22 @@ export default function App() {
       <HashRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+
           <Route element={<RequireRole role="hr" />}>
             <Route element={<Layout />}>
-              <Route path="/hr" element={<HrDashboardPage />} />
-              <Route path="/hr/review/:id" element={<ReviewDetailPage />} />
-              <Route path="/hr/graph" element={<GraphPage />} />
+              <Route path="/hr"              element={<HrDashboardPage />} />
+              <Route path="/hr/review/:id"   element={<ReviewDetailPage />} />
+              <Route path="/hr/graph"        element={<GraphPage />} />
             </Route>
           </Route>
+
+          <Route element={<RequireRole role="pm" />}>
+            <Route element={<Layout />}>
+              <Route path="/pm"       element={<PmDashboardPage />} />
+              <Route path="/pm/graph" element={<GraphPage />} />
+            </Route>
+          </Route>
+
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </HashRouter>
