@@ -1,6 +1,6 @@
 # JevRA Client
 
-React와 TypeScript 기반의 프론트엔드입니다.
+React + TypeScript + Electron 기반의 프론트엔드입니다.
 
 ## 실행 환경
 
@@ -8,7 +8,17 @@ React와 TypeScript 기반의 프론트엔드입니다.
 - npm
 - Docker
 
-## 로컬 실행
+## Electron 앱 실행 (개발)
+
+```bash
+cd web
+npm ci
+npm run dev
+```
+
+Electron 창이 자동으로 열립니다. 로그인 화면에서 역할을 선택해 각 화면을 확인할 수 있습니다.
+
+## 웹 브라우저 전용 실행
 
 ```bash
 cd web
@@ -17,6 +27,36 @@ npm run dev -- --host 0.0.0.0
 ```
 
 접속 주소: http://localhost:5173
+
+## 프로젝트 구조
+
+```
+web/
+├── electron/           # Electron 메인 프로세스
+├── src/
+│   ├── types/          # 공통 TypeScript 타입 정의
+│   ├── mock/           # 샘플 데이터 (BE 연동 전 사용)
+│   ├── contexts/       # React Context (인증 등)
+│   ├── components/     # 공통 컴포넌트 (레이아웃 등)
+│   └── pages/          # 페이지 컴포넌트
+│       └── hr/         # HR 역할 화면
+docs/                   # 프로젝트 문서
+└── model.md            # 데이터 모델 정의
+```
+
+### 새 페이지 추가 방법
+
+1. `web/src/pages/<role>/NewPage.tsx` 생성
+2. `web/src/App.tsx`의 `<Routes>` 에 경로 추가
+3. `web/src/components/Layout.tsx`의 nav 배열에 메뉴 항목 추가
+
+### 샘플 데이터 위치
+
+`web/src/mock/data.ts` — `mockFiles`, `mockReviewItems`, `mockGraph`
+
+### 타입 정의 위치
+
+`web/src/types/index.ts` — 전체 타입은 `docs/model.md` 참고
 
 ## 빌드 확인
 
