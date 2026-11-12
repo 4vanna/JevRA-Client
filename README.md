@@ -4,7 +4,7 @@ React + TypeScript + Electron 기반의 프론트엔드입니다.
 
 ## 실행 환경
 
-- Node.js 22.12 이상인 22 버전
+- Node.js 26
 - npm
 - Docker
 
