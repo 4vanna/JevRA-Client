@@ -40,7 +40,6 @@ body:
     multiple: true
     options:
     - fe
-    - client
     - upload
     - graph
     - search
