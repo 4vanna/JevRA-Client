@@ -39,7 +39,8 @@ web/
 │   ├── contexts/       # React Context (인증 등)
 │   ├── components/     # 공통 컴포넌트 (레이아웃 등)
 │   └── pages/          # 페이지 컴포넌트
-│       └── hr/         # HR 역할 화면
+│       ├── hr/         # HR 역할 화면
+│       └── pm/         # PM 역할 화면
 docs/                   # 프로젝트 문서
 └── model.md            # 데이터 모델 정의
 ```
@@ -88,11 +89,11 @@ docker run -d \
 
 컨테이너 내부에서는 Nginx가 80 포트로 빌드된 화면을 제공합니다.
 
-## 검증 결과
+## Docker 호환성 참고
 
-- React 기본 화면의 로컬 실행 확인
-- Docker 이미지 빌드 성공
-- Docker 컨테이너 실행 후 기본 화면 표시 확인
+Docker 빌드는 Nginx로 웹 번들(`dist/`)만 서빙합니다. Electron 바이너리는 불필요하므로 Dockerfile에서 `ELECTRON_SKIP_BINARY_DOWNLOAD=1`을 설정합니다.
+
+라우팅은 HashRouter(`#/hr` 형식)를 사용하므로 별도의 Nginx rewrite 설정 없이 정상 동작합니다.
 
 ## 환경변수
 

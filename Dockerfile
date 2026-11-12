@@ -2,6 +2,9 @@ FROM node:22-alpine AS builder
 
 WORKDIR /app
 
+# Electron 바이너리 다운로드 불필요 (웹 번들만 필요)
+ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
+
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 

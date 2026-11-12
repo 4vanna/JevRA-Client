@@ -95,9 +95,11 @@ interface GraphData {
 
 ## 화면-데이터 매핑
 
-| 경로 | 사용 데이터 | 현재 상태 |
-|---|---|---|
-| `/login` | — | 역할 선택으로 로그인 (Mock) |
-| `/hr` | FileItem[], ReviewItem[] | Mock |
-| `/hr/review/:id` | ReviewItem | Mock |
-| `/hr/graph` | GraphData | Mock (그래프 미구현) |
+| 경로 | 역할 | 사용 데이터 | 현재 상태 |
+|---|---|---|---|
+| `/login` | 전체 | — | 역할 선택으로 로그인 (Mock) |
+| `/hr` | HR | FileItem[], ReviewItem[] | Mock |
+| `/hr/review/:id` | HR | ReviewItem | Mock |
+| `/hr/graph` | HR | GraphData | Mock (그래프 미구현) |
+| `/pm` | PM | — | 기능 소개 플레이스홀더 |
+| `/pm/graph` | PM | GraphData | Mock (그래프 미구현) |
