@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from 'react-router-dom'
-import { mockReviewItems } from '../../mock/data'
+import { mockReviewItems } from '../../mock'
 import styles from './ReviewDetail.module.css'
 
 export function ReviewDetailPage() {
