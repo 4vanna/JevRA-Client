@@ -1,4 +1,4 @@
-import { mockGraph } from '../../mock/data'
+import { mockGraph } from '../../mock'
 import type { NodeType } from '../../types'
 import styles from './GraphPage.module.css'
 

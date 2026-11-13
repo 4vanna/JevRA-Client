@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { mockFiles, mockReviewItems } from '../../mock/data'
+import { mockFiles, mockReviewItems } from '../../mock'
 import styles from './HrDashboard.module.css'
 
 const FILE_BADGE: Record<string, string> = {

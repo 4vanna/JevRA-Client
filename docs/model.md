@@ -1,7 +1,11 @@
 # JevRa-Client 데이터 모델
 
-> BE 연동 전까지는 `web/src/mock/data.ts`의 샘플 데이터를 사용합니다.
-> 실제 API 연동 시 `web/src/api/` 에 엔드포인트 함수를 추가하세요.
+> BE 연동 전까지는 `web/src/mock/`의 샘플 데이터를 사용합니다.
+> - `web/src/mock/index.ts`: 화면에서 import하는 진입점 (`mockFiles`, `mockReviewItems`, `mockReviewDetails`, `mockGraph`, `loadMember`)
+> - `web/src/mock/sample/*.json`: AI팀이 가상 프로필(V001~V200)과 정규화 정답지로 만든 샘플. 파일별 상세 설명은 `web/src/mock/sample/README.md`
+>
+> 타입 정의는 `web/src/types/index.ts`에 있습니다. 실제 API 연동 시 `web/src/api/`에 엔드포인트 함수를 추가하세요.
+> 필드 이름은 BE API 명세가 확정되면 바뀔 수 있습니다.
 
 ---
 
@@ -26,60 +30,227 @@ interface User {
 
 ---
 
+## 공통
+
+```ts
+interface ListResponse<T> {
+  items: T[]
+  total: number
+}
+
+type EntityType = 'company' | 'skill' | 'role' | 'project'   // 고객사 · 기술 · 수행역할 · 프로젝트
+```
+
+- 목록 응답은 `ListResponse` 모양입니다. 페이지네이션은 BE와 합의 후 추가합니다.
+- 샘플 데이터에는 `isMock: true`가 붙어 있습니다. 확신도·후보·판정 근거 등은 규칙으로 만든 가짜 값입니다.
+
+---
+
 ## FileItem / 경력 파일
 
 ```ts
 type FileStatus = 'processing' | 'done' | 'error'
 
 interface FileItem {
-  id: string
-  name: string
-  uploadedAt: string   // "YYYY-MM-DD HH:mm"
+  id: string                         // 파일 ID (예: V023)
+  name: string                       // 원본 파일명
+  uploadedAt: string                 // "YYYY-MM-DD HH:mm"
   status: FileStatus
+  memberId: string                   // 직원 ID
+  projectRowCount: number | null     // 프로젝트 이력 행 수 (done일 때만)
+  decisionCount: number | null       // 정규화 판정 수
+  pendingReviewCount: number | null  // HR 검토 대기 수
+  excludedCount: number | null       // 정규화 제외 수
+  errorMessage: string | null        // error일 때 화면에 띄울 문장
 }
 ```
 
-**사용 화면:** HR 대시보드 (`/hr`)  
+**사용 화면:** HR 대시보드 (`/hr`)
+**샘플:** `mock/sample/files.json`
 **BE 엔드포인트 예정:** `GET /api/files`
+
+---
+
+## MemberResult / 1인 정규화 결과
+
+파일 하나(직원 한 명)의 프로젝트 이력 행과, 행 안의 값마다 내린 정규화 판정입니다.
+
+```ts
+type DecisionStatus = 'auto' | 'excluded' | 'pending' | 'approved' | 'rejected'
+type DecisionMethod = 'rule' | 'jev' | 'hr'
+type ReviewReason = 'undecidable' | 'new'
+
+interface MemberResult {
+  memberId: string
+  fileId: string
+  fileName: string
+  summary: {
+    totalYears: number | null        // 전체 경력 (년)
+    tenureYears: number | null       // 근속연수 (년)
+    projectRowCount: number
+    decisionCount: number
+    statusCounts: Partial<Record<DecisionStatus, number>>
+  }
+  rows: MemberRow[]
+}
+
+interface MemberRow {
+  rowId: string                      // "파일ID:줄번호"
+  line: number                       // 원본 Markdown 줄 번호
+  cells: Record<string, string>      // 원본 표 칸 그대로 (프로젝트·도메인·고객사·수행역할·주요성과·고객커버범위·보유기술·시작일·종료일)
+  periodGroup: string                // 최근 5년 / 5~10년 전 / 10년 이전
+  startDate: string | null           // "YYYY-MM"
+  endDate: string | null             // "YYYY-MM", 진행 중이면 null
+  decisions: Decision[]
+}
+
+interface Decision {
+  id: string
+  entityType: EntityType
+  field: 'project' | 'client' | 'role' | 'skills'   // 원본 칸
+  fragmentIndex: number              // 한 칸에 값이 여러 개일 때 순서
+  originalText: string               // 원본 표현
+  standardId: string | null          // 연결된 표준 ID (P0001 · C01 · S001 · R01)
+  standardName: string | null        // 표준 공식명
+  status: DecisionStatus
+  reviewReason: ReviewReason | null  // pending일 때 사유
+  method: DecisionMethod
+  confidence: number                 // 0.0 ~ 1.0
+  candidateIds: string[]             // 비교한 표준 후보
+  reason: string                     // 판정 근거 문장
+  reviewId: string | null            // 검토 항목이 있으면 ReviewItem.id
+}
+```
+
+| status | 뜻 | 그래프 반영 |
+|---|---|---|
+| `auto` | AI가 표준 엔티티에 자동 연결 | O |
+| `excluded` | 그 칸의 대상이 아님 (기술 칸의 업무 서술, 역할 칸의 직책 등) | X |
+| `pending` | HR 검토 대기 | X |
+| `approved` | HR이 AI 제안을 승인 | O |
+| `rejected` | HR이 AI 제안을 거절하고 다른 표준으로 수정 (`standardId`는 수정된 값) | O |
+
+| method | 뜻 |
+|---|---|
+| `rule` | 표기가 같거나 규칙으로 결정 |
+| `jev` | AI(Jev) 판정 |
+| `hr` | HR 검토로 확정 |
+
+**사용 화면:** 1인 정규화 결과 (화면 미구현)
+**샘플:** `mock/sample/members/V###.json` (8명). 파일이 커서 `loadMember(memberId)`로 필요할 때만 읽습니다.
+**BE 엔드포인트 예정:** `GET /api/files/:id/normalization`
 
 ---
 
 ## ReviewItem / 정규화 검토 항목
 
+같은 유형 + 같은 표기(대소문자·공백 무시)로 나온 검토 대상을 한 항목으로 묶습니다.
+
 ```ts
 type ReviewStatus = 'pending' | 'approved' | 'rejected'
-type EntityType = 'company' | 'skill' | 'role' | 'project'
 
 interface ReviewItem {
   id: string
   entityType: EntityType
-  originalText: string        // 원본 경력 파일의 표현
-  standardCandidate: string   // AI가 제안한 표준 엔티티
-  confidence: number          // 0.0 ~ 1.0
+  originalText: string               // 원본 경력 파일의 표현
+  standardCandidate: string          // AI가 제안한 표준 엔티티 이름. new면 ""
+  confidence: number                 // 0.0 ~ 1.0
   status: ReviewStatus
+  standardId: string | null          // standardCandidate의 표준 ID. new면 null
+  reviewReason: ReviewReason         // undecidable: 후보 중 하나로 못 고름 · new: 표준 목록에 없음
+  correctedStandardId: string | null // rejected일 때 HR이 고른 표준 ID
+  occurrenceCount: number            // 같은 표현이 나온 횟수
+  memberIds: string[]                // 이 표현이 나온 직원
+  sources: SourceRef[]               // 나온 위치 전부
+  createdAt: string
+  reviewedAt: string | null
+}
+
+interface SourceRef {
+  fileId: string
+  line: number
+  rowId: string
+  decisionId: string                 // Decision.id
 }
 ```
 
-**사용 화면:** HR 대시보드 검토 목록, 검토 상세 (`/hr`, `/hr/review/:id`)  
+### ReviewDetail / 검토 상세
+
+`ReviewItem`의 모든 필드에 아래가 추가됩니다.
+
+```ts
+interface ReviewDetail extends ReviewItem {
+  candidates: StandardCandidate[]    // 표준 후보 비교 (점수 높은 순)
+  reason: string                     // 판정 근거 문장
+  context: {                         // 첫 번째 발생 위치의 원문 앞뒤 행
+    fileId: string
+    fileName: string
+    previousRow: SourceRow | null
+    row: SourceRow
+    nextRow: SourceRow | null
+  }
+  history: ReviewHistory[]           // 오래된 순
+}
+
+interface StandardCandidate {
+  standardId: string
+  name: string
+  score: number
+  attrs: Record<string, unknown>     // 프로젝트: businessType·stage·projectYear·contractStart·contractEnd·clients
+                                     // 고객사: legalName·groupName / 기술: kind / 역할: 없음
+}
+
+interface SourceRow {
+  rowId: string
+  line: number
+  cells: Record<string, string>
+}
+
+interface ReviewHistory {
+  action: 'created' | 'approved' | 'rejected'
+  actor: string                      // 'jev' 또는 HR 사용자 ID
+  at: string
+  fromStandardId: string | null
+  toStandardId: string | null
+  note: string
+}
+```
+
+**사용 화면:** HR 대시보드 검토 목록, 검토 상세 (`/hr`, `/hr/review/:id`)
+**샘플:** `mock/sample/reviews.json`, `mock/sample/review-details.json` (검토 ID → 상세)
 **BE 엔드포인트 예정:** `GET /api/reviews`, `GET /api/reviews/:id`, `PATCH /api/reviews/:id`
 
 ---
 
 ## GraphData / 인재 관계 그래프
 
+확정된 판정(`auto`·`approved`·`rejected`)만 그래프에 들어갑니다. 역할은 노드가 아니라 `참여` 관계의 속성입니다.
+
 ```ts
 type NodeType = 'employee' | 'project' | 'company' | 'skill'
+type GraphRelation = '참여' | '보유' | '수행 대상' | '함께 일함'
 
 interface GraphNode {
-  id: string
+  id: string                         // 직원은 V###, 나머지는 표준 ID
   type: NodeType
   label: string
+  standardId?: string
 }
 
 interface GraphEdge {
-  source: string   // GraphNode.id
-  target: string   // GraphNode.id
-  relation: string // '참여' | '보유' | '수행 대상' | '함께 일함'
+  id: string
+  source: string                     // GraphNode.id
+  target: string                     // GraphNode.id
+  relation: GraphRelation
+  // 관계별 속성 (아래 표)
+  roles?: string[]
+  startDate?: string | null
+  endDate?: string | null
+  sourceRowIds?: string[]
+  origin?: 'jev' | 'hr'
+  directed?: boolean
+  projectIds?: string[]
+  totalOverlapMonths?: number
 }
 
 interface GraphData {
@@ -88,7 +259,15 @@ interface GraphData {
 }
 ```
 
-**사용 화면:** 그래프 (`/hr/graph`)  
+| relation | 방향 | 속성 |
+|---|---|---|
+| `참여` | 직원 → 프로젝트 | roles, startDate, endDate, sourceRowIds, origin |
+| `수행 대상` | 프로젝트 → 고객사 | origin |
+| `보유` | 직원 → 기술 | sourceRowIds |
+| `함께 일함` | 직원 ↔ 직원 (`directed: false`) | projectIds, totalOverlapMonths |
+
+**사용 화면:** 그래프 (`/hr/graph`)
+**샘플:** `mock/sample/graph.json` (노드 462 · 연결선 1,174)
 **BE 엔드포인트 예정:** `GET /api/graph`
 
 ---
@@ -98,8 +277,9 @@ interface GraphData {
 | 경로 | 역할 | 사용 데이터 | 현재 상태 |
 |---|---|---|---|
 | `/login` | 전체 | — | 역할 선택으로 로그인 (Mock) |
-| `/hr` | HR | FileItem[], ReviewItem[] | Mock |
-| `/hr/review/:id` | HR | ReviewItem | Mock |
-| `/hr/graph` | HR | GraphData | Mock (그래프 미구현) |
+| `/hr` | HR | FileItem[], ReviewItem[] | Mock (샘플 JSON) |
+| `/hr/review/:id` | HR | ReviewItem (ReviewDetail 사용 가능) | Mock (샘플 JSON) |
+| `/hr/graph` | HR | GraphData | Mock (샘플 JSON, 그래프 미구현) |
+| (미정) | HR | MemberResult | 화면 미구현, 샘플 있음 |
 | `/pm` | PM | — | 기능 소개 플레이스홀더 |
 | `/pm/graph` | PM | GraphData | Mock (그래프 미구현) |
