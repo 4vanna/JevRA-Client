@@ -1,0 +1,4828 @@
+{
+  "memberId": "V195",
+  "fileId": "V195",
+  "fileName": "V195.md",
+  "summary": {
+    "totalYears": 32.3,
+    "tenureYears": 29.7,
+    "projectRowCount": 33,
+    "decisionCount": 199,
+    "statusCounts": {
+      "auto": 191,
+      "pending": 3,
+      "excluded": 5
+    }
+  },
+  "rows": [
+    {
+      "rowId": "V195:44",
+      "line": 44,
+      "periodGroup": "최근 5년",
+      "startDate": "2026-01",
+      "endDate": "2026-02",
+      "cells": {
+        "프로젝트": "[한국철도공사] 2024년 실적 정산 데이터 전환 2차 구축_인터페이스",
+        "도메인": "공공",
+        "고객사": "철도공",
+        "수행역할": "Security Engineer",
+        "주요성과": "KORAIL 실적 정산 데이터 전환 구축<br>: 2025.11 ~ 2026.02까지 4개월 사업 수행<br>: 실적 정산 데이터 전환 컨설팅 및 구축 사업<br>: 실적 업무 영역 AA로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: MyBatis F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 업체 선정 및 개발 인력 소싱 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 실적 정산 데이터 전환 설계<br>: 오픈 후 1개월 안정화 지원<br>: 통합 인증, 재정 시스템과 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "",
+        "시작일": "20260115",
+        "종료일": "20260228"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-44-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "[한국철도공사] 2024년 실적 정산 데이터 전환 2차 구축_인터페이스",
+          "standardId": "P2357",
+          "standardName": "한국철도공사 2024년 실적 정산 데이터 전환 2차 구축",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.99,
+          "candidateIds": [
+            "P2357",
+            "P1312",
+            "P1311",
+            "P1313",
+            "P1306"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '한국철도공사 2024년 실적 정산 데이터 전환 2차 구축'(P2357). 표기 차이: 하위 모듈·팀 접미 / 단어 순서·괄호",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-44-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "철도공",
+          "standardId": "C18",
+          "standardName": "한국철도공사",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.91,
+          "candidateIds": [
+            "C18",
+            "C62",
+            "C17"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '한국철도공사'(C18). 표기 차이: 알려진 별칭",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-44-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "Security Engineer",
+          "standardId": "R18",
+          "standardName": "보안 엔지니어",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.97,
+          "candidateIds": [
+            "R18"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '보안 엔지니어'(R18). 표기 차이: 영문 풀이",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:45",
+      "line": 45,
+      "periodGroup": "최근 5년",
+      "startDate": "2025-08",
+      "endDate": "2025-12",
+      "cells": {
+        "프로젝트": "SK이노베이션2025년 원료 수급 관리 운영",
+        "도메인": "제조 대내 Process",
+        "고객사": "SK 이노베이션",
+        "수행역할": "PMO",
+        "주요성과": "SK이노베이션 원료 수급 관리 운영 기술지원 수행<br>: 2025.01 ~ 2025.12 운영 및 기술지원<br>: 성능 개선 업무 TA로 수행<br>이슈사항 :<br>. 대량 조회 SQL로 DB 부하 증가<br>. 반복 장애로 서비스 가용성 저하<br>해결내용<br>. 연간 무장애 운영 달성<br>. 모니터링 임계치 재설정 및 알림 체계 개선<br>. Spring Security 버전 업그레이드 완료",
+        "고객커버범위": "-",
+        "보유기술": "",
+        "시작일": "20250827",
+        "종료일": "20251215"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-45-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "SK이노베이션2025년 원료 수급 관리 운영",
+          "standardId": "P0100",
+          "standardName": "SK이노베이션 2025년 원료 수급 관리 운영",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.95,
+          "candidateIds": [
+            "P0100",
+            "P0099",
+            "P1075",
+            "P0097",
+            "P0160"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'SK이노베이션 2025년 원료 수급 관리 운영'(P0100). 표기 차이: 띄어쓰기 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-45-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "SK 이노베이션",
+          "standardId": "C05",
+          "standardName": "SK이노베이션",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.91,
+          "candidateIds": [
+            "C05",
+            "C70",
+            "C80"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'SK이노베이션'(C05). 표기 차이: 띄어쓰기 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-45-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "PMO",
+          "standardId": "R03",
+          "standardName": "PMO",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "R03",
+            "R01",
+            "R02"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'PMO'(R03)",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:46",
+      "line": 46,
+      "periodGroup": "최근 5년",
+      "startDate": "2025-04",
+      "endDate": "2025-09",
+      "cells": {
+        "프로젝트": "SK텔레콤 2025년 네트워크 장애 관제 운영",
+        "도메인": "통신",
+        "고객사": "SKTelco",
+        "수행역할": "2014~2016 NMS 유지보수 사업 수행 / 모바일 앱 개발 / 매년 25억 이상 규모",
+        "주요성과": "SKT 네트워크 장애 관제 운영 기술지원 수행<br>: 2025.01 ~ 2025.12 운영 및 기술지원<br>: 장애·SR 대응 업무 TA로 수행<br>이슈사항 :<br>. 데이터 정합성 오류 반복 발생<br>. 반복 장애로 서비스 가용성 저하<br>해결내용<br>. 운영 자동화 스크립트 50종 적용<br>. SQL 튜닝 37개 완료, 배치 수행시간 18시간 -> 47분 단축<br>. 모니터링 임계치 재설정 및 알림 체계 개선<br>. Prometheus 버전 업그레이드 완료",
+        "고객커버범위": "-",
+        "보유기술": "Prometheus / K8S (Kubernetes) , grafana / nexusrepository",
+        "시작일": "20250422",
+        "종료일": "20250930"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-46-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "SK텔레콤 2025년 네트워크 장애 관제 운영",
+          "standardId": "P0032",
+          "standardName": "SK텔레콤 2025년 네트워크 장애 관제 운영",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "P0032",
+            "P0031",
+            "P1058",
+            "P0051",
+            "P0052"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'SK텔레콤 2025년 네트워크 장애 관제 운영'(P0032)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-46-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "SKTelco",
+          "standardId": "C02",
+          "standardName": "SK텔레콤",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.92,
+          "candidateIds": [
+            "C02",
+            "C01",
+            "C74"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'SK텔레콤'(C02). 표기 차이: 알려진 별칭",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-46-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "Prometheus",
+          "standardId": "S410",
+          "standardName": "Prometheus",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S410",
+            "S521",
+            "S401"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'Prometheus'(S410)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-46-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "K8S (Kubernetes)",
+          "standardId": "S285",
+          "standardName": "Kubernetes",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.91,
+          "candidateIds": [
+            "S285",
+            "S267",
+            "S260"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Kubernetes'(S285). 표기 차이: 괄호 병기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-46-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "grafana",
+          "standardId": "S411",
+          "standardName": "Grafana",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.92,
+          "candidateIds": [
+            "S411",
+            "S294",
+            "S180"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Grafana'(S411). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-46-skills-3",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 3,
+          "originalText": "nexusrepository",
+          "standardId": "S331",
+          "standardName": "Nexus Repository",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.91,
+          "candidateIds": [
+            "S331",
+            "S429",
+            "S151"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Nexus Repository'(S331). 표기 차이: 대소문자 차이 / 붙여쓰기",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:47",
+      "line": 47,
+      "periodGroup": "최근 5년",
+      "startDate": "2025-02",
+      "endDate": "2025-07",
+      "cells": {
+        "프로젝트": "SK텔레콤 '25년 유무선 가입자 관리 유지관리",
+        "도메인": "통신",
+        "고객사": "SKTelco",
+        "수행역할": "보안 엔지니어담당",
+        "주요성과": "SKT 유무선 가입자 관리 운영 기술지원 수행<br>: 2025.01 ~ 2025.12 운영 및 기술지원<br>: 성능 개선 업무 PL로 수행<br>이슈사항 :<br>. 사용자 화면 응답 속도 저하<br>. 데이터 정합성 오류 반복 발생<br>해결내용<br>. 장애 원인 분석 후 재발 방지 대책 수립, 월 장애 21건 -> 2건<br>. 연간 무장애 운영 달성<br>. 모니터링 임계치 재설정 및 알림 체계 개선<br>. Spring Boot 버전 업그레이드 완료",
+        "고객커버범위": "-",
+        "보유기술": "",
+        "시작일": "20250221",
+        "종료일": "20250702"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-47-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "SK텔레콤 '25년 유무선 가입자 관리 유지관리",
+          "standardId": "P1057",
+          "standardName": "SK텔레콤 2025년 유무선 가입자 관리 유지관리",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "P1057",
+            "P0028",
+            "P0027",
+            "P1062",
+            "P0025"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'SK텔레콤 2025년 유무선 가입자 관리 유지관리'(P1057). 표기 차이: 연도 표기 형식",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-47-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "SKTelco",
+          "standardId": "C02",
+          "standardName": "SK텔레콤",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.91,
+          "candidateIds": [
+            "C02",
+            "C01",
+            "C74"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'SK텔레콤'(C02). 표기 차이: 알려진 별칭",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-47-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "보안 엔지니어담당",
+          "standardId": "R18",
+          "standardName": "보안 엔지니어",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.97,
+          "candidateIds": [
+            "R18",
+            "R21",
+            "R17"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '보안 엔지니어'(R18). 표기 차이: 접미사 (담당 등)",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:48",
+      "line": 48,
+      "periodGroup": "최근 5년",
+      "startDate": "2024-07",
+      "endDate": "2024-09",
+      "cells": {
+        "프로젝트": "카카오뱅크 고객 상담 AI 플랫폼 전환 2차 구축 프로젝트",
+        "도메인": "제1금융",
+        "고객사": "KKB",
+        "수행역할": "AA",
+        "주요성과": "카카오뱅크 고객 상담 AI 플랫폼 전환 구축<br>: 2024.07 ~ 2024.12까지 6개월 사업 수행<br>: 고객 상담 AI 플랫폼 전환 컨설팅 및 구축 사업<br>: 고객 업무 영역 PM으로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 오픈 후 4개월 안정화 지원<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 고객 상담 AI 플랫폼 전환 설계<br>: FastAPI F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 채널계·대외계·CRM·정보계와 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "Prometheus, 젠킨스 , 판다스",
+        "시작일": "20240721",
+        "종료일": "20240930"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-48-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "카카오뱅크 고객 상담 AI 플랫폼 전환 2차 구축 프로젝트",
+          "standardId": "P1176",
+          "standardName": "카카오뱅크 고객 상담 AI 플랫폼 전환 2차 구축",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "P1176",
+            "P1175",
+            "P0227",
+            "P2352",
+            "P0228"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '카카오뱅크 고객 상담 AI 플랫폼 전환 2차 구축'(P1176). 표기 차이: 약어·구어 (PJT 등)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-48-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "KKB",
+          "standardId": "C13",
+          "standardName": "카카오뱅크",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.99,
+          "candidateIds": [
+            "C13",
+            "C01",
+            "C74"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '카카오뱅크'(C13). 표기 차이: 알려진 별칭",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-48-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "AA",
+          "standardId": "R06",
+          "standardName": "AA",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "R06",
+            "R07",
+            "R05"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'AA'(R06)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-48-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "Prometheus",
+          "standardId": "S410",
+          "standardName": "Prometheus",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S410",
+            "S521",
+            "S401"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'Prometheus'(S410)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-48-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "젠킨스",
+          "standardId": "S303",
+          "standardName": "Jenkins",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "S303"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Jenkins'(S303). 표기 차이: 한글 표기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-48-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "판다스",
+          "standardId": "S180",
+          "standardName": "pandas",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "S180"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'pandas'(S180). 표기 차이: 한글 표기",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:49",
+      "line": 49,
+      "periodGroup": "최근 5년",
+      "startDate": "2024-07",
+      "endDate": "2024-09",
+      "cells": {
+        "프로젝트": "한국철도공사 실적 정산 데이터 전환 구축",
+        "도메인": "공공",
+        "고객사": "철도공사",
+        "수행역할": "PMO담당",
+        "주요성과": "KORAIL 실적 정산 데이터 전환 구축<br>: 2024.03 ~ 2024.10까지 8개월 사업 수행<br>: 실적 정산 데이터 전환 컨설팅 및 구축 사업<br>: 실적 업무 영역 개발 리더로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 오픈 후 4개월 안정화 지원<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 실적 정산 데이터 전환 설계<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 재정 시스템 , 대외기관 연계 시스템 , 통합 인증 , 문서 관리 시스템과 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "SPRING BOOT & maven (메이븐), 스프링",
+        "시작일": "20240721",
+        "종료일": "20240916"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-49-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "한국철도공사 실적 정산 데이터 전환 구축",
+          "standardId": "P1311",
+          "standardName": "한국철도공사 2023년 실적 정산 데이터 전환 구축",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "P1311",
+            "P1312",
+            "P1313",
+            "P1306",
+            "P1308"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '한국철도공사 2023년 실적 정산 데이터 전환 구축'(P1311). 표기 차이: 연도 생략",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-49-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "철도공사",
+          "standardId": "C18",
+          "standardName": "한국철도공사",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.94,
+          "candidateIds": [
+            "C18",
+            "C17",
+            "C62"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '한국철도공사'(C18). 표기 차이: 알려진 별칭",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-49-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "PMO담당",
+          "standardId": "R03",
+          "standardName": "PMO",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "R03",
+            "R01",
+            "R23"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'PMO'(R03). 표기 차이: 접미사 (담당 등)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-49-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "SPRING BOOT",
+          "standardId": "S071",
+          "standardName": "Spring Boot",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.92,
+          "candidateIds": [
+            "S071",
+            "S457",
+            "S458"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Spring Boot'(S071). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-49-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "maven (메이븐)",
+          "standardId": "S318",
+          "standardName": "Apache Maven",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.91,
+          "candidateIds": [
+            "S318",
+            "S246",
+            "S115"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Apache Maven'(S318). 표기 차이: 한글 표기 / 괄호 병기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-49-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "스프링",
+          "standardId": "S070",
+          "standardName": "Spring Framework",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.97,
+          "candidateIds": [
+            "S070"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Spring Framework'(S070). 표기 차이: 한글 표기",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:50",
+      "line": 50,
+      "periodGroup": "최근 5년",
+      "startDate": "2024-07",
+      "endDate": "2024-12",
+      "cells": {
+        "프로젝트": "카카오뱅크 금융 데이터 허브 전환 2차 구축 프로젝트",
+        "도메인": "제1금융",
+        "고객사": "KakaoBk",
+        "수행역할": "Mobile Developer",
+        "주요성과": "카카오뱅크 금융 데이터 허브 전환 구축<br>: 2024.07 ~ 2026.12까지 2년 사업 수행<br>: 금융 데이터 허브 전환 구축 사업<br>: 금융 업무 영역 TA로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: Flask 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 금융 데이터 허브 전환 설계<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 정보계 , 채널계와 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "NGINX, grafana",
+        "시작일": "20240706",
+        "종료일": "20241223"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-50-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "카카오뱅크 금융 데이터 허브 전환 2차 구축 프로젝트",
+          "standardId": "P1178",
+          "standardName": "카카오뱅크 금융 데이터 허브 전환 2차 구축",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.91,
+          "candidateIds": [
+            "P1178",
+            "P1177",
+            "P0230",
+            "P1154",
+            "P1168"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '카카오뱅크 금융 데이터 허브 전환 2차 구축'(P1178). 표기 차이: 약어·구어 (PJT 등)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-50-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "KakaoBk",
+          "standardId": "C13",
+          "standardName": "카카오뱅크",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "C13"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '카카오뱅크'(C13). 표기 차이: 알려진 별칭",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-50-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "Mobile Developer",
+          "standardId": "R12",
+          "standardName": "모바일 개발자",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.95,
+          "candidateIds": [
+            "R12"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '모바일 개발자'(R12). 표기 차이: 영문 풀이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-50-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "NGINX",
+          "standardId": "S433",
+          "standardName": "NGINX",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S433",
+            "S194",
+            "S279"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'NGINX'(S433)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-50-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "grafana",
+          "standardId": "S411",
+          "standardName": "Grafana",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.92,
+          "candidateIds": [
+            "S411",
+            "S294",
+            "S180"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Grafana'(S411). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:51",
+      "line": 51,
+      "periodGroup": "최근 5년",
+      "startDate": "2024-04",
+      "endDate": "2024-05",
+      "cells": {
+        "프로젝트": "카카오 2024년/개인화 추천 서비스 운영",
+        "도메인": "유통/물류/서비스",
+        "고객사": "카카오",
+        "수행역할": "UX 디자이너",
+        "주요성과": "카카오 개인화 추천 서비스 운영 기술지원 수행<br>: 2024.01 ~ 2024.12 운영 및 기술지원<br>: 운영 안정화 업무 PL로 수행<br>이슈사항 :<br>. 수작업 운영 업무 과다<br>. scikit-learn 버전 노후로 기술 지원 종료 예정<br>해결내용<br>. 모니터링 임계치 재설정 및 알림 체계 개선<br>. 연간 무장애 운영 달성<br>. 운영 자동화 스크립트 57종 적용<br>. 정합성 점검 배치 신규 적용",
+        "고객커버범위": "-",
+        "보유기술": "scikit-learn(sklearn), NGINX / Prometheus, py.test/SQL / grafana/grafana",
+        "시작일": "20240401",
+        "종료일": "20240522"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-51-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "카카오 2024년/개인화 추천 서비스 운영",
+          "standardId": "P0202",
+          "standardName": "카카오 2024년 개인화 추천 서비스 운영",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.95,
+          "candidateIds": [
+            "P0202",
+            "P0115",
+            "P0172",
+            "P0200",
+            "P0116"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '카카오 2024년 개인화 추천 서비스 운영'(P0202). 표기 차이: 오타",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-51-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "카카오",
+          "standardId": "C11",
+          "standardName": "카카오",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "C11",
+            "C12",
+            "C13"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 '카카오'(C11)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-51-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "UX 디자이너",
+          "standardId": "R20",
+          "standardName": "UI/UX 디자이너",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "R20"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'UI/UX 디자이너'(R20). 표기 차이: 알려진 별칭",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-51-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "scikit-learn(sklearn)",
+          "standardId": "S190",
+          "standardName": "scikit-learn",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "S190",
+            "S501",
+            "S341"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'scikit-learn'(S190). 표기 차이: 괄호 병기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-51-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "NGINX",
+          "standardId": "S433",
+          "standardName": "NGINX",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S433",
+            "S194",
+            "S279"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'NGINX'(S433)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-51-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "Prometheus",
+          "standardId": "S410",
+          "standardName": "Prometheus",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S410",
+            "S521",
+            "S401"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'Prometheus'(S410)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-51-skills-3",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 3,
+          "originalText": "py.test",
+          "standardId": "S378",
+          "standardName": "pytest",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "S378",
+            "S381",
+            "S380"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'pytest'(S378). 표기 차이: 알려진 별칭",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-51-skills-4",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 4,
+          "originalText": "SQL",
+          "standardId": "S025",
+          "standardName": "SQL",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S025",
+            "S106",
+            "S112"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'SQL'(S025)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-51-skills-5",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 5,
+          "originalText": "grafana",
+          "standardId": "S411",
+          "standardName": "Grafana",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.94,
+          "candidateIds": [
+            "S411",
+            "S294",
+            "S180"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Grafana'(S411). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:52",
+      "line": 52,
+      "periodGroup": "최근 5년",
+      "startDate": "2024-03",
+      "endDate": "2024-10",
+      "cells": {
+        "프로젝트": "한미반도체 2023년 실적 정산 데이터 전환 구축",
+        "도메인": "제조 대외",
+        "고객사": "한미 반도체",
+        "수행역할": "TA담당",
+        "주요성과": "한미반도체 실적 정산 데이터 전환 구축<br>: 2024.03 ~ 2024.10까지 8개월 사업 수행<br>: 실적 정산 데이터 전환 컨설팅 및 구축 사업<br>: 실적 업무 영역 PL로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 오픈 후 2개월 안정화 지원<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 데이터 이행 계획 수립 및 이행 리허설 31회 수행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 실적 정산 데이터 전환 설계<br>: Spring Security F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: Spring Security 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: ERP, PLM, QMS, MDM과 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "redis/Zabbx/GIT , HTML/JMeter/oauth 2.0, Sonarqube",
+        "시작일": "20240324",
+        "종료일": "20241031"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-52-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "한미반도체 2023년 실적 정산 데이터 전환 구축",
+          "standardId": "P1350",
+          "standardName": "한미반도체 2023년 실적 정산 데이터 전환 구축",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "P1350",
+            "P1349",
+            "P2366",
+            "P1311",
+            "P1308"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 '한미반도체 2023년 실적 정산 데이터 전환 구축'(P1350)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-52-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "한미 반도체",
+          "standardId": "C27",
+          "standardName": "한미반도체",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "C27",
+            "C18",
+            "C17"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '한미반도체'(C27). 표기 차이: 띄어쓰기 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-52-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "TA담당",
+          "standardId": "R07",
+          "standardName": "TA",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "R07",
+            "R23",
+            "R05"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'TA'(R07). 표기 차이: 접미사 (담당 등)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-52-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "redis",
+          "standardId": "S121",
+          "standardName": "Redis",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "S121",
+            "S151",
+            "S281"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Redis'(S121). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-52-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "Zabbx",
+          "standardId": "S424",
+          "standardName": "Zabbix",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.95,
+          "candidateIds": [
+            "S424",
+            "S444",
+            "S229"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Zabbix'(S424). 표기 차이: 오타",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-52-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "GIT",
+          "standardId": "S299",
+          "standardName": "Git",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.99,
+          "candidateIds": [
+            "S299",
+            "S433",
+            "S008"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Git'(S299). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-52-skills-3",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 3,
+          "originalText": "HTML",
+          "standardId": "S030",
+          "standardName": "HTML",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S030",
+            "S213",
+            "S524"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'HTML'(S030)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-52-skills-4",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 4,
+          "originalText": "JMeter",
+          "standardId": "S394",
+          "standardName": "Apache JMeter",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.97,
+          "candidateIds": [
+            "S394",
+            "S415",
+            "S380"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Apache JMeter'(S394). 표기 차이: 약어",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-52-skills-5",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 5,
+          "originalText": "oauth 2.0",
+          "standardId": "S347",
+          "standardName": "OAuth 2.0",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.91,
+          "candidateIds": [
+            "S347",
+            "S082",
+            "S367"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'OAuth 2.0'(S347). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-52-skills-6",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 6,
+          "originalText": "Sonarqube",
+          "standardId": "S399",
+          "standardName": "SonarQube",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "S399",
+            "S281",
+            "S426"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'SonarQube'(S399). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:53",
+      "line": 53,
+      "periodGroup": "최근 5년",
+      "startDate": "2024-03",
+      "endDate": "2024-10",
+      "cells": {
+        "프로젝트": "2024년_생산설비운영9",
+        "도메인": "제조 대외",
+        "고객사": "주성엔지니어링정보전략팀",
+        "수행역할": "PMO담당",
+        "주요성과": "주성엔지니어링 생산 설비 데이터 허브 운영 기술지원 수행<br>: 2024.01 ~ 2025.12 운영 및 기술지원<br>: 장애·SR 대응 업무 PL로 수행<br>이슈사항 :<br>. 사용자 화면 응답 속도 저하<br>. 야간 배치 지연으로 익일 업무 영향 발생<br>해결내용<br>. 연간 무장애 운영 달성<br>. 운영 자동화 스크립트 51종 적용<br>. 장애 원인 분석 후 재발 방지 대책 수립, 월 장애 10건 -> 3건<br>. 모니터링 임계치 재설정 및 알림 체계 개선",
+        "고객커버범위": "-",
+        "보유기술": "SQL<br>스파크/py.test & Prmetheus",
+        "시작일": "20240315",
+        "종료일": "20241031"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-53-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "2024년_생산설비운영9",
+          "standardId": "P0412",
+          "standardName": "주성엔지니어링 2024년 생산 설비 데이터 허브 운영",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.9,
+          "candidateIds": [
+            "P0412",
+            "P0467",
+            "P0147",
+            "P0431",
+            "P0430"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '주성엔지니어링 2024년 생산 설비 데이터 허브 운영'(P0412). 표기 차이: 연도별 운영 계약 코드형 이름",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-53-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "주성엔지니어링정보전략팀",
+          "standardId": "C24",
+          "standardName": "주성엔지니어링",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "C24"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '주성엔지니어링'(C24). 표기 차이: 사업장·부서명 포함",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-53-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "PMO담당",
+          "standardId": "R03",
+          "standardName": "PMO",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "R03",
+            "R01",
+            "R23"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'PMO'(R03). 표기 차이: 접미사 (담당 등)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-53-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "SQL",
+          "standardId": "S025",
+          "standardName": "SQL",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S025",
+            "S106",
+            "S112"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'SQL'(S025)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-53-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "스파크",
+          "standardId": "S146",
+          "standardName": "Apache Spark",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.97,
+          "candidateIds": [
+            "S146"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Apache Spark'(S146). 표기 차이: 한글 표기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-53-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "py.test",
+          "standardId": "S378",
+          "standardName": "pytest",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "S378",
+            "S381",
+            "S380"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'pytest'(S378). 표기 차이: 알려진 별칭",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-53-skills-3",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 3,
+          "originalText": "Prmetheus",
+          "standardId": "S410",
+          "standardName": "Prometheus",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "S410",
+            "S401",
+            "S151"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Prometheus'(S410). 표기 차이: 오타",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:54",
+      "line": 54,
+      "periodGroup": "최근 5년",
+      "startDate": "2024-01",
+      "endDate": "2024-03",
+      "cells": {
+        "프로젝트": "쇼박스 2024년 콘텐츠 유통정산 운영_개발",
+        "도메인": "미디어/콘텐츠",
+        "고객사": "쇼박스픽처스",
+        "수행역할": "PMO",
+        "주요성과": "쇼박스 콘텐츠 유통 정산 운영 기술지원 수행<br>: 2024.01 ~ 2024.12 운영 및 기술지원<br>: 장애·SR 대응 업무 TA로 수행<br>이슈사항 :<br>. 야간 배치 지연으로 익일 업무 영향 발생<br>. Prometheus 버전 노후로 기술 지원 종료 예정<br>해결내용<br>. 정합성 점검 배치 신규 적용<br>. 연간 무장애 운영 달성<br>. 장애 원인 분석 후 재발 방지 대책 수립, 월 장애 17건 -> 3건",
+        "고객커버범위": "-",
+        "보유기술": "HTML, GIT, Jenkins",
+        "시작일": "20240127",
+        "종료일": "20240331"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-54-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "쇼박스 2024년 콘텐츠 유통정산 운영_개발",
+          "standardId": "P1048",
+          "standardName": "쇼박스 2024년 콘텐츠 유통 정산 운영",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "P1048",
+            "P1047",
+            "P1035",
+            "P1044",
+            "P1043"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '쇼박스 2024년 콘텐츠 유통 정산 운영'(P1048). 표기 차이: 띄어쓰기 차이 / 하위 모듈·팀 접미",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-54-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "쇼박스픽처스",
+          "standardId": "C60",
+          "standardName": "쇼박스",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "C60",
+            "C30",
+            "C29"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '쇼박스'(C60). 표기 차이: 알려진 별칭",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-54-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "PMO",
+          "standardId": "R03",
+          "standardName": "PMO",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "R03",
+            "R01",
+            "R02"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'PMO'(R03)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-54-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "HTML",
+          "standardId": "S030",
+          "standardName": "HTML",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S030",
+            "S213",
+            "S524"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'HTML'(S030)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-54-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "GIT",
+          "standardId": "S299",
+          "standardName": "Git",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.99,
+          "candidateIds": [
+            "S299",
+            "S433",
+            "S008"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Git'(S299). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-54-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "Jenkins",
+          "standardId": "S303",
+          "standardName": "Jenkins",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S303",
+            "S502",
+            "S380"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'Jenkins'(S303)",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:55",
+      "line": 55,
+      "periodGroup": "최근 5년",
+      "startDate": null,
+      "endDate": null,
+      "cells": {
+        "프로젝트": "23년 SK스퀘어 내부 통제 관리 구축 기반 기능 개선",
+        "도메인": "유통/물류/서비스",
+        "고객사": "SK 이노베이션",
+        "수행역할": "PM",
+        "주요성과": "SK스퀘어 내부 통제 관리 구축 기반 기능 개선 고도화<br>: 2023.11 ~ 2024.04까지 6개월 사업 수행<br>: 내부 통제 관리 구축 기반 기능 개선 고도화 사업<br>: 내부 업무 영역 PM으로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: Spring Security F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 오픈 후 6개월 안정화 지원<br>: Spring Security 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 내부 통제 관리 구축 기반 기능 개선 설계<br>: POS , CRM , 주문 시스템 , TMS와 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "JMeter, Junit / apachetomcat, Apache Maven",
+        "시작일": "0년 3개월",
+        "종료일": ""
+      },
+      "decisions": [
+        {
+          "id": "D-V195-55-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "23년 SK스퀘어 내부 통제 관리 구축 기반 기능 개선",
+          "standardId": "P1135",
+          "standardName": "SK스퀘어 내부 통제 관리 구축 기반 기능 개선",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.91,
+          "candidateIds": [
+            "P1135",
+            "P1131",
+            "P1137",
+            "P0137",
+            "P1119"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'SK스퀘어 내부 통제 관리 구축 기반 기능 개선'(P1135). 표기 차이: 연도 접두",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-55-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "SK 이노베이션",
+          "standardId": null,
+          "standardName": null,
+          "status": "pending",
+          "reviewReason": "undecidable",
+          "method": "jev",
+          "confidence": 0.58,
+          "candidateIds": [
+            "C05",
+            "C70",
+            "C80"
+          ],
+          "reason": "표준 후보 중 하나로 고를 수 없어 HR 검토가 필요합니다. 사유: 프로젝트명 속 고객사와 고객사 칸이 다름",
+          "reviewId": "R012",
+          "isMock": true
+        },
+        {
+          "id": "D-V195-55-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "PM",
+          "standardId": "R01",
+          "standardName": "PM",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "R01",
+            "R03",
+            "R02"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'PM'(R01)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-55-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "JMeter",
+          "standardId": "S394",
+          "standardName": "Apache JMeter",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.92,
+          "candidateIds": [
+            "S394",
+            "S415",
+            "S380"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Apache JMeter'(S394). 표기 차이: 약어",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-55-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "Junit",
+          "standardId": "S375",
+          "standardName": "JUnit",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "S375",
+            "S379",
+            "S384"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'JUnit'(S375). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-55-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "apachetomcat",
+          "standardId": "S435",
+          "standardName": "Apache Tomcat",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "S435",
+            "S449",
+            "S080"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Apache Tomcat'(S435). 표기 차이: 대소문자 차이 / 붙여쓰기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-55-skills-3",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 3,
+          "originalText": "Apache Maven",
+          "standardId": "S318",
+          "standardName": "Apache Maven",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S318",
+            "S149",
+            "S125"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'Apache Maven'(S318)",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:56",
+      "line": 56,
+      "periodGroup": "최근 5년",
+      "startDate": "2023-08",
+      "endDate": "2023-08",
+      "cells": {
+        "프로젝트": "SK가스 2021년공정 생산 실적 관리 운영",
+        "도메인": "제조 대내 Process",
+        "고객사": "SK가스서울사옥 / (주)에스케이",
+        "수행역할": "데이터 엔지니어",
+        "주요성과": "SK가스 공정 생산 실적 관리 운영 기술지원 수행<br>: 2023.01 ~ 2025.12 운영 및 기술지원<br>: 장애·SR 대응 업무 DBA로 수행<br>이슈사항 :<br>. 야간 배치 지연으로 익일 업무 영향 발생<br>. 사용자 화면 응답 속도 저하<br>해결내용<br>. SQL 튜닝 60개 완료, 배치 수행시간 8시간 -> 8분 단축<br>. Prometheus 버전 업그레이드 완료<br>. 모니터링 임계치 재설정 및 알림 체계 개선",
+        "고객커버범위": "-",
+        "보유기술": "Spring Security/ansible<br>Prometheus",
+        "시작일": "20230817",
+        "종료일": "20230817"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-56-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "SK가스 2021년공정 생산 실적 관리 운영",
+          "standardId": null,
+          "standardName": null,
+          "status": "pending",
+          "reviewReason": "undecidable",
+          "method": "jev",
+          "confidence": 0.47,
+          "candidateIds": [
+            "P2231",
+            "P0144",
+            "P0143",
+            "P1086",
+            "P0084"
+          ],
+          "reason": "표준 후보 중 하나로 고를 수 없어 HR 검토가 필요합니다. 사유: 프로젝트명 속 연도와 수행 기간이 맞지 않음",
+          "reviewId": "R013",
+          "isMock": true
+        },
+        {
+          "id": "D-V195-56-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "SK가스서울사옥",
+          "standardId": "C08",
+          "standardName": "SK가스",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "C08",
+            "C07",
+            "C04"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'SK가스'(C08). 표기 차이: 사업장·부서명 포함 / 고객사 칸에 회사 2개",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-56-client-1",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 1,
+          "originalText": "(주)에스케이",
+          "standardId": "C01",
+          "standardName": "SK",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "C01",
+            "C26",
+            "C23"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'SK'(C01). 표기 차이: 한글·영문 표기 차이 / 법인 표기 차이 / 고객사 칸에 회사 2개",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-56-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "데이터 엔지니어",
+          "standardId": "R13",
+          "standardName": "데이터 엔지니어",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "R13",
+            "R21",
+            "R18"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 '데이터 엔지니어'(R13)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-56-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "Spring Security",
+          "standardId": "S073",
+          "standardName": "Spring Security",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S073",
+            "S365",
+            "S071"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'Spring Security'(S073)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-56-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "ansible",
+          "standardId": "S314",
+          "standardName": "Ansible",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.99,
+          "candidateIds": [
+            "S314",
+            "S172",
+            "S223"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Ansible'(S314). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-56-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "Prometheus",
+          "standardId": "S410",
+          "standardName": "Prometheus",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S410",
+            "S521",
+            "S401"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'Prometheus'(S410)",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:57",
+      "line": 57,
+      "periodGroup": "최근 5년",
+      "startDate": "2022-10",
+      "endDate": "2022-11",
+      "cells": {
+        "프로젝트": "국립공원공단 '22년 탐방 예약 관리 운영 프로젝트",
+        "도메인": "공공",
+        "고객사": "국립공원공단",
+        "수행역할": "개발 PM",
+        "주요성과": "국립공원공단 탐방 예약 관리 운영 기술지원 수행<br>: 2022.01 ~ 2022.12 운영 및 기술지원<br>: 성능 개선 업무 TA로 수행<br>이슈사항 :<br>. 사용자 화면 응답 속도 저하<br>. 반복 장애로 서비스 가용성 저하<br>해결내용<br>. 모니터링 임계치 재설정 및 알림 체계 개선<br>. 연간 무장애 운영 달성<br>. 정합성 점검 배치 신규 적용<br>. 인덱스 재설계로 조회 응답시간 14초 -> 3초 개선",
+        "고객커버범위": "-",
+        "보유기술": "사업지원<br>Spring Framework / JUNIT & redis",
+        "시작일": "20221015",
+        "종료일": "20221130"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-57-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "국립공원공단 '22년 탐방 예약 관리 운영 프로젝트",
+          "standardId": "P0821",
+          "standardName": "국립공원공단 2022년 탐방 예약 관리 운영",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.92,
+          "candidateIds": [
+            "P0821",
+            "P0820",
+            "P2188",
+            "P0818",
+            "P0819"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '국립공원공단 2022년 탐방 예약 관리 운영'(P0821). 표기 차이: 연도 표기 형식 / 약어·구어 (PJT 등)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-57-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "국립공원공단",
+          "standardId": "C48",
+          "standardName": "국립공원공단",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "C48",
+            "C46",
+            "C14"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 '국립공원공단'(C48)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-57-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "개발 PM",
+          "standardId": "R01",
+          "standardName": "PM",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "R01",
+            "R03",
+            "R10"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'PM'(R01). 표기 차이: 수식어 (총괄 등)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-57-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "사업지원",
+          "standardId": null,
+          "standardName": null,
+          "status": "excluded",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 0.92,
+          "candidateIds": [],
+          "reason": "보유기술 대상이 아니라서 정규화에서 제외했습니다. 사유: 업무 서술",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-57-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "Spring Framework",
+          "standardId": "S070",
+          "standardName": "Spring Framework",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S070",
+            "S522",
+            "S071"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'Spring Framework'(S070)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-57-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "JUNIT",
+          "standardId": "S375",
+          "standardName": "JUnit",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.94,
+          "candidateIds": [
+            "S375",
+            "S227",
+            "S448"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'JUnit'(S375). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-57-skills-3",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 3,
+          "originalText": "redis",
+          "standardId": "S121",
+          "standardName": "Redis",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.9,
+          "candidateIds": [
+            "S121",
+            "S151",
+            "S281"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Redis'(S121). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:58",
+      "line": 58,
+      "periodGroup": "최근 5년",
+      "startDate": "2022-08",
+      "endDate": "2022-12",
+      "cells": {
+        "프로젝트": "쇼박스 2022년 작품 실적 데이터 분석 운영 용역",
+        "도메인": "미디어/콘텐츠",
+        "고객사": "쇼박스",
+        "수행역할": "UX 디자이너",
+        "주요성과": "쇼박스 작품 실적 데이터 분석 운영 기술지원 수행<br>: 2022.01 ~ 2024.12 운영 및 기술지원<br>: 운영 안정화 업무 운영 PM으로 수행<br>이슈사항 :<br>. 사용자 화면 응답 속도 저하<br>. 수작업 운영 업무 과다<br>해결내용<br>. 인덱스 재설계로 조회 응답시간 13초 -> 1초 개선<br>. 연간 무장애 운영 달성<br>. 모니터링 임계치 재설정 및 알림 체계 개선",
+        "고객커버범위": "-",
+        "보유기술": "",
+        "시작일": "20220815",
+        "종료일": "20221231"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-58-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "쇼박스 2022년 작품 실적 데이터 분석 운영 용역",
+          "standardId": "P1040",
+          "standardName": "쇼박스 2022년 작품 실적 데이터 분석 운영",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.94,
+          "candidateIds": [
+            "P1040",
+            "P1039",
+            "P1022",
+            "P1021",
+            "P1037"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '쇼박스 2022년 작품 실적 데이터 분석 운영'(P1040). 표기 차이: 계약 단어 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-58-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "쇼박스",
+          "standardId": "C60",
+          "standardName": "쇼박스",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "C60",
+            "C23",
+            "C61"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 '쇼박스'(C60)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-58-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "UX 디자이너",
+          "standardId": "R20",
+          "standardName": "UI/UX 디자이너",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.92,
+          "candidateIds": [
+            "R20"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'UI/UX 디자이너'(R20). 표기 차이: 알려진 별칭",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:59",
+      "line": 59,
+      "periodGroup": "최근 5년",
+      "startDate": null,
+      "endDate": null,
+      "cells": {
+        "프로젝트": "'21년 한국산업인력공단 훈련 지원금 관리 구축 프로젝트",
+        "도메인": "공공",
+        "고객사": "한국산업인력공단",
+        "수행역할": "TA담당; 인프라",
+        "주요성과": "한국산업인력공단 훈련 지원금 관리 구축<br>: 2021.03 ~ 2022.02까지 1년 사업 수행<br>: 훈련 지원금 관리 컨설팅 및 구축 사업<br>: 훈련 업무 영역 PM으로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: MyBatis 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 데이터 이행 계획 수립 및 이행 리허설 8회 수행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 민원 시스템·재정 시스템·전자결재·통합 인증과 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "css / javascript, Prmetheus",
+        "시작일": "0년 1개월",
+        "종료일": ""
+      },
+      "decisions": [
+        {
+          "id": "D-V195-59-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "'21년 한국산업인력공단 훈련 지원금 관리 구축 프로젝트",
+          "standardId": "P0652",
+          "standardName": "한국산업인력공단 훈련 지원금 관리 구축",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "P0652",
+            "P0653",
+            "P0655",
+            "P0654",
+            "P2236"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '한국산업인력공단 훈련 지원금 관리 구축'(P0652). 표기 차이: 연도 접두 / 약어·구어 (PJT 등)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-59-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "한국산업인력공단",
+          "standardId": "C38",
+          "standardName": "한국산업인력공단",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "C38",
+            "C39",
+            "C40"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 '한국산업인력공단'(C38)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-59-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "TA담당; 인프라",
+          "standardId": "R07",
+          "standardName": "TA",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "R07",
+            "R17"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'TA'(R07). 표기 차이: 접미사 (담당 등) / '역할; 상세' 표기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-59-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "css",
+          "standardId": "S031",
+          "standardName": "CSS",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "S031",
+            "S032",
+            "S397"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'CSS'(S031). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-59-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "javascript",
+          "standardId": "S003",
+          "standardName": "JavaScript",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.95,
+          "candidateIds": [
+            "S003",
+            "S486",
+            "S004"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'JavaScript'(S003). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-59-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "Prmetheus",
+          "standardId": "S410",
+          "standardName": "Prometheus",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "S410",
+            "S401",
+            "S151"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Prometheus'(S410). 표기 차이: 오타",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:60",
+      "line": 60,
+      "periodGroup": "최근 5년",
+      "startDate": null,
+      "endDate": null,
+      "cells": {
+        "프로젝트": "한국장학재단 장학금 심사 관리 고도화 PRJ",
+        "도메인": "공공",
+        "고객사": "한국장학재단",
+        "수행역할": "PL 역할",
+        "주요성과": "한국장학재단 장학금 심사 관리 고도화<br>: 2021.05 ~ 2022.02까지 10개월 사업 수행<br>: 장학금 심사 관리 고도화 사업<br>: 장학금 업무 영역 TA로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 업체 선정 및 개발 인력 소싱 진행<br>: Spring Framework 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 오픈 후 5개월 안정화 지원<br>: 데이터 이행 계획 수립 및 이행 리허설 13회 수행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 장학금 심사 관리 설계<br>: 대외기관 연계 시스템·통합 인증·재정 시스템·행정 시스템과 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "jenkins / NGINX 9",
+        "시작일": "0년 2개월",
+        "종료일": ""
+      },
+      "decisions": [
+        {
+          "id": "D-V195-60-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "한국장학재단 장학금 심사 관리 고도화 PRJ",
+          "standardId": "P0717",
+          "standardName": "한국장학재단 장학금 심사 관리 고도화",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "P0717",
+            "P0716",
+            "P0719",
+            "P0718",
+            "P0721"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '한국장학재단 장학금 심사 관리 고도화'(P0717). 표기 차이: 약어·구어 (PJT 등)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-60-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "한국장학재단",
+          "standardId": "C42",
+          "standardName": "한국장학재단",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "C42",
+            "C45",
+            "C40"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 '한국장학재단'(C42)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-60-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "PL 역할",
+          "standardId": "R02",
+          "standardName": "PL",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.97,
+          "candidateIds": [
+            "R02"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'PL'(R02). 표기 차이: 접미사 (담당 등)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-60-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "jenkins",
+          "standardId": "S303",
+          "standardName": "Jenkins",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "S303",
+            "S121",
+            "S502"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Jenkins'(S303). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-60-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "NGINX 9",
+          "standardId": "S433",
+          "standardName": "NGINX",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "S433",
+            "S194",
+            "S195"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'NGINX'(S433). 표기 차이: 버전 표기",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:61",
+      "line": 61,
+      "periodGroup": "최근 5년",
+      "startDate": "2021-05",
+      "endDate": "2021-11",
+      "cells": {
+        "프로젝트": "한국산업인력공단 2021년 직업 능력 Data 허브 운영 용역",
+        "도메인": "공공",
+        "고객사": "한국산업인력공단",
+        "수행역할": "데브옵스 엔지니어",
+        "주요성과": "한국산업인력공단 직업 능력 데이터 허브 운영 기술지원 수행<br>: 2021.01 ~ 2023.12 운영 및 기술지원<br>: 성능 개선 업무 TA로 수행<br>이슈사항 :<br>. 데이터 정합성 오류 반복 발생<br>. 야간 배치 지연으로 익일 업무 영향 발생<br>해결내용<br>. SQL 튜닝 41개 완료, 배치 수행시간 22시간 -> 41분 단축<br>. 모니터링 임계치 재설정 및 알림 체계 개선<br>. 정합성 점검 배치 신규 적용",
+        "고객커버범위": "-",
+        "보유기술": "PySpark<br>apachenifi , ansible, Sonarqube/Docker 2016",
+        "시작일": "20210513",
+        "종료일": "20211123"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-61-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "한국산업인력공단 2021년 직업 능력 Data 허브 운영 용역",
+          "standardId": "P0658",
+          "standardName": "한국산업인력공단 2021년 직업 능력 데이터 허브 운영",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "P0658",
+            "P0659",
+            "P2235",
+            "P0656",
+            "P0657"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '한국산업인력공단 2021년 직업 능력 데이터 허브 운영'(P0658). 표기 차이: 계약 단어 차이 / 한글·영문 혼용",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-61-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "한국산업인력공단",
+          "standardId": "C38",
+          "standardName": "한국산업인력공단",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "C38",
+            "C39",
+            "C40"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 '한국산업인력공단'(C38)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-61-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "데브옵스 엔지니어",
+          "standardId": "R16",
+          "standardName": "DevOps 엔지니어",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.95,
+          "candidateIds": [
+            "R16",
+            "R13",
+            "R21"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'DevOps 엔지니어'(R16). 표기 차이: 영문 풀이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-61-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "PySpark",
+          "standardId": "S147",
+          "standardName": "PySpark",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S147",
+            "S146",
+            "S309"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'PySpark'(S147)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-61-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "apachenifi",
+          "standardId": "S156",
+          "standardName": "Apache NiFi",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "S156",
+            "S155",
+            "S154"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Apache NiFi'(S156). 표기 차이: 붙여쓰기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-61-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "ansible",
+          "standardId": "S314",
+          "standardName": "Ansible",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "S314",
+            "S172",
+            "S223"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Ansible'(S314). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-61-skills-3",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 3,
+          "originalText": "Sonarqube",
+          "standardId": "S399",
+          "standardName": "SonarQube",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "S399",
+            "S281",
+            "S426"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'SonarQube'(S399). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-61-skills-4",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 4,
+          "originalText": "Docker 2016",
+          "standardId": "S282",
+          "standardName": "Docker",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.92,
+          "candidateIds": [
+            "S282",
+            "S176",
+            "S274"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Docker'(S282). 표기 차이: 버전 표기",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:62",
+      "line": 62,
+      "periodGroup": "최근 5년",
+      "startDate": "2021-03",
+      "endDate": "2021-08",
+      "cells": {
+        "프로젝트": "",
+        "도메인": "통신",
+        "고객사": "SKTelco",
+        "수행역할": "백엔드 개발자담당",
+        "주요성과": "SKT 서비스 품질 데이터 허브 운영 기술지원 수행<br>: 2021.01 ~ 2021.12 운영 및 기술지원<br>: 성능 개선 업무 운영 PM으로 수행<br>이슈사항 :<br>. 반복 장애로 서비스 가용성 저하<br>. 수작업 운영 업무 과다<br>해결내용<br>. 모니터링 임계치 재설정 및 알림 체계 개선<br>. 운영 자동화 스크립트 17종 적용<br>. 인덱스 재설계로 조회 응답시간 27초 -> 2초 개선",
+        "고객커버범위": "-",
+        "보유기술": "파이썬/Jenkins , DBeaver",
+        "시작일": "20210306",
+        "종료일": "20210828"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-62-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "SKTelco",
+          "standardId": "C02",
+          "standardName": "SK텔레콤",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "C02",
+            "C01",
+            "C74"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'SK텔레콤'(C02). 표기 차이: 알려진 별칭",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-62-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "백엔드 개발자담당",
+          "standardId": "R10",
+          "standardName": "백엔드 개발자",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.99,
+          "candidateIds": [
+            "R10",
+            "R11",
+            "R12"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '백엔드 개발자'(R10). 표기 차이: 접미사 (담당 등)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-62-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "파이썬",
+          "standardId": "S002",
+          "standardName": "Python",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.95,
+          "candidateIds": [
+            "S002"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Python'(S002). 표기 차이: 한글 표기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-62-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "Jenkins",
+          "standardId": "S303",
+          "standardName": "Jenkins",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S303",
+            "S502",
+            "S380"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'Jenkins'(S303)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-62-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "DBeaver",
+          "standardId": "S484",
+          "standardName": "DBeaver",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S484",
+            "S012",
+            "S137"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'DBeaver'(S484)",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:68",
+      "line": 68,
+      "periodGroup": "5~10년 전",
+      "startDate": "2020-09",
+      "endDate": "2020-11",
+      "cells": {
+        "프로젝트": "예스24 도서 주문 통합 고도화_인터페이스",
+        "도메인": "유통/물류/서비스",
+        "고객사": "예스24[주]",
+        "수행역할": "2015~2016 ERP 유지보수 사업 수행 / 인프라 DA / 매년 15억 이상 규모",
+        "주요성과": "예스24 도서 주문 통합 고도화<br>: 2020.05 ~ 2021.02까지 10개월 사업 수행<br>: 도서 주문 통합 컨설팅 및 구축 사업<br>: 도서 업무 영역 AA로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 오픈 후 1개월 안정화 지원<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: Spring Boot 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: WMS, 정산 시스템, ERP, POS와 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "사업제안/Prometheus / GIT / NGINX 9",
+        "시작일": "20200902",
+        "종료일": "20201130"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-68-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "예스24 도서 주문 통합 고도화_인터페이스",
+          "standardId": "P0998",
+          "standardName": "예스24 도서 주문 통합 고도화",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "P0998",
+            "P0997",
+            "P1000",
+            "P0999",
+            "P1010"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '예스24 도서 주문 통합 고도화'(P0998). 표기 차이: 하위 모듈·팀 접미",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-68-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "예스24[주]",
+          "standardId": "C58",
+          "standardName": "예스24",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "C58"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '예스24'(C58). 표기 차이: 법인 표기 차이 / 괄호 표기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-68-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "사업제안",
+          "standardId": null,
+          "standardName": null,
+          "status": "excluded",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 0.95,
+          "candidateIds": [],
+          "reason": "보유기술 대상이 아니라서 정규화에서 제외했습니다. 사유: 업무 서술",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-68-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "Prometheus",
+          "standardId": "S410",
+          "standardName": "Prometheus",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S410",
+            "S521",
+            "S401"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'Prometheus'(S410)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-68-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "GIT",
+          "standardId": "S299",
+          "standardName": "Git",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.95,
+          "candidateIds": [
+            "S299",
+            "S433",
+            "S008"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Git'(S299). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-68-skills-3",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 3,
+          "originalText": "NGINX 9",
+          "standardId": "S433",
+          "standardName": "NGINX",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "S433",
+            "S194",
+            "S195"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'NGINX'(S433). 표기 차이: 버전 표기",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:69",
+      "line": 69,
+      "periodGroup": "5~10년 전",
+      "startDate": "2020-06",
+      "endDate": "2021-02",
+      "cells": {
+        "프로젝트": "한국환경산업기술원 환경 산업 데이터 허브 고도화",
+        "도메인": "공공",
+        "고객사": "환경산업기술원",
+        "수행역할": "pl",
+        "주요성과": "한국환경산업기술원 환경 산업 데이터 허브 고도화<br>: 2020.05 ~ 2021.02까지 10개월 사업 수행<br>: 환경 산업 데이터 허브 컨설팅 및 구축 사업<br>: 환경 업무 영역 PL로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 오픈 후 1개월 안정화 지원<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 통합 인증·행정 시스템·재정 시스템과 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "주피터랩 / apachenifi, 인프라 구축/PM, 파이썬",
+        "시작일": "20200605",
+        "종료일": "20210220"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-69-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "한국환경산업기술원 환경 산업 데이터 허브 고도화",
+          "standardId": "P0810",
+          "standardName": "한국환경산업기술원 환경 산업 데이터 허브 고도화",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "P0810",
+            "P0809",
+            "P2353",
+            "P0812",
+            "P0811"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 '한국환경산업기술원 환경 산업 데이터 허브 고도화'(P0810)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-69-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "환경산업기술원",
+          "standardId": "C47",
+          "standardName": "한국환경산업기술원",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.91,
+          "candidateIds": [
+            "C47",
+            "C35",
+            "C46"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '한국환경산업기술원'(C47). 표기 차이: 알려진 별칭",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-69-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "pl",
+          "standardId": "R02",
+          "standardName": "PL",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.91,
+          "candidateIds": [
+            "R02"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'PL'(R02). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-69-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "주피터랩",
+          "standardId": "S186",
+          "standardName": "JupyterLab",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "S186"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'JupyterLab'(S186). 표기 차이: 한글 표기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-69-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "apachenifi",
+          "standardId": "S156",
+          "standardName": "Apache NiFi",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.94,
+          "candidateIds": [
+            "S156",
+            "S155",
+            "S154"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Apache NiFi'(S156). 표기 차이: 붙여쓰기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-69-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "인프라 구축",
+          "standardId": null,
+          "standardName": null,
+          "status": "excluded",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 0.91,
+          "candidateIds": [],
+          "reason": "보유기술 대상이 아니라서 정규화에서 제외했습니다. 사유: 업무 서술",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-69-skills-3",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 3,
+          "originalText": "PM",
+          "standardId": null,
+          "standardName": null,
+          "status": "excluded",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 0.95,
+          "candidateIds": [],
+          "reason": "보유기술 대상이 아니라서 정규화에서 제외했습니다. 사유: 역할명",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-69-skills-4",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 4,
+          "originalText": "파이썬",
+          "standardId": "S002",
+          "standardName": "Python",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "S002"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Python'(S002). 표기 차이: 한글 표기",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:70",
+      "line": 70,
+      "periodGroup": "5~10년 전",
+      "startDate": "2018-10",
+      "endDate": "2019-02",
+      "cells": {
+        "프로젝트": "[고영테크놀러지] 검사 장비 생산 이력 구축",
+        "도메인": "제조 대외",
+        "고객사": "고영 테크놀러지 / SK정보전략팀",
+        "수행역할": "백엔드 개발자담당",
+        "주요성과": "고영테크놀러지 검사 장비 생산 이력 구축<br>: 2018.03 ~ 2019.02까지 1년 사업 수행<br>: 검사 장비 생산 이력 분석·설계·구축 사업<br>: 검사 업무 영역 PM으로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 검사 장비 생산 이력 설계<br>: .NET 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: SRM , ERP와 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "NUnit, Microsoft sql server / 포스트맨 / NuGet , OPENCV",
+        "시작일": "20181006",
+        "종료일": "20190208"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-70-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "[고영테크놀러지] 검사 장비 생산 이력 구축",
+          "standardId": "P0470",
+          "standardName": "고영테크놀러지 검사 장비 생산 이력 구축",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.91,
+          "candidateIds": [
+            "P0470",
+            "P0471",
+            "P0473",
+            "P0472",
+            "P0488"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '고영테크놀러지 검사 장비 생산 이력 구축'(P0470). 표기 차이: 단어 순서·괄호",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-70-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "고영 테크놀러지",
+          "standardId": "C28",
+          "standardName": "고영테크놀러지",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "C28",
+            "C25"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '고영테크놀러지'(C28). 표기 차이: 띄어쓰기 차이 / 고객사 칸에 회사 2개",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-70-client-1",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 1,
+          "originalText": "SK정보전략팀",
+          "standardId": "C01",
+          "standardName": "SK",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.92,
+          "candidateIds": [
+            "C01",
+            "C08",
+            "C06"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'SK'(C01). 표기 차이: 사업장·부서명 포함 / 고객사 칸에 회사 2개",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-70-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "백엔드 개발자담당",
+          "standardId": "R10",
+          "standardName": "백엔드 개발자",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.91,
+          "candidateIds": [
+            "R10",
+            "R11",
+            "R12"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '백엔드 개발자'(R10). 표기 차이: 접미사 (담당 등)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-70-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "NUnit",
+          "standardId": "S384",
+          "standardName": "NUnit",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S384",
+            "S375",
+            "S057"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'NUnit'(S384)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-70-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "Microsoft sql server",
+          "standardId": "S108",
+          "standardName": "Microsoft SQL Server",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.97,
+          "candidateIds": [
+            "S108",
+            "S237",
+            "S173"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Microsoft SQL Server'(S108). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-70-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "포스트맨",
+          "standardId": "S392",
+          "standardName": "Postman",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.99,
+          "candidateIds": [
+            "S392"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Postman'(S392). 표기 차이: 한글 표기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-70-skills-3",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 3,
+          "originalText": "NuGet",
+          "standardId": "S327",
+          "standardName": "NuGet",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S327",
+            "S037",
+            "S315"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'NuGet'(S327)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-70-skills-4",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 4,
+          "originalText": "OPENCV",
+          "standardId": "S225",
+          "standardName": "OpenCV",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.97,
+          "candidateIds": [
+            "S225",
+            "S101",
+            "S212"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'OpenCV'(S225). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:76",
+      "line": 76,
+      "periodGroup": "10년 이전",
+      "startDate": "2015-08",
+      "endDate": "2015-10",
+      "cells": {
+        "프로젝트": "주성엔지니어링 2015년 통합 유지보수 용역계약",
+        "도메인": "제조 대외",
+        "고객사": "주성엔지니어링",
+        "수행역할": "ba",
+        "주요성과": "주성엔지니어링 통합 운영 기술지원 수행<br>: 2015.04 ~ 2018.03 운영 및 기술지원<br>: 운영 안정화 업무 운영 PM으로 수행<br>이슈사항 :<br>. 대량 조회 SQL로 DB 부하 증가<br>. Jakarta EE 버전 노후로 기술 지원 종료 예정<br>해결내용<br>. SQL 튜닝 22개 완료, 배치 수행시간 6시간 -> 17분 단축<br>. 인덱스 재설계로 조회 응답시간 29초 -> 1초 개선<br>. 장애 원인 분석 후 재발 방지 대책 수립, 월 장애 14건 -> 3건<br>. 정합성 점검 배치 신규 적용",
+        "고객커버범위": "-",
+        "보유기술": "",
+        "시작일": "20150814",
+        "종료일": "20151026"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-76-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "주성엔지니어링 2015년 통합 유지보수 용역계약",
+          "standardId": "P1408",
+          "standardName": "주성엔지니어링 2015년 통합 유지보수",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "P1408",
+            "P1711",
+            "P1961",
+            "P2418",
+            "P2119"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '주성엔지니어링 2015년 통합 유지보수'(P1408). 표기 차이: 계약 단어 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-76-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "주성엔지니어링",
+          "standardId": "C24",
+          "standardName": "주성엔지니어링",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "C24"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 '주성엔지니어링'(C24)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-76-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "ba",
+          "standardId": "R04",
+          "standardName": "BA",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "R04"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'BA'(R04). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:77",
+      "line": 77,
+      "periodGroup": "10년 이전",
+      "startDate": "2015-01",
+      "endDate": "2015-06",
+      "cells": {
+        "프로젝트": "[농심] 2014년 그룹웨어 구축",
+        "도메인": "제조 대내 Process",
+        "고객사": "주식회사 농심",
+        "수행역할": "Data Engineer",
+        "주요성과": "농심 그룹웨어 구축<br>: 2014.10 ~ 2015.08까지 11개월 사업 수행<br>: 그룹웨어 분석·설계·구축 사업<br>: 그룹웨어 업무 영역 PL로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 전자정부 표준프레임워크 F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 오픈 후 6개월 안정화 지원<br>: 데이터 이행 계획 수립 및 이행 리허설 60회 수행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: SCM, WMS, APS, MDM과 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "linux / SLARIS, 탱고PF",
+        "시작일": "20150124",
+        "종료일": "20150630"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-77-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "[농심] 2014년 그룹웨어 구축",
+          "standardId": "P1630",
+          "standardName": "농심 2014년 그룹웨어 구축",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.92,
+          "candidateIds": [
+            "P1630",
+            "P2473",
+            "P2086",
+            "P1439",
+            "P1401"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '농심 2014년 그룹웨어 구축'(P1630). 표기 차이: 단어 순서·괄호",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-77-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "주식회사 농심",
+          "standardId": "C73",
+          "standardName": "농심",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "C73"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '농심'(C73). 표기 차이: 법인 표기 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-77-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "Data Engineer",
+          "standardId": "R13",
+          "standardName": "데이터 엔지니어",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.95,
+          "candidateIds": [
+            "R13"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '데이터 엔지니어'(R13). 표기 차이: 영문 풀이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-77-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "linux",
+          "standardId": "S270",
+          "standardName": "Linux",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.94,
+          "candidateIds": [
+            "S270",
+            "S275",
+            "S308"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Linux'(S270). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-77-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "SLARIS",
+          "standardId": "S281",
+          "standardName": "Solaris",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.95,
+          "candidateIds": [
+            "S281",
+            "S177",
+            "S214"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Solaris'(S281). 표기 차이: 대소문자 차이 / 오타",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-77-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "탱고PF",
+          "standardId": "S523",
+          "standardName": "Tango-PF",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.97,
+          "candidateIds": [
+            "S523",
+            "S064",
+            "S212"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Tango-PF'(S523). 표기 차이: 한글 표기",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:78",
+      "line": 78,
+      "periodGroup": "10년 이전",
+      "startDate": "2014-01",
+      "endDate": "2014-03",
+      "cells": {
+        "프로젝트": "LG화학 2010년 통합 정보통신망설비 3차",
+        "도메인": "제조 대내 Process",
+        "고객사": "LG켐",
+        "수행역할": "",
+        "주요성과": "LG화학 통합 정보통신망설비 구축<br>: 2013.12 ~ 2014.04까지 5개월 사업 수행<br>: 통합 정보통신망설비 컨설팅 및 구축 사업<br>: 통합 업무 영역 PL로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: Proframe 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: Proframe F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 통합 정보통신망설비 설계<br>: MDM, ERP와 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "씨쁠쁠/oraclepro*c<br>C언어",
+        "시작일": "20140102",
+        "종료일": "20140331"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-78-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "LG화학 2010년 통합 정보통신망설비 3차",
+          "standardId": null,
+          "standardName": null,
+          "status": "pending",
+          "reviewReason": "undecidable",
+          "method": "jev",
+          "confidence": 0.51,
+          "candidateIds": [
+            "P1678",
+            "P2028",
+            "P2031",
+            "P1479",
+            "P1574"
+          ],
+          "reason": "표준 후보 중 하나로 고를 수 없어 HR 검토가 필요합니다. 사유: 프로젝트명 속 연도와 수행 기간이 맞지 않음",
+          "reviewId": "R014",
+          "isMock": true
+        },
+        {
+          "id": "D-V195-78-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "LG켐",
+          "standardId": "C79",
+          "standardName": "LG화학",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.94,
+          "candidateIds": [
+            "C79"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'LG화학'(C79). 표기 차이: 알려진 별칭",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-78-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "씨쁠쁠",
+          "standardId": "S006",
+          "standardName": "C++",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.92,
+          "candidateIds": [
+            "S006"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'C++'(S006). 표기 차이: 한글 표기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-78-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "oraclepro*c",
+          "standardId": "S530",
+          "standardName": "Pro*C",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.94,
+          "candidateIds": [
+            "S530",
+            "S498",
+            "S509"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Pro*C'(S530). 표기 차이: 약어 / 붙여쓰기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-78-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "C언어",
+          "standardId": "S005",
+          "standardName": "C",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.94,
+          "candidateIds": [
+            "S005",
+            "S007",
+            "S217"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'C'(S005). 표기 차이: 약어",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:79",
+      "line": 79,
+      "periodGroup": "10년 이전",
+      "startDate": "2012-09",
+      "endDate": "2012-12",
+      "cells": {
+        "프로젝트": "2012년 홈페이지 재구축 2차(한국투자증권)",
+        "도메인": "제2금융",
+        "고객사": "한투증권",
+        "수행역할": "데이터 분석가",
+        "주요성과": "한국투자증권 홈페이지 구축<br>: 2012.05 ~ 2012.12까지 8개월 사업 수행<br>: 홈페이지 컨설팅 및 구축 사업<br>: 홈페이지 업무 영역 AA로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: Jakarta EE 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 데이터 이행 계획 수립 및 이행 리허설 5회 수행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 홈페이지 설계<br>: 보험 청구 시스템, 대외계와 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "광전송망 / TIBERO",
+        "시작일": "20120924",
+        "종료일": "20121215"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-79-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "2012년 홈페이지 재구축 2차(한국투자증권)",
+          "standardId": "P2379",
+          "standardName": "한국투자증권 2012년 홈페이지 재구축 2차",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "P2379",
+            "P1374",
+            "P1701",
+            "P1510",
+            "P1937"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '한국투자증권 2012년 홈페이지 재구축 2차'(P2379). 표기 차이: 단어 순서·괄호",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-79-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "한투증권",
+          "standardId": "C64",
+          "standardName": "한국투자증권",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.95,
+          "candidateIds": [
+            "C64"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '한국투자증권'(C64). 표기 차이: 알려진 별칭",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-79-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "데이터 분석가",
+          "standardId": "R14",
+          "standardName": "데이터 분석가",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "R14",
+            "R13"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 '데이터 분석가'(R14)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-79-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "광전송망",
+          "standardId": "S515",
+          "standardName": "광전송망",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S515"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 '광전송망'(S515)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-79-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "TIBERO",
+          "standardId": "S110",
+          "standardName": "Tibero",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "S110",
+            "S213",
+            "S499"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Tibero'(S110). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:80",
+      "line": 80,
+      "periodGroup": "10년 이전",
+      "startDate": "2012-05",
+      "endDate": "2012-11",
+      "cells": {
+        "프로젝트": "",
+        "도메인": "제조 대외",
+        "고객사": "고영 테크놀러지",
+        "수행역할": "운영 BA; 품질",
+        "주요성과": "고영테크놀러지 빌링 시스템 개선 고도화<br>: 2012.04 ~ 2013.11까지 1년 사업 수행<br>: 빌링 시스템 개선 고도화 사업<br>: 빌링 업무 영역 TA로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 빌링 시스템 개선 설계<br>: Proframe 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 오픈 후 2개월 안정화 지원<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 데이터 이행 계획 수립 및 이행 리허설 3회 수행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: MDM·PLM과 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "C언어, 사업제안, VB/씨쁠쁠, Solaris 8",
+        "시작일": "20120523",
+        "종료일": "20121130"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-80-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "고영 테크놀러지",
+          "standardId": "C28",
+          "standardName": "고영테크놀러지",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.94,
+          "candidateIds": [
+            "C28",
+            "C25"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '고영테크놀러지'(C28). 표기 차이: 띄어쓰기 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-80-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "운영 BA; 품질",
+          "standardId": "R04",
+          "standardName": "BA",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "R04",
+            "R21",
+            "R09"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'BA'(R04). 표기 차이: 수식어 (총괄 등) / '역할; 상세' 표기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-80-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "C언어",
+          "standardId": "S005",
+          "standardName": "C",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.92,
+          "candidateIds": [
+            "S005",
+            "S007",
+            "S217"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'C'(S005). 표기 차이: 약어",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-80-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "사업제안",
+          "standardId": null,
+          "standardName": null,
+          "status": "excluded",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 0.94,
+          "candidateIds": [],
+          "reason": "보유기술 대상이 아니라서 정규화에서 제외했습니다. 사유: 업무 서술",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-80-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "VB",
+          "standardId": "S529",
+          "standardName": "Visual Basic",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "S529",
+            "S291",
+            "S499"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Visual Basic'(S529). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-80-skills-3",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 3,
+          "originalText": "씨쁠쁠",
+          "standardId": "S006",
+          "standardName": "C++",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "S006"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'C++'(S006). 표기 차이: 한글 표기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-80-skills-4",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 4,
+          "originalText": "Solaris 8",
+          "standardId": "S281",
+          "standardName": "Solaris",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "S281",
+            "S181",
+            "S032"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Solaris'(S281). 표기 차이: 버전 표기",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:81",
+      "line": 81,
+      "periodGroup": "10년 이전",
+      "startDate": "2009-01",
+      "endDate": "2010-03",
+      "cells": {
+        "프로젝트": "국립공원공단 2009년 빌링 System 개선",
+        "도메인": "공공",
+        "고객사": "국립공원공단",
+        "수행역할": "AA",
+        "주요성과": "국립공원공단 빌링 시스템 개선 고도화<br>: 2009.01 ~ 2010.09까지 1년 사업 수행<br>: 빌링 시스템 개선 컨설팅 및 구축 사업<br>: 빌링 업무 영역 TA로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 업체 선정 및 개발 인력 소싱 진행<br>: Proframe F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 빌링 시스템 개선 설계<br>: 재정 시스템 , 대외기관 연계 시스템 , 전자결재 , 민원 시스템과 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "Microsoft sql server<br>델파이 , 씨쁠쁠<br>C언어<br>Proframe",
+        "시작일": "20090122",
+        "종료일": "20100307"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-81-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "국립공원공단 2009년 빌링 System 개선",
+          "standardId": "P1504",
+          "standardName": "국립공원공단 2009년 빌링 시스템 개선",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "P1504",
+            "P1498",
+            "P2555",
+            "P1415",
+            "P1988"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '국립공원공단 2009년 빌링 시스템 개선'(P1504). 표기 차이: 한글·영문 혼용",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-81-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "국립공원공단",
+          "standardId": "C48",
+          "standardName": "국립공원공단",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "C48",
+            "C46",
+            "C14"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 '국립공원공단'(C48)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-81-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "AA",
+          "standardId": "R06",
+          "standardName": "AA",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "R06",
+            "R07",
+            "R05"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'AA'(R06)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-81-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "Microsoft sql server",
+          "standardId": "S108",
+          "standardName": "Microsoft SQL Server",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.94,
+          "candidateIds": [
+            "S108",
+            "S237",
+            "S173"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Microsoft SQL Server'(S108). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-81-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "델파이",
+          "standardId": "S528",
+          "standardName": "Delphi",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.94,
+          "candidateIds": [
+            "S528"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Delphi'(S528). 표기 차이: 한글 표기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-81-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "씨쁠쁠",
+          "standardId": "S006",
+          "standardName": "C++",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.9,
+          "candidateIds": [
+            "S006"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'C++'(S006). 표기 차이: 한글 표기",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-81-skills-3",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 3,
+          "originalText": "C언어",
+          "standardId": "S005",
+          "standardName": "C",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.94,
+          "candidateIds": [
+            "S005",
+            "S007",
+            "S217"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'C'(S005). 표기 차이: 약어",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-81-skills-4",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 4,
+          "originalText": "Proframe",
+          "standardId": "S521",
+          "standardName": "Proframe",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S521",
+            "S410",
+            "S310"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'Proframe'(S521)",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:82",
+      "line": 82,
+      "periodGroup": "10년 이전",
+      "startDate": "2007-02",
+      "endDate": "2007-03",
+      "cells": {
+        "프로젝트": "2006년 전자결재 구축 3차(LG화학)",
+        "도메인": "제조 대내 Process",
+        "고객사": "엘화",
+        "수행역할": "TA담당",
+        "주요성과": "LG화학 전자결재 구축<br>: 2006.10 ~ 2007.03까지 6개월 사업 수행<br>: 전자결재 분석·설계·구축 사업<br>: 전자결재 업무 영역 TA로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 오픈 후 4개월 안정화 지원<br>: Spring Framework 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 데이터 이행 계획 수립 및 이행 리허설 53회 수행<br>: Spring Framework F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: MES, WMS, APS, SCM과 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "Tibero/js/C/JAVA<br>SPRING FRAMEWORK 5",
+        "시작일": "20070210",
+        "종료일": "20070331"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-82-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "2006년 전자결재 구축 3차(LG화학)",
+          "standardId": "P1696",
+          "standardName": "LG화학 2006년 전자결재 구축 3차",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.94,
+          "candidateIds": [
+            "P1696",
+            "P2091",
+            "P1624",
+            "P1806",
+            "P2475"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'LG화학 2006년 전자결재 구축 3차'(P1696). 표기 차이: 단어 순서·괄호",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-82-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "엘화",
+          "standardId": "C79",
+          "standardName": "LG화학",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "C79",
+            "C23"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'LG화학'(C79). 표기 차이: 알려진 별칭",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-82-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "TA담당",
+          "standardId": "R07",
+          "standardName": "TA",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.95,
+          "candidateIds": [
+            "R07",
+            "R23",
+            "R05"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'TA'(R07). 표기 차이: 접미사 (담당 등)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-82-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "Tibero",
+          "standardId": "S110",
+          "standardName": "Tibero",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S110",
+            "S351",
+            "S150"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'Tibero'(S110)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-82-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "js",
+          "standardId": "S003",
+          "standardName": "JavaScript",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "S003",
+            "S050",
+            "S034"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'JavaScript'(S003). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-82-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "C",
+          "standardId": "S005",
+          "standardName": "C",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S005",
+            "S007",
+            "S217"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'C'(S005)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-82-skills-3",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 3,
+          "originalText": "JAVA",
+          "standardId": "S001",
+          "standardName": "Java",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.99,
+          "candidateIds": [
+            "S001",
+            "S024",
+            "S500"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Java'(S001). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-82-skills-4",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 4,
+          "originalText": "SPRING FRAMEWORK 5",
+          "standardId": "S070",
+          "standardName": "Spring Framework",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.97,
+          "candidateIds": [
+            "S070",
+            "S094",
+            "S253"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Spring Framework'(S070). 표기 차이: 대소문자 차이 / 버전 표기",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:83",
+      "line": 83,
+      "periodGroup": "10년 이전",
+      "startDate": "2006-09",
+      "endDate": "2007-02",
+      "cells": {
+        "프로젝트": "2006년 시스템 증설 3차(SK스퀘어)",
+        "도메인": "유통/물류/서비스",
+        "고객사": "SK스퀘어",
+        "수행역할": "AA, pl",
+        "주요성과": "SK스퀘어 시스템 증설 고도화<br>: 2006.09 ~ 2007.03까지 7개월 사업 수행<br>: 시스템 증설 분석·설계·구축 사업<br>: 시스템 업무 영역 PM으로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 오픈 후 1개월 안정화 지원<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 시스템 증설 설계<br>: Nexcore F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 데이터 이행 계획 수립 및 이행 리허설 40회 수행<br>: POS , ERP , CRM과 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "",
+        "시작일": "20060905",
+        "종료일": "20070224"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-83-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "2006년 시스템 증설 3차(SK스퀘어)",
+          "standardId": "P2043",
+          "standardName": "SK스퀘어 2006년 시스템 증설 3차",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.91,
+          "candidateIds": [
+            "P2043",
+            "P1436",
+            "P1644",
+            "P2555",
+            "P1843"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'SK스퀘어 2006년 시스템 증설 3차'(P2043). 표기 차이: 단어 순서·괄호",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-83-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "SK스퀘어",
+          "standardId": "C07",
+          "standardName": "SK스퀘어",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "C07",
+            "C08",
+            "C01"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'SK스퀘어'(C07)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-83-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "AA",
+          "standardId": "R06",
+          "standardName": "AA",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "R06",
+            "R07",
+            "R05"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'AA'(R06). 표기 차이: 직급·역할 조합",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-83-role-1",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 1,
+          "originalText": "pl",
+          "standardId": "R02",
+          "standardName": "PL",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.93,
+          "candidateIds": [
+            "R02"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'PL'(R02). 표기 차이: 대소문자 차이 / 직급·역할 조합",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:84",
+      "line": 84,
+      "periodGroup": "10년 이전",
+      "startDate": "2005-11",
+      "endDate": "2006-02",
+      "cells": {
+        "프로젝트": "농심 ‘05년 그룹웨어 구축 1차",
+        "도메인": "제조 대내 Process",
+        "고객사": "(주)농심",
+        "수행역할": "TA담당",
+        "주요성과": "농심 그룹웨어 구축<br>: 2005.09 ~ 2006.05까지 9개월 사업 수행<br>: 그룹웨어 컨설팅 및 구축 사업<br>: 그룹웨어 업무 영역 TA로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 데이터 이행 계획 수립 및 이행 리허설 60회 수행<br>: 업체 선정 및 개발 인력 소싱 진행<br>: Jakarta EE 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: ERP·SCM·MES·LIMS와 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "c, linux / DEPHI, 씨쁠쁠",
+        "시작일": "20051121",
+        "종료일": "20060214"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-84-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "농심 ‘05년 그룹웨어 구축 1차",
+          "standardId": "P2086",
+          "standardName": "농심 2005년 그룹웨어 구축 1차",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "P2086",
+            "P1630",
+            "P1532",
+            "P2055",
+            "P1427"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '농심 2005년 그룹웨어 구축 1차'(P2086). 표기 차이: 연도 표기 형식",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-84-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "(주)농심",
+          "standardId": "C73",
+          "standardName": "농심",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.9,
+          "candidateIds": [
+            "C73"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '농심'(C73). 표기 차이: 법인 표기 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-84-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "TA담당",
+          "standardId": "R07",
+          "standardName": "TA",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.95,
+          "candidateIds": [
+            "R07",
+            "R23",
+            "R05"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'TA'(R07). 표기 차이: 접미사 (담당 등)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-84-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "c",
+          "standardId": "S005",
+          "standardName": "C",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.91,
+          "candidateIds": [
+            "S005",
+            "S129",
+            "S098"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'C'(S005). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-84-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "linux",
+          "standardId": "S270",
+          "standardName": "Linux",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "S270",
+            "S275",
+            "S308"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Linux'(S270). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-84-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "DEPHI",
+          "standardId": "S528",
+          "standardName": "Delphi",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "S528",
+            "S014",
+            "S350"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Delphi'(S528). 표기 차이: 오타 / 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-84-skills-3",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 3,
+          "originalText": "씨쁠쁠",
+          "standardId": "S006",
+          "standardName": "C++",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "S006"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'C++'(S006). 표기 차이: 한글 표기",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:85",
+      "line": 85,
+      "periodGroup": "10년 이전",
+      "startDate": "2003-04",
+      "endDate": "2003-06",
+      "cells": {
+        "프로젝트": "세스코 2002년 보안관제 시스템 구축 1차_인터페이스",
+        "도메인": "유통/물류/서비스",
+        "고객사": "CESCO(주)",
+        "수행역할": "TA담당",
+        "주요성과": "CESCO 보안관제 시스템 구축<br>: 2002.10 ~ 2003.11까지 1년 사업 수행<br>: 보안관제 시스템 컨설팅 및 구축 사업<br>: 보안관제 업무 영역 PL로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 데이터 이행 계획 수립 및 이행 리허설 26회 수행<br>: 오픈 후 3개월 안정화 지원<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 업체 선정 및 개발 인력 소싱 진행<br>: ERP, 주문 시스템, 정산 시스템과 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "Sap erp, 광전송망/Sap erp",
+        "시작일": "20030421",
+        "종료일": "20030604"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-85-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "세스코 2002년 보안관제 시스템 구축 1차_인터페이스",
+          "standardId": "P1912",
+          "standardName": "세스코 2002년 보안관제 시스템 구축 1차",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.9,
+          "candidateIds": [
+            "P1912",
+            "P1381",
+            "P2130",
+            "P1899",
+            "P2490"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '세스코 2002년 보안관제 시스템 구축 1차'(P1912). 표기 차이: 하위 모듈·팀 접미",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-85-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "CESCO(주)",
+          "standardId": "C61",
+          "standardName": "세스코",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.96,
+          "candidateIds": [
+            "C61"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '세스코'(C61). 표기 차이: 영문 약칭 / 법인 표기 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-85-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "TA담당",
+          "standardId": "R07",
+          "standardName": "TA",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.95,
+          "candidateIds": [
+            "R07",
+            "R23",
+            "R05"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'TA'(R07). 표기 차이: 접미사 (담당 등)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-85-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "Sap erp",
+          "standardId": "S455",
+          "standardName": "SAP ERP",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.92,
+          "candidateIds": [
+            "S455",
+            "S309",
+            "S471"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'SAP ERP'(S455). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-85-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "광전송망",
+          "standardId": "S515",
+          "standardName": "광전송망",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S515"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 '광전송망'(S515)",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    },
+    {
+      "rowId": "V195:86",
+      "line": 86,
+      "periodGroup": "10년 이전",
+      "startDate": "1997-06",
+      "endDate": "1998-04",
+      "cells": {
+        "프로젝트": "국립공원공단 보안관제 시스템 구축",
+        "도메인": "공공",
+        "고객사": "국공공단",
+        "수행역할": "데이터 엔지니어 역할",
+        "주요성과": "국립공원공단 보안관제 시스템 구축<br>: 1997.05 ~ 1999.07까지 2년 사업 수행<br>: 보안관제 시스템 컨설팅 및 구축 사업<br>: 보안관제 업무 영역 PL로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 데이터 이행 계획 수립 및 이행 리허설 10회 수행<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 보안관제 시스템 설계<br>: 행정 시스템 , 전자결재 , 문서 관리 시스템과 연계하여 통합테스트 진행",
+        "고객커버범위": "-",
+        "보유기술": "HP-UX/linux<br>IBM AIX",
+        "시작일": "19970612",
+        "종료일": "19980415"
+      },
+      "decisions": [
+        {
+          "id": "D-V195-86-project-0",
+          "entityType": "project",
+          "field": "project",
+          "fragmentIndex": 0,
+          "originalText": "국립공원공단 보안관제 시스템 구축",
+          "standardId": "P1616",
+          "standardName": "국립공원공단 1997년 보안관제 시스템 구축",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.94,
+          "candidateIds": [
+            "P1616",
+            "P1375",
+            "P1457",
+            "P2478",
+            "P1928"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '국립공원공단 1997년 보안관제 시스템 구축'(P1616). 표기 차이: 연도 생략",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-86-client-0",
+          "entityType": "company",
+          "field": "client",
+          "fragmentIndex": 0,
+          "originalText": "국공공단",
+          "standardId": "C48",
+          "standardName": "국립공원공단",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "C48",
+            "C46",
+            "C14"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '국립공원공단'(C48). 표기 차이: 알려진 별칭",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-86-role-0",
+          "entityType": "role",
+          "field": "role",
+          "fragmentIndex": 0,
+          "originalText": "데이터 엔지니어 역할",
+          "standardId": "R13",
+          "standardName": "데이터 엔지니어",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.94,
+          "candidateIds": [
+            "R13",
+            "R21",
+            "R18"
+          ],
+          "reason": "같은 대상으로 판정: 표준 '데이터 엔지니어'(R13). 표기 차이: 접미사 (담당 등)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-86-skills-0",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 0,
+          "originalText": "HP-UX",
+          "standardId": "S280",
+          "standardName": "HP-UX",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "rule",
+          "confidence": 1.0,
+          "candidateIds": [
+            "S280",
+            "S014",
+            "S334"
+          ],
+          "reason": "표기가 같아 바로 연결: 표준 'HP-UX'(S280)",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-86-skills-1",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 1,
+          "originalText": "linux",
+          "standardId": "S270",
+          "standardName": "Linux",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.98,
+          "candidateIds": [
+            "S270",
+            "S275",
+            "S308"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'Linux'(S270). 표기 차이: 대소문자 차이",
+          "reviewId": null,
+          "isMock": true
+        },
+        {
+          "id": "D-V195-86-skills-2",
+          "entityType": "skill",
+          "field": "skills",
+          "fragmentIndex": 2,
+          "originalText": "IBM AIX",
+          "standardId": "S279",
+          "standardName": "AIX",
+          "status": "auto",
+          "reviewReason": null,
+          "method": "jev",
+          "confidence": 0.95,
+          "candidateIds": [
+            "S279",
+            "S446",
+            "S499"
+          ],
+          "reason": "같은 대상으로 판정: 표준 'AIX'(S279). 표기 차이: 약어",
+          "reviewId": null,
+          "isMock": true
+        }
+      ]
+    }
+  ]
+}
