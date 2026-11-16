@@ -58,7 +58,7 @@ export function LoginPage() {
         <div className={styles.formContent}>
           <h1 className={styles.heading}>
             <img src={logo} alt="" />
-            JevRa에 로그인
+            JevRA
           </h1>
           <p className={styles.sub}>사내 인재를 그래프로 찾고, 프로젝트에 바로 배치합니다.</p>
           <form onSubmit={submit} noValidate>

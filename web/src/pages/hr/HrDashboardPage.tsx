@@ -73,28 +73,25 @@ export function HrDashboardPage() {
       <div className={`page-head ${styles.header}`}>
         <div>
           <h1 className="page-title">HR 대시보드</h1>
-          <p className="page-sub">HR 관리 작업과 사용자 목록을 확인하세요.</p>
+          <p className="page-sub">경력 데이터의 표준을 검토하고 사용자 정보를 관리합니다.</p>
         </div>
         <button className="btn btn-primary" onClick={() => navigate('/career/upload')}>경력 입력</button>
       </div>
 
       <div className={styles.cards}>
         <button className={`${styles.task} ${styles.taskHot}`} onClick={() => navigate('/hr/review')}>
-          <span className="section-title">정규화 검토</span>
-          <span className="small">확인 대기 {pending}건</span>
-          <span className={styles.arrow}>↗</span>
+          <span className={styles.taskTitle}>정규화 검토 <span className={styles.arrow}><Icon name="arrow-right" /></span></span>
+          <span className={styles.pending}><strong>{pending.toLocaleString('ko-KR')}</strong><span>건 검토 대기</span></span>
           <img className={styles.taskIcon} src={reviewIcon} alt="" />
         </button>
         <button className={styles.task} onClick={() => navigate('/hr/standards/new')}>
-          <span className="section-title">신규 표준 등록</span>
-          <span className="small">표준 엔티티 및 별칭</span>
-          <span className={styles.arrow}>↗</span>
+          <span className={styles.taskTitle}>신규 표준 등록 <span className={styles.arrow}><Icon name="arrow-right" /></span></span>
+          <span className={styles.taskDescription}>고객사와 스킬셋 등록</span>
           <img className={styles.taskIcon} src={registerIcon} alt="" />
         </button>
         <button className={styles.task} onClick={() => navigate('/hr/standards')}>
-          <span className="section-title">표준 목록 관리</span>
-          <span className="small">기존 표준과 별칭 검색</span>
-          <span className={styles.arrow}>↗</span>
+          <span className={styles.taskTitle}>표준 목록 관리 <span className={styles.arrow}><Icon name="arrow-right" /></span></span>
+          <span className={styles.taskDescription}>유형별 표준과 명칭 검색</span>
           <img className={styles.taskIcon} src={standardsIcon} alt="" />
         </button>
       </div>
