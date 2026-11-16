@@ -1,0 +1,20 @@
+.page { display: flex; flex-direction: column; gap: 16px; min-height: 100%; }
+.tabs { display: flex; gap: 8px; }
+
+.profile { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 12px; }
+.locked { height: 32px; padding: 0 12px; display: flex; align-items: center; border-radius: var(--r-ctl); background: var(--recheck); color: var(--mute); }
+
+.drop {
+  margin-top: 12px; min-height: 260px; border: 1px dashed var(--line); border-radius: var(--r-card);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+}
+.drop .btn { margin-top: 8px; }
+.dragging { border-color: var(--primary); background: var(--auto); }
+.invalid { border: 1px solid var(--bad); }
+
+.submit { margin-top: auto; display: flex; justify-content: flex-end; }
+
+.locked { gap: 6px; }
+@media (max-width: 760px) {
+  .profile { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -16,7 +16,9 @@ npm ci
 npm run dev
 ```
 
-Electron 창이 자동으로 열립니다. 로그인 화면에서 역할을 선택해 각 화면을 확인할 수 있습니다.
+Electron 창이 자동으로 열립니다.
+
+목업 계정: 사번 `hr`(HR) 또는 `pm`(PM), 비밀번호는 아무 값이나 입력합니다.
 
 ## 웹 브라우저 전용 실행
 
@@ -37,10 +39,11 @@ web/
 │   ├── types/          # 공통 TypeScript 타입 정의
 │   ├── mock/           # 샘플 데이터 (BE 연동 전 사용)
 │   ├── contexts/       # React Context (인증 등)
-│   ├── components/     # 공통 컴포넌트 (레이아웃 등)
+│   ├── assets/         # 로고
+│   ├── components/     # 공통 컴포넌트 (레이아웃, 아이콘, 예외 표시, 로그인 모션)
 │   └── pages/          # 페이지 컴포넌트
-│       ├── hr/         # HR 역할 화면
-│       └── pm/         # PM 역할 화면
+│       ├── hr/         # HR 화면 (대시보드, 정규화 검토, 그래프)
+│       └── career/     # 경력 입력 (HR·PM 공용)
 docs/                   # 프로젝트 문서
 └── model.md            # 데이터 모델 정의
 ```
@@ -53,7 +56,13 @@ docs/                   # 프로젝트 문서
 
 ### 샘플 데이터 위치
 
-`web/src/mock/data.ts` — `mockFiles`, `mockReviewItems`, `mockGraph`
+`web/src/mock/index.ts` — `mockReviewItems`, `mockReviewDetails`, `mockGraph`, `mockUsers` 등 (샘플 JSON 설명은 `web/src/mock/sample/README.md`)
+
+### 디자인 기준
+
+- Figma「최종시안」의 레이아웃 · 예외 처리 페이지 기준. 색상·글꼴 토큰은 `web/src/index.css`의 `:root`
+- 아이콘: [Flaticon UIcons](https://www.flaticon.com/uicons) Regular Rounded (`@flaticon/flaticon-uicons`). `<Icon name="home" />`처럼 `fi-rr-` 뒤 이름을 넘깁니다. 무료 라이선스라 출처 표기(로그인 화면 하단)가 필요합니다.
+- 로그인 모션: `motion_template` 얼룩말 점 애니메이션을 `components/ZebraCanvas.tsx`로 이식
 
 ### 타입 정의 위치
 

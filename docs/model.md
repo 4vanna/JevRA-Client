@@ -23,8 +23,8 @@ interface User {
 
 | 역할 | 접근 가능 화면 |
 |---|---|
-| `hr` | 대시보드, 정규화 검토, 인재 그래프 |
-| `pm` | 인재 검색, 추천, 그래프 (추후 구현) |
+| `hr` | 대시보드, 정규화 검토, 인재 그래프, 경력 입력 |
+| `pm` | 인재 그래프, 경력 입력 (인재 검색·추천은 추후 구현) |
 | `employee` | 경력 입력, 내 기록 조회 (추후 구현) |
 | `manager` | 팀원 조회, 성과 평가 (추후 구현) |
 
@@ -276,10 +276,11 @@ interface GraphData {
 
 | 경로 | 역할 | 사용 데이터 | 현재 상태 |
 |---|---|---|---|
-| `/login` | 전체 | — | 역할 선택으로 로그인 (Mock) |
-| `/hr` | HR | FileItem[], ReviewItem[] | Mock (샘플 JSON) |
-| `/hr/review/:id` | HR | ReviewItem (ReviewDetail 사용 가능) | Mock (샘플 JSON) |
+| `/login` | 전체 | — | 목업 계정(`hr`, `pm`)으로 로그인 |
+| `/hr` | HR | UserRow[] (`mockUsers`), ReviewItem[] (대기 건수) | Mock — 사용자 목록은 `mock/index.ts`의 가상 인물 |
+| `/hr/review` | HR | ReviewItem[] | Mock (샘플 JSON) |
+| `/hr/review/:id` | HR | ReviewDetail | Mock (샘플 JSON), 검토 저장은 메모리에만 반영 (`saveReview`) |
 | `/hr/graph` | HR | GraphData | Mock (샘플 JSON, 그래프 미구현) |
-| (미정) | HR | MemberResult | 화면 미구현, 샘플 있음 |
-| `/pm` | PM | — | 기능 소개 플레이스홀더 |
 | `/pm/graph` | PM | GraphData | Mock (그래프 미구현) |
+| `/career/upload` | HR·PM | — | 파일 선택·검증만, 제출은 Mock (BE 예정: `POST /api/files`) |
+| (미정) | HR | MemberResult | 화면 미구현, 샘플 있음 |
