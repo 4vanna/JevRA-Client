@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { FieldError, Toast } from '../../components/Feedback'
 import { readRows } from '../../mock/standards'
 import { groups, sections, type CareerEntries, type Field, type Section } from './careerFields'
@@ -25,9 +26,13 @@ function CareerField({ field, id, value, update }: {
   )
 }
 
-export function CareerDirectForm({ userId }: { userId: string }) {
+export function CareerDirectForm({ userId, revisionId }: { userId: string; revisionId?: string }) {
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
   const [entries, setEntries] = useState<CareerEntries>(() => {
-    const saved = loadCareer(userId).entries
+    const record = loadCareer(userId)
+    const revision = record.submissions.find(item => item.id === revisionId)
+    const saved = revision?.kind === 'direct' ? revision.entries : record.entries
     return {
       projects: [emptyProject],
       ...saved,
@@ -37,6 +42,7 @@ export function CareerDirectForm({ userId }: { userId: string }) {
   const [collapsed, setCollapsed] = useState<string[]>([])
   const [issue, setIssue] = useState<{ message: string; group?: Section; id?: string } | null>(null)
   const [saved, setSaved] = useState(false)
+  const [saveError, setSaveError] = useState(false)
   const [activeGroup, setActiveGroup] = useState<Section>('projects')
   const formRef = useRef<HTMLFormElement>(null)
   const jumpPosition = useRef<number | null>(null)
@@ -120,15 +126,25 @@ export function CareerDirectForm({ userId }: { userId: string }) {
     }
     // Allow clearing a previously submitted record by removing all its entries.
     try {
-      if (!hasValues && !Object.values(loadCareer(userId).entries).some(rows => rows.length)) {
+      if (!hasValues && (revisionId || !Object.values(loadCareer(userId).entries).some(rows => rows.length))) {
         setIssue({ message: '제출할 경력 항목을 하나 이상 입력해 주세요.' })
         return
       }
-      saveDirectCareer(userId, data)
+      if (params.get('scenario') === 'submit-error') {
+        const next = new URLSearchParams(params)
+        next.delete('scenario')
+        setParams(next, { replace: true })
+        throw new Error('Demo submission failure')
+      }
+      saveDirectCareer(userId, data, revisionId)
+      if (revisionId) {
+        navigate('/me', { replace: true, state: { revised: true } })
+        return
+      }
       setIssue(null)
       setSaved(true)
     } catch {
-      setIssue({ message: '경력을 저장할 수 없습니다. 브라우저 저장 공간을 확인해 주세요.' })
+      setSaveError(true)
     }
   }
 
@@ -189,6 +205,7 @@ export function CareerDirectForm({ userId }: { userId: string }) {
         {!issue?.group && <FieldError>{issue?.message}</FieldError>}
         <button type="submit" className="btn btn-primary">제출</button>
       </footer>
+      {saveError && <Toast title="경력 내용을 저장하지 못했습니다." detail="입력한 내용은 유지됩니다." onClose={() => setSaveError(false)} />}
       {saved && <Toast title="경력 입력 내용을 이 기기에 저장했습니다." ok onClose={() => setSaved(false)} />}
     </form>
   )

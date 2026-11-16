@@ -7,7 +7,9 @@ import { ReviewListPage } from './pages/hr/ReviewListPage'
 import { ReviewDetailPage } from './pages/hr/ReviewDetailPage'
 import { StandardRegisterPage, StandardsListPage } from './pages/hr/StandardsPage'
 import { GraphPage } from './pages/hr/GraphPage'
+import { FileValidationPage, ExtractionPage } from './pages/career/FileProcessingPages'
 import { CareerUploadPage } from './pages/career/CareerUploadPage'
+import { ManagerPrefillPage, ManagerProcessingPage, ManagerReviewPage } from './pages/career/ManagerPages'
 import { MyProfilePage, SubmissionPage } from './pages/MyProfilePage'
 import type { UserRole } from './types'
 
@@ -27,6 +29,7 @@ export default function App() {
           <Route element={<Layout />}>
             <Route path="/me" element={<MyProfilePage />} />
             <Route path="/me/submissions/:id" element={<SubmissionPage />} />
+            <Route path="/me/submissions/:id/saved" element={<SubmissionPage saved />} />
             <Route element={<RequireRole roles={['hr']} />}>
               <Route path="/hr"            element={<HrDashboardPage />} />
               <Route path="/hr/review"     element={<ReviewListPage />} />
@@ -35,10 +38,20 @@ export default function App() {
               <Route path="/hr/standards/new" element={<StandardRegisterPage />} />
               <Route path="/hr/graph"      element={<GraphPage />} />
             </Route>
-            <Route element={<RequireRole roles={['pm']} />}>
+            <Route element={<RequireRole roles={['pm', 'manager']} />}>
               <Route path="/pm/graph" element={<GraphPage />} />
             </Route>
-            <Route element={<RequireRole roles={['hr', 'pm']} />}>
+            <Route element={<RequireRole roles={['hr', 'manager']} />}>
+              <Route path="/career/file-processing" element={<FileValidationPage />} />
+              <Route path="/career/extraction" element={<ExtractionPage />} />
+              <Route path="/career/normalization" element={<ReviewListPage readOnly />} />
+            </Route>
+            <Route element={<RequireRole roles={['manager']} />}>
+              <Route path="/manager/review" element={<ManagerReviewPage />} />
+              <Route path="/manager/prefill/:personId" element={<ManagerPrefillPage />} />
+              <Route path="/manager/processing/:personId/:id" element={<ManagerProcessingPage />} />
+            </Route>
+            <Route element={<RequireRole roles={['hr', 'pm', 'employee', 'manager']} />}>
               <Route path="/career/upload" element={<CareerUploadPage />} />
             </Route>
           </Route>

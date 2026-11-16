@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
+import { managerReports } from '../../mock/accounts'
+import { appliedProjects } from '../career/careerRecords'
 import searchIcon from '../../assets/figma/graph-search.svg'
 import styles from './GraphPage.module.css'
 
 const example = '한빛은행 차세대 구축에서 Spring으로 백엔드 개발을 한 직원 찾아줘'
 const conditions = ['고객사 · 한빛은행 C01', '프로젝트 · 차세대 구축', '기술 · Spring', '역할 · 백엔드', '같은 참여 이력 안에서']
-const candidates = [
+const sampleCandidates = [
   { name: '직원 A', period: '2024.01–06', status: '자동 확정', source: 'V0001' },
   { name: '직원 B', period: '2024.04–09', status: '자동 확정', source: 'V0002' },
   { name: '직원 E', period: '2025.01–03', status: 'HR 확정', source: 'V0005' },
@@ -51,12 +53,22 @@ export function GraphPage() {
   const isResults = Boolean(submitted)
   const normalizedQuery = submitted.toLowerCase()
   const terms = normalizedQuery.match(/[a-z0-9]+|[가-힣]+/g) ?? []
-  const matches = candidates.filter(candidate => {
-    const searchable = [candidate.source, candidate.status, '한빛은행 차세대 구축 Spring Java 백엔드 개발'].join(' ').toLowerCase()
+  const demo = sampleCandidates.map(row => ({
+    ...row, id: row.source, project: '차세대 구축', company: '한빛은행', skills: 'Spring · Java',
+    role: '백엔드 개발', reference: `${row.source}_경력기술서.docx · 경력 섹션 1행`, sample: true,
+  }))
+  const applied = managerReports.flatMap(person => appliedProjects(person.id).map(({ id, submissionId, values }) => ({
+    id: `${submissionId}-${id}`, name: person.name, project: values['프로젝트명'], company: values['고객사'],
+    skills: values['프로젝트 사용 기술'], role: values['수행 역할'],
+    period: [values['시작일'], values['종료일']].filter(Boolean).join('–') || '기간 없음',
+    status: '반영 완료', reference: '저장된 경력 · 프로젝트 수행이력', sample: false,
+  })))
+  const matches = [...demo, ...applied].filter(candidate => {
+    const searchable = [candidate.reference, candidate.status, candidate.project, candidate.company, candidate.skills, candidate.role].join(' ').toLowerCase()
     return normalizedQuery === candidate.name.toLowerCase()
       || terms.some(term => term.length > 1 && searchable.includes(term))
   })
-  const candidate = matches.find(row => row.name === selected) ?? matches[1] ?? matches[0]
+  const candidate = matches.find(row => row.id === selected) ?? matches.find(row => !row.sample) ?? matches[1] ?? matches[0]
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -85,7 +97,7 @@ export function GraphPage() {
 
       {isResults ? (
         <>
-          {matches.length > 0 && <div className={styles.conditions}>{conditions.map(item => <span className="badge" key={item}>{item}</span>)}</div>}
+          {submitted === example && <div className={styles.conditions}>{conditions.map(item => <span className="badge" key={item}>{item}</span>)}</div>}
           <div className={styles.results}>
             <section className="card">
               <h2 className="section-title">{matches.length ? `${matches.length}명을 찾았어요` : '검색 결과가 없습니다'}</h2>
@@ -95,33 +107,39 @@ export function GraphPage() {
                     <thead><tr><th>직원</th><th>참여 이력</th><th>상태</th></tr></thead>
                     <tbody>
                       {matches.map(row => (
-                        <tr key={row.name}>
-                          <td><button aria-pressed={candidate?.name === row.name} onClick={() => { setSelected(row.name); setShowPath(false) }}>{row.name}</button></td>
-                          <td>P0001 · {row.period} · 백엔드 · Spring</td>
+                        <tr key={row.id}>
+                          <td><button aria-pressed={candidate?.id === row.id} onClick={() => { setSelected(row.id); setShowPath(false) }}>{row.name}</button></td>
+                          <td>{[row.sample ? 'P0001' : row.project, row.period, row.role, row.skills].filter(Boolean).join(' · ')}</td>
                           <td>{row.status}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                  <h3>제외 이유</h3>
-                  <p>직원 C · 한빛카드는 별도 법인입니다.</p>
-                  <p>직원 G · 미확정 이력은 결과에 포함되지 않았습니다.</p>
+                  {submitted === example && <>
+                    <h3>제외 이유</h3>
+                    <p>직원 C · 한빛카드는 별도 법인입니다.</p>
+                    <p>직원 G · 미확정 이력은 결과에 포함되지 않았습니다.</p>
+                  </>}
                 </>
               )}
             </section>
             {candidate && (
               <section className={`card ${styles.stack}`}>
                 <h2 className="section-title">{candidate.name}가 맞는 이유</h2>
-                <div className={styles.field}>{candidate.name} → 차세대 구축 → 한빛은행</div>
+                <div className={styles.field}>{[candidate.name, candidate.project, candidate.company].filter(Boolean).join(' → ')}</div>
                 <p>참여 기간 {candidate.period}</p>
-                <p>기술 Spring · Java / 역할 백엔드 개발</p>
-                <p>원문 {candidate.source}_경력기술서.docx · 경력 섹션 1행</p>
+                <p>기술 {candidate.skills || '–'} / 역할 {candidate.role || '–'}</p>
+                <p>{candidate.reference}</p>
                 <button className="btn btn-primary" aria-pressed={showPath} onClick={() => setShowPath(!showPath)}>
                   {showPath ? '강조 해제' : '관계 경로 열기'}
                 </button>
                 <h3>그래프에서 강조된 관계 경로</h3>
-                <p>{candidate.name} → 참여 → 차세대 구축 → 고객사 → 한빛은행</p>
-                <RelationGraph compact emphasized={showPath} />
+                <p>{[candidate.name, '참여', candidate.project, candidate.company].filter(Boolean).join(' → ')}</p>
+                {candidate.sample ? <RelationGraph compact emphasized={showPath} /> :
+                  showPath && <div className={styles.conditions}>
+                    {[candidate.name, candidate.project, candidate.company, candidate.skills, candidate.role].filter(Boolean)
+                      .map((part, index) => <span className="badge" key={index}>{part}</span>)}
+                  </div>}
               </section>
             )}
           </div>

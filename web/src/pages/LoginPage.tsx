@@ -1,21 +1,23 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { FieldError, Toast } from '../components/Feedback'
 import { ZebraCanvas, type ZebraHandle } from '../components/ZebraCanvas'
 import logo from '../assets/logo.png'
 import styles from './LoginPage.module.css'
 
-const HOME = { hr: '/hr', pm: '/pm/graph', employee: '/login', manager: '/login' } as const
+const HOME = { hr: '/hr', pm: '/pm/graph', employee: '/me', manager: '/manager/review' } as const
 
 export function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
   const zebra = useRef<ZebraHandle>(null)
   const [id, setId] = useState('')
   const [pw, setPw] = useState('')
   const [errors, setErrors] = useState<{ id?: string; pw?: string; auth?: string }>({})
   const [toast, setToast] = useState<string | null>(null)
+  const connectionFailure = '로그인 서버 연결에 실패했습니다.'
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -24,9 +26,18 @@ export function LoginPage() {
       pw: pw ? undefined : '비밀번호를 입력해 주세요.',
     }
     if (next.id || next.pw) return setErrors(next)
-    const user = login(id, pw)
-    if (!user) return setErrors({ auth: '사번 또는 비밀번호가 일치하지 않습니다.' })
-    navigate(HOME[user.role])
+    try {
+      if (params.get('scenario') === 'connection-error') {
+        setParams({}, { replace: true })
+        throw new Error('Demo connection failure')
+      }
+      const user = login(id, pw)
+      if (!user) return setErrors({ auth: '사번 또는 비밀번호가 일치하지 않습니다.' })
+      navigate(HOME[user.role])
+    } catch {
+      setErrors({})
+      setToast(connectionFailure)
+    }
   }
 
   return (
@@ -63,7 +74,7 @@ export function LoginPage() {
             <div className={styles.field}>
               <div className={styles.row}>
                 <label htmlFor="pw">비밀번호</label>
-                <a href="#" onClick={e => { e.preventDefault(); setToast('비밀번호 재설정은 준비 중입니다.') }}>비밀번호 재설정</a>
+                <a href="#" onClick={e => { e.preventDefault(); setToast('비밀번호 재설정 서버에 연결할 수 없습니다.') }}>비밀번호 재설정</a>
               </div>
               <input
                 id="pw" type="password" autoComplete="current-password"
@@ -74,11 +85,11 @@ export function LoginPage() {
             </div>
             <button className={`${styles.btn} ${styles.pri}`}>로그인</button>
             <div className={styles.or}>또는</div>
-            <button type="button" className={`${styles.btn} ${styles.sec}`} onClick={() => setToast('사내 SSO 연결은 준비 중입니다.')}>
+            <button type="button" className={`${styles.btn} ${styles.sec}`} onClick={() => setToast(connectionFailure)}>
               사내 SSO로 계속
             </button>
           </form>
-          <p className={styles.hint}>목업 계정: <code>hr</code> 또는 <code>pm</code> (비밀번호 아무거나)</p>
+          <p className={styles.hint}>목업 계정: <code>hr</code>, <code>pm</code>, <code>employee</code>, <code>manager</code> (비밀번호 아무거나)</p>
         </div>
         <footer className={styles.foot}>
           <span>© 2026 JevRA</span>
@@ -89,7 +100,7 @@ export function LoginPage() {
         </footer>
       </main>
 
-      {toast && <Toast title={toast} onClose={() => setToast(null)} />}
+      {toast && <Toast title={toast} detail="연결을 확인하고 다시 시도해 주세요." onClose={() => setToast(null)} />}
     </div>
   )
 }

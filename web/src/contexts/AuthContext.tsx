@@ -1,4 +1,6 @@
 import { createContext, useContext, useState } from 'react'
+import { loadDirectory } from '../mock/directory'
+import { directoryAccountIds, mockAccounts } from '../mock/accounts'
 import type { User } from '../types'
 
 interface AuthContextType {
@@ -10,16 +12,15 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null)
 
-// ponytail: 목업 계정(비밀번호 검사 없음). BE 인증 API 연동 시 교체
-const MOCK_USERS: Record<string, User> = {
-  hr: { id: 'hr', name: '김지원', role: 'hr' },
-  pm: { id: 'pm', name: '박서연', role: 'pm' },
-}
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const login = (id: string) => {
-    const found = MOCK_USERS[id.trim().toLowerCase()] ?? null
+    const accountId = id.trim().toLowerCase()
+    let found = Object.hasOwn(mockAccounts, accountId) ? mockAccounts[accountId] : null
+    if (found && (accountId === 'pm' || accountId === 'employee')) {
+      const directoryUser = loadDirectory().find(row => row.id === directoryAccountIds[accountId])
+      found = directoryUser ? { ...found, role: directoryUser.pm ? 'pm' : 'employee' } : null
+    }
     setUser(found)
     return found
   }

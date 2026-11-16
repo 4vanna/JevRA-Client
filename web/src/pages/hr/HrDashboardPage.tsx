@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { mockReviewItems, mockUsers } from '../../mock'
-import { EmptyState, Toast } from '../../components/Feedback'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { mockReviewItems } from '../../mock'
+import { EmptyState, RetryState } from '../../components/Feedback'
 import { Icon } from '../../components/Icon'
 import reviewIcon from '../../assets/figma/review.svg'
 import registerIcon from '../../assets/figma/register.svg'
@@ -10,6 +10,9 @@ import searchIcon from '../../assets/figma/user-search.svg'
 import menuIcon from '../../assets/figma/user-menu.svg'
 import alternateMenuIcon from '../../assets/figma/user-menu-alt.svg'
 import pmCheck from '../../assets/figma/pm-check.svg'
+import { Modal } from '../../components/Modal'
+import { loadDirectory, saveDirectory } from '../../mock/directory'
+import { UserActionModal, type UserAction } from './UserActionModal'
 import styles from './HrDashboard.module.css'
 
 const MAX_PAGE_SIZE = 9
@@ -17,12 +20,20 @@ const MAX_PAGE_SIZE = 9
 // Figma 01 HR 대시보드
 export function HrDashboardPage() {
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
   const [pageSize, setPageSize] = useState(MAX_PAGE_SIZE)
   const [offset, setOffset] = useState(0)
   const tableArea = useRef<HTMLDivElement>(null)
   const [menuFor, setMenuFor] = useState<string | null>(null)
-  const [toast, setToast] = useState<string | null>(null)
+  const [directory, setDirectory] = useState(() => {
+    try { return loadDirectory() } catch { return null }
+  })
+  const [editing, setEditing] = useState<{ id: string; action: UserAction } | null>(null)
+  const [changed, setChanged] = useState(false)
+  const canRead = directory !== null && params.get('scenario') !== 'directory-error'
+  const mockUsers = canRead ? directory : []
+  const editedUser = directory?.find(user => user.id === editing?.id)
 
   const pending = mockReviewItems.filter(r => r.status === 'pending').length
   const q = query.trim()
@@ -52,7 +63,10 @@ export function HrDashboardPage() {
     observer.observe(region)
     return () => observer.disconnect()
   }, [])
-  const soon = (what: string) => setToast(`${what}은(는) 준비 중입니다.`)
+  function retry() {
+    try { setDirectory(loadDirectory()) } catch { setDirectory(null) }
+    setParams({}, { replace: true })
+  }
 
   return (
     <div className={styles.dashboard}>
@@ -88,17 +102,19 @@ export function HrDashboardPage() {
       <section className={`card ${styles.list}`}>
         <div className={styles.listHead}>
           <h2 className="section-title">사용자 목록</h2>
-          <label className={styles.search}>
+          {canRead && <label className={styles.search}>
             <img src={searchIcon} alt="" />
             <input
               aria-label="이름, 팀, 직무 검색" placeholder="이름, 팀, 직무 검색"
               value={query} onChange={e => { setQuery(e.target.value); goToPage(1) }}
             />
-          </label>
+          </label>}
         </div>
 
         <div ref={tableArea} className={styles.tableScroll}>
-          {shown.length === 0 ? <EmptyState /> : (
+          {!canRead ? (
+            <RetryState title="사용자 목록 조회에 실패했습니다." onRetry={retry} />
+          ) : shown.length === 0 ? <EmptyState /> : (
             <table className="table">
               <colgroup><col /><col /><col /><col /><col /><col /></colgroup>
               <thead>
@@ -113,11 +129,14 @@ export function HrDashboardPage() {
                     <td>{u.title}</td>
                     <td>{u.pm ? <img src={pmCheck} alt="있음" /> : '–'}</td>
                     <td className={styles.menuCell}>
-                      <button className={styles.kebab} aria-label={`${u.name} 메뉴`} onClick={() => setMenuFor(menuFor === u.id ? null : u.id)}><img src={u.pm ? alternateMenuIcon : menuIcon} alt="" /></button>
+                      <button className={styles.kebab} aria-label={`${u.name} 메뉴`} aria-expanded={menuFor === u.id} onClick={() => setMenuFor(menuFor === u.id ? null : u.id)}><img src={u.pm ? alternateMenuIcon : menuIcon} alt="" /></button>
                       {menuFor === u.id && (
-                        <div className={styles.menu} onMouseLeave={() => setMenuFor(null)}>
-                          {['사용자 정보 수정', u.pm ? 'PM 권한 회수' : 'PM 권한 부여', '사용자 삭제'].map(label => (
-                            <button key={label} onClick={() => { setMenuFor(null); soon(label) }}>{label}</button>
+                        <div className={styles.menu} onKeyDown={event => { if (event.key === 'Escape') setMenuFor(null) }}>
+                          {([
+                            ['team', '팀 수정'], ['job', '직무 수정'], ['title', '직책 수정'],
+                            ['permission', u.pm ? 'PM 권한 회수' : 'PM 권한 부여'], ['delete', '사용자 삭제'],
+                          ] as const).map(([action, label]) => (
+                            <button key={action} onClick={() => { setMenuFor(null); setEditing({ id: u.id, action }) }}>{label}</button>
                           ))}
                         </div>
                       )}
@@ -129,7 +148,7 @@ export function HrDashboardPage() {
           )}
         </div>
 
-        <div className={styles.pager}>
+        {canRead && <div className={styles.pager}>
           <span className="muted small">
             총 {users.length}명 · {users.length ? first + 1 : 0}-{first + shown.length}
           </span>
@@ -144,10 +163,30 @@ export function HrDashboardPage() {
             ))}
             <button disabled={page === pages} onClick={() => goToPage(page + 1)} aria-label="다음 페이지"><Icon name="angle-right" /></button>
           </div>
-        </div>
+        </div>}
       </section>
 
-      {toast && <Toast title={toast} onClose={() => setToast(null)} />}
+      {editing && editedUser && directory && (
+        <UserActionModal key={editing.action} action={editing.action} user={editedUser} choices={directory}
+          onClose={() => setEditing(null)} onSave={value => {
+            if (params.get('scenario') === 'team-save-error' && editing.action === 'team') {
+              setParams({}, { replace: true })
+              throw new Error('Demo directory failure')
+            }
+            const current = loadDirectory()
+            const updated = value ? current.map(row => row.id === value.id ? value : row) : current.filter(row => row.id !== editedUser.id)
+            saveDirectory(updated)
+            setDirectory(updated)
+            setEditing(null)
+            setChanged(true)
+          }} />
+      )}
+      {changed && (
+        <Modal title="변경 완료" onClose={() => setChanged(false)}>
+          <p>사용자 목록에서 변경 내용을 확인할 수 있습니다.</p>
+          <div className={styles.modalActions}><button className="btn btn-primary" onClick={() => setChanged(false)}>확인</button></div>
+        </Modal>
+      )}
     </div>
   )
 }

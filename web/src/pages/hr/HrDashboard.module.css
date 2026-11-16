@@ -89,3 +89,5 @@
   .task, .taskIcon, .arrow { transition: none; }
   .task:is(:hover, :focus-visible), .task:is(:hover, :focus-visible) :is(.taskIcon, .arrow) { transform: none; }
 }
+
+.modalActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }

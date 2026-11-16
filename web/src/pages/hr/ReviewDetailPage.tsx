@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { mockReviewDetails, saveReview } from '../../mock'
 import { EmptyState, Toast } from '../../components/Feedback'
+import { readRows } from '../../mock/standards'
 import { Icon } from '../../components/Icon'
 import type { SourceRow } from '../../types'
 import { ENTITY_LABEL, confidenceBadge } from './reviewLabels'
@@ -13,8 +14,10 @@ const text = (v: string) => v.split('<br>').join('\n')
 export function ReviewDetailPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const item = mockReviewDetails[id]
-  const [standardId, setStandardId] = useState(item?.correctedStandardId ?? item?.standardId ?? item?.candidates[0]?.standardId ?? '')
+  const registered = item && readRows(item.entityType).find(([standard]) => standard === params.get('standard'))
+  const [standardId, setStandardId] = useState(registered?.[0] ?? item?.correctedStandardId ?? item?.standardId ?? item?.candidates[0]?.standardId ?? '')
   const [note, setNote] = useState('')
   const [toast, setToast] = useState<string | null>(null)
 
@@ -32,8 +35,10 @@ export function ReviewDetailPage() {
   const top = item.candidates[0]
   const done = item.status !== 'pending'
   const save = () => {
-    saveReview(item.id, standardId, note)
-    navigate('/hr/review')
+    try {
+      saveReview(item.id, standardId, note)
+      navigate('/hr/review', { state: { reviewed: true } })
+    } catch { setToast('검토 결과를 저장하지 못했습니다.') }
   }
 
   return (
@@ -93,10 +98,12 @@ export function ReviewDetailPage() {
 
           <label className="label" htmlFor="final">최종 정규화 값</label>
           <select
-            id="final" className="input" value={standardId} disabled={done || !top}
+            id="final" className="input" value={standardId} disabled={done || (!top && !registered)}
             onChange={e => setStandardId(e.target.value)}
           >
-            {!top && <option value="">표준 후보 없음 · 신규 표준 등록 필요</option>}
+            {!top && !registered && <option value="">표준 후보 없음 · 신규 표준 등록 필요</option>}
+            {registered && !item.candidates.some(c => c.standardId === registered[0]) &&
+              <option value={registered[0]}>{registered[0]} {registered[1]}</option>}
             {item.candidates.map(c => <option key={c.standardId} value={c.standardId}>{c.standardId} {c.name}</option>)}
           </select>
 
@@ -108,7 +115,7 @@ export function ReviewDetailPage() {
 
           <div className={styles.actions}>
             <button className="btn btn-primary" disabled={done || !standardId} onClick={save}>검토 저장</button>
-            <button className="btn" onClick={() => setToast('신규 표준 등록은 준비 중입니다.')}>신규 표준 등록</button>
+            <button className="btn" disabled={done} onClick={() => navigate(`/hr/standards/new?review=${encodeURIComponent(item.id)}`)}>신규 표준 등록</button>
           </div>
           {done && <p className="small muted">{item.reviewedAt} 검토 완료된 항목입니다.</p>}
         </section>

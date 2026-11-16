@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { EmptyState, FieldError } from '../../components/Feedback'
+import { mockReviewDetails } from '../../mock'
 import catalog from '../../mock/standards.json'
 import { readRows, storageKey, type Category } from '../../mock/standards'
 import styles from './StandardsPage.module.css'
 
-type RegisterCategory = 'company' | 'skillset'
+type RegisterCategory = 'company' | 'skillset' | 'project' | 'skill' | 'role'
 const categories = Object.keys(catalog) as Category[]
 const registrationTypes: RegisterCategory[] = ['company', 'skillset']
 
@@ -74,27 +75,33 @@ export function StandardsListPage() {
 }
 
 export function StandardRegisterPage() {
-  const [type, setType] = useState<RegisterCategory>('company')
+  const [params] = useSearchParams()
+  const reviewId = params.get('review') ?? ''
+  const review = Object.hasOwn(mockReviewDetails, reviewId) ? mockReviewDetails[reviewId] : undefined
+  const [type, setType] = useState<RegisterCategory>(review?.entityType ?? 'company')
+  const available = review ? [review.entityType] : registrationTypes
   return (
     <div className={styles.page}>
       <PageHeading title="신규 표준 등록" subtitle="표준 유형을 선택하고 경력 입력에 사용할 값을 등록합니다." />
       <div className={styles.filters} role="group" aria-label="등록 유형">
-        {registrationTypes.map(value => (
+        {available.map(value => (
           <button key={value} type="button" aria-pressed={type === value}
             className={`btn ${type === value ? 'btn-primary' : ''}`} onClick={() => setType(value)}>
             {catalog[value].label}
           </button>
         ))}
       </div>
-      <RegistrationForm key={type} type={type} />
+      <RegistrationForm key={type} type={type} reviewId={review?.id} original={review?.originalText} />
     </div>
   )
 }
 
-function RegistrationForm({ type }: { type: RegisterCategory }) {
+function RegistrationForm({ type, reviewId, original }: { type: RegisterCategory; reviewId?: string; original?: string }) {
   const navigate = useNavigate()
   const company = type === 'company'
-  const [name, setName] = useState('')
+  const skillset = type === 'skillset'
+  const [name, setName] = useState(original ?? '')
+  const additional = catalog[type].columns.slice(2)
   const [job, setJob] = useState('Software Development')
   const [error, setError] = useState('')
   const rows = readRows(type)
@@ -109,8 +116,9 @@ function RegistrationForm({ type }: { type: RegisterCategory }) {
     const value = (key: string) => String(form.get(key) ?? '').trim()
     const fields = company
       ? [value('name'), value('legalName'), value('abbr'), value('group')]
-      : [value('name'), value('job'), value('scope')]
-    if (!fields[0] || !fields[1]) {
+      : skillset ? [value('name'), value('job'), value('scope')]
+        : [value('name'), ...additional.map(label => value(label))]
+    if (!fields[0] || ((company || skillset) && !fields[1])) {
       setError('이름과 필수 항목을 입력해 주세요.')
       return
     }
@@ -119,25 +127,27 @@ function RegistrationForm({ type }: { type: RegisterCategory }) {
       setError('같은 이름의 표준이 이미 등록되어 있습니다.')
       return
     }
-    const prefix = company ? 'C' : 'SS'
+    const prefix = { company: 'C', skillset: 'SS', project: 'P', skill: 'S', role: 'R' }[type]
+    const digits = { company: 2, skillset: 2, project: 4, skill: 3, role: 2 }[type]
     const next = Math.max(0, ...current.map(row => Number(row[0].slice(prefix.length)) || 0)) + 1
     const added = current.slice(catalog[type].rows.length)
+    const id = `${prefix}${String(next).padStart(digits, '0')}`
     try {
-      localStorage.setItem(storageKey(type), JSON.stringify([...added, [`${prefix}${String(next).padStart(2, '0')}`, ...fields]]))
+      localStorage.setItem(storageKey(type), JSON.stringify([...added, [id, ...fields]]))
     } catch {
       setError('브라우저에 저장할 수 없습니다. 저장 공간을 확인해 주세요.')
       return
     }
-    navigate(`/hr/standards?type=${type}`)
+    navigate(reviewId ? `/hr/review/${encodeURIComponent(reviewId)}?standard=${id}` : `/hr/standards?type=${type}`)
   }
 
   return (
     <div className={styles.registration}>
       <form className={`card ${styles.form}`} onSubmit={register}>
         <h2 className="section-title">{catalog[type].label} 등록</h2>
-        <label>{company ? '공식 명칭' : '스킬셋 이름'}
+        <label>{company ? '공식 명칭' : skillset ? '스킬셋 이름' : catalog[type].columns[1]}
           <input className="input" name="name" required value={name} onChange={event => setName(event.target.value)}
-            placeholder={company ? '새봄저축은행' : 'Data Platform Engineering'} />
+            placeholder={company ? '새봄저축은행' : skillset ? 'Data Platform Engineering' : undefined} />
         </label>
         {company ? (
           <>
@@ -150,7 +160,7 @@ function RegistrationForm({ type }: { type: RegisterCategory }) {
               </select>
             </label>
           </>
-        ) : (
+        ) : skillset ? (
           <>
             <label>연결 직무
               <select className="input" name="job" value={job} onChange={event => setJob(event.target.value)}>
@@ -159,11 +169,11 @@ function RegistrationForm({ type }: { type: RegisterCategory }) {
             </label>
             <label>표준 역할 범위<textarea className="input" name="scope" placeholder="데이터 플랫폼 설계·구축·운영" /></label>
           </>
-        )}
+        ) : additional.map(label => <label key={label}>{label}<input className="input" name={label} /></label>)}
         <FieldError>{error}</FieldError>
         <div className={styles.filters}>
           <button className="btn btn-primary" type="submit">등록</button>
-          <Link className={`btn ${styles.link}`} to="/hr">취소</Link>
+          <Link className={`btn ${styles.link}`} to={reviewId ? `/hr/review/${encodeURIComponent(reviewId)}` : '/hr'}>취소</Link>
         </div>
       </form>
       <aside className={`card ${styles.preview}`}>
@@ -176,8 +186,8 @@ function RegistrationForm({ type }: { type: RegisterCategory }) {
             </>
           ) : (
             <>
-              <strong>경력 입력 옵션</strong>
-              <p>{job} 선택 시 표시</p>
+              <strong>{skillset ? '경력 입력 옵션' : '등록될 표준 엔티티'}</strong>
+              {skillset && <p>{job} 선택 시 표시</p>}
               {name.trim() && <span className={styles.previewOption}>{name.trim()}</span>}
             </>
           )}

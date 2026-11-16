@@ -5,6 +5,7 @@ import type { UserRole } from '../types'
 import { ROLE_LABEL } from '../mock/profile'
 import graphIcon from '../assets/figma/nav-graph.svg'
 import homeIcon from '../assets/figma/nav-home.svg'
+import evaluationIcon from '../assets/figma/nav-evaluation.svg'
 import entryIcon from '../assets/figma/nav-entry.svg'
 import logo from '../assets/logo.png'
 import styles from './Layout.module.css'
@@ -23,8 +24,12 @@ const NAV: Record<UserRole, Item[]> = {
     { to: '/pm/graph',      label: '인재 관리', icon: graphIcon },
     { to: '/career/upload', label: '경력 입력', icon: entryIcon },
   ],
-  employee: [],
-  manager: [],
+  employee: [{ to: '/career/upload', label: '경력 입력', icon: entryIcon }],
+  manager: [
+    { to: '/pm/graph', label: '인재 관리', icon: graphIcon },
+    { to: '/career/upload', label: '경력 입력', icon: entryIcon },
+    { to: '/manager/review', label: '평가', icon: evaluationIcon, match: path => path.startsWith('/manager/') },
+  ],
 }
 
 export function Layout() {

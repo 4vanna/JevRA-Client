@@ -23,3 +23,9 @@
   .profile, .history, .detail { padding: 16px; }
   .submissions li { flex-wrap: wrap; }
 }
+
+.comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 760px) { .comparison { grid-template-columns: 1fr; } }
+
+.history { display: flex; flex-direction: column; }
+.retry { flex: 1; }

@@ -33,3 +33,12 @@ export function Toast({ title, detail, ok, onClose }: { title: string; detail?: 
 export function EmptyState({ children = '표시할 항목이 없습니다.' }: { children?: string }) {
   return <div className={styles.empty}>{children}</div>
 }
+
+export function RetryState({ title, onRetry }: { title: string; onRetry: () => void }) {
+  return (
+    <div className={styles.retry}>
+      <div role="alert"><Warn /> {title}</div>
+      <button type="button" className="btn" onClick={onRetry}>다시 시도</button>
+    </div>
+  )
+}

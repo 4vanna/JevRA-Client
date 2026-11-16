@@ -4,6 +4,7 @@
 }
 
 .toast {
+  pointer-events: none;
   position: fixed; right: 32px; bottom: 32px; z-index: 1000;
   display: flex; gap: 10px; align-items: flex-start;
   max-width: 420px; padding: 14px 18px; border-radius: var(--r-card);
@@ -14,3 +15,9 @@
 .toastDetail { color: #cfcfcf; font-size: 11px; line-height: 16px; }
 
 .empty { padding: 48px 0; text-align: center; color: var(--mute); }
+
+.retry {
+  min-height: 100%; padding: 24px 12px;
+  display: grid; align-content: center; justify-items: center; gap: 12px;
+  text-align: center;
+}

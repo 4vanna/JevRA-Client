@@ -1,11 +1,11 @@
 import { useRef, useState, type DragEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { FieldError, Toast } from '../../components/Feedback'
 import teamLock from '../../assets/figma/career-team-lock.svg'
 import profileLock from '../../assets/figma/career-profile-lock.svg'
 import { profileFields } from '../../mock/profile'
-import { saveFileSubmission } from './careerRecords'
+import { loadCareer, saveFileSubmission, statusOf } from './careerRecords'
 import { CareerDirectForm } from './CareerDirectForm'
 import styles from './CareerUpload.module.css'
 
@@ -23,8 +23,13 @@ function validate(file: File | null): string | null {
 // Figma 11-1 경력 입력 · 파일 업로드
 export function CareerUploadPage() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const direct = params.get('mode') === 'direct'
+  const revisionId = params.get('revision') ?? undefined
+  const revision = revisionId && user
+    ? loadCareer(user.id).submissions.find(item => item.id === revisionId && statusOf(item) === 'revision')
+    : undefined
+  const direct = revision ? revision.kind === 'direct' : params.get('mode') === 'direct'
   const input = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -37,7 +42,17 @@ export function CareerUploadPage() {
     const err = validate(file)
     if (err || !file || !user) return setError(err)
     try {
-      saveFileSubmission(user.id, file)
+      if (params.get('scenario') === 'submit-error') {
+        const next = new URLSearchParams(params)
+        next.delete('scenario')
+        setParams(next, { replace: true })
+        throw new Error('Demo submission failure')
+      }
+      saveFileSubmission(user.id, file, revision?.id)
+      if (revision) {
+        navigate('/me', { replace: true, state: { revised: true } })
+        return
+      }
     } catch {
       setError('파일 제출 내역을 저장할 수 없습니다.')
       return
@@ -48,18 +63,19 @@ export function CareerUploadPage() {
     if (input.current) input.current.value = ''
   }
 
-  const profile = profileFields(user?.role)
+  const profile = profileFields(user?.role, user?.id)
 
   return (
     <div className={styles.page}>
       <h1 className="page-title">{direct ? '경력 입력' : '경력 입력 · 파일 업로드'}</h1>
       <div className={styles.tabs} role="group" aria-label="경력 입력 방식">
-        <button type="button" className={`btn ${direct ? 'btn-primary' : ''}`} aria-pressed={direct}
+        <button type="button" className={`btn ${direct ? 'btn-primary' : ''}`} aria-pressed={direct} disabled={Boolean(revision && !direct)}
           onClick={() => setParams({ mode: 'direct' })}>직접 입력</button>
-        <button type="button" className={`btn ${direct ? '' : 'btn-primary'}`} aria-pressed={!direct}
+        <button type="button" className={`btn ${direct ? '' : 'btn-primary'}`} aria-pressed={!direct} disabled={Boolean(revision && direct)}
           onClick={() => setParams({})}>파일 업로드</button>
       </div>
 
+      {revision && <div className="card"><strong>보완 요청</strong><p>{revision.note}</p></div>}
       <section className="card">
         <h2 className="section-title">내 프로필 <span className="small muted">읽기 전용</span></h2>
         <div className={styles.profile}>
@@ -72,7 +88,7 @@ export function CareerUploadPage() {
         </div>
       </section>
 
-      {user && <div hidden={!direct}><CareerDirectForm key={user.id} userId={user.id} /></div>}
+      {user && <div hidden={!direct}><CareerDirectForm key={revision?.id ?? user.id} userId={user.id} revisionId={revision?.id} /></div>}
       <section className="card" hidden={direct}>
         <h2 className="section-title">경력 파일 첨부</h2>
         <div
@@ -103,6 +119,9 @@ export function CareerUploadPage() {
       </section>
 
       {!direct && <div className={styles.submit}>
+        {!revision && (user?.role === 'hr' || user?.role === 'manager') && (
+          <Link className={`btn ${styles.processingLink}`} to="/career/file-processing">경력 파일 처리</Link>
+        )}
         <button className="btn btn-primary" onClick={submit}>파일 제출</button>
       </div>}
 

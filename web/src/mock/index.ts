@@ -22,14 +22,35 @@ export function loadMember(memberId: string): Promise<MemberResult | null> {
 
 /**
  * HR 검토 저장. 1순위 후보 그대로면 approved, 다른 후보를 고르면 rejected + correctedStandardId.
- * ponytail: 샘플 객체를 메모리에서 직접 고친다(새로고침하면 초기화). BE 연동 시 PATCH /api/reviews/:id로 교체
+ * 목업 검토 이력은 로컬에 저장하며, 서버 연동 시 PATCH /api/reviews/:id로 교체한다.
  */
+const reviewKey = 'jevra.hr.reviews'
+type ReviewChange = { id: string; standardId: string; note: string; at: string }
+
+function readReviewChanges(): ReviewChange[] {
+  const data: unknown = JSON.parse(localStorage.getItem(reviewKey) ?? '[]')
+  return Array.isArray(data) ? data.filter(row => row && typeof row.id === 'string'
+    && typeof row.standardId === 'string' && typeof row.note === 'string' && typeof row.at === 'string') : []
+}
+
+try {
+  for (const change of readReviewChanges()) applyReview(change.id, change.standardId, change.note, change.at)
+} catch {
+  // Keep sample reviews readable if browser storage is unavailable.
+}
+
 export function saveReview(id: string, standardId: string, note: string) {
+  const at = new Date().toISOString().slice(0, 16).replace('T', ' ')
+  const previous = readReviewChanges()
+  localStorage.setItem(reviewKey, JSON.stringify([...previous, { id, standardId, note, at }]))
+  applyReview(id, standardId, note, at)
+}
+
+function applyReview(id: string, standardId: string, note: string, at: string) {
   const detail = mockReviewDetails[id]
   const item = mockReviewItems.find(r => r.id === id)
   if (!detail || !item) return
   const changed = standardId !== detail.standardId
-  const at = new Date().toISOString().slice(0, 16).replace('T', ' ')
   for (const r of [item, detail]) {
     r.status = changed ? 'rejected' : 'approved'
     r.correctedStandardId = changed ? standardId : null
