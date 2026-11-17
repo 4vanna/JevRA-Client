@@ -12,7 +12,7 @@
 | 파일 | 사용 화면 | 내용 |
 |---|---|---|
 | `files.json` | HR 대시보드 파일 목록 | 업로드 파일 10건 (완료 8 · 처리 중 1 · 실패 1) |
-| `members/V###.json` | 1인 정규화 결과 | 프로젝트 이력 행마다 원문 칸 + 정규화 판정 목록 (8명) |
+| `members/V###.json` | 1인 정규화 결과 | 프로필 정보(직무·발령·자격증 등) + 프로젝트 이력 행마다 원문 칸·도메인 + 정규화 판정 목록 (8명) |
 | `reviews.json` | 정규화 검토 목록 | 검토 항목 22건 (pending 17 · approved 3 · rejected 2) |
 | `review-details.json` | 정규화 검토 상세 | 검토 ID → 표준 후보 비교 · 판정 근거 · 원문 앞뒤 행 · 검토 이력 |
 | `graph.json` | 인재 그래프 | 노드 462개 · 연결선 1,174개 (확정 판정만) |
@@ -40,6 +40,7 @@
 
 ### entityType
 `project` 프로젝트 · `company` 고객사 · `skill` 기술 · `role` 수행역할
+판정(decisions)에는 `certificate` 자격명 · `issuer` 발급기관도 있습니다. 검토 목록(reviews)에는 아직 자격증 항목이 없습니다.
 
 ### 판정 status (members의 decisions)
 | 값 | 뜻 | 그래프 반영 |
@@ -75,8 +76,8 @@
   "memberId": "V015", "fileId": "V015", "fileName": "V015.md",
   "summary": {
     "totalYears": 17.2, "tenureYears": 17.2,
-    "projectRowCount": 11, "decisionCount": 73,
-    "statusCounts": { "auto": 70, "pending": 2, "excluded": 1 }
+    "projectRowCount": 11, "decisionCount": 79,     // 자격명·발급기관 판정 포함
+    "statusCounts": { "auto": 76, "pending": 2, "excluded": 1 }
   },
   "rows": [
     {
@@ -84,6 +85,8 @@
       "line": 61,                  // 원본 Markdown 줄 번호
       "periodGroup": "최근 5년",
       "startDate": "2025-09", "endDate": "2025-10",   // 진행 중이면 endDate null
+      "domainId": "D03", "domainName": "유통/물류/서비스", // 해당없음·빈칸이면 둘 다 null
+      "achievements": "예스24 업무 데이터 마이그레이션 구축<br>: ...",   // 주요성과 원문
       "cells": { "프로젝트": "...", "도메인": "...", "고객사": "...", "수행역할": "...",
                  "주요성과": "...", "고객커버범위": "...", "보유기술": "...", "시작일": "...", "종료일": "..." },
       "decisions": [
@@ -110,6 +113,44 @@
 }
 ```
 `cells`는 원본 표 칸 그대로입니다. `<br>`이 들어 있으니 화면에서 줄바꿈으로 바꿔 주세요.
+
+`profile`에는 프로필 파일의 프로젝트 수행이력 외 섹션이 들어 있습니다. 자격명·발급기관만 정규화 판정(`decisions`)이 있고, 나머지는 원본 정보입니다. 닫힌값의 ID는 표준 목록과 이름이 같을 때만 붙습니다. 빈 섹션은 빈 배열입니다.
+저장하지 않는 칸(고객커버범위, 수행업무 및 조직 맥락)은 넣지 않았고, 직무 표준 정의·스킬셋 표준 역할 범위는 `jobId`·`skillsetId`로 표준 목록에서 찾습니다.
+```jsonc
+"profile": {
+  "jobs": [{ "sourceRowIds": ["V107:12", "V107:177"], "jobId": "J07", "jobName": "Domain Expert",
+             "gradeId": "G2", "gradeName": "Pro", "skillsetId": "SS21", "skillsetName": "유통/서비스",
+             "skillsetLevel": 5, "jobExperienceText": "4년 0개월", "jobExperienceMonths": 48,
+             "grantedOn": "2024-10-15", "descriptions": ["..."], "levelReasons": ["..."] }],
+  "assignments": [{ "rowId": "V107:25", "teamId": "T164", "teamName": "서비스서비스2팀",
+                    "startDate": "2024-11-05", "endDate": null, "isCurrent": true }],
+  "coreCompetencies": [{ "rowId": "V107:169", "text": "..." }],
+  "skills": [{ "rowId": "V107:186", "categoryId": "TC17", "categoryName": "IaaS_컴퓨팅",
+               "name": "Container , Kubernetes", "proficiencyId": "PF1", "proficiency": "상" }],
+  "certificates": [{ "rowId": "V107:214", "name": "ISMS-P 인증심사원", "categoryId": "CT4", "category": "기타",
+                     "issuer": "KISA", "obtainedOn": "2019-03-08",
+                     "decisions": [{ "id": "D-V107-214-cert_name-0", "entityType": "certificate", "field": "cert_name",
+                                     "originalText": "ISMS-P 인증심사원", "standardId": "CE098", "status": "auto", ... },
+                                   { "id": "D-V107-214-cert_issuer-0", "entityType": "issuer", "field": "cert_issuer", ... }] }],
+  "activities": [{ "rowId": "V107:221", "name": "테스트 자동화 도입 가이드", "scopeId": "ES1", "scope": "사내",
+                   "categoryId": "EA1", "category": "강의", "startDate": "1998-05-09", "endDate": "1998-07-08",
+                   "description": "..." }],
+  "awards": [{ "rowId": "V107:229", "name": "수주 기여상", "issuer": "영업부문장",
+               "awardedOn": "2020-12-26", "reason": "..." }]
+}
+```
+(위 예시는 V107 기준)
+
+| 인원 | 직무 | 발령 | 핵심역량 | 보유기술 | 자격증 | 전문가활동 | 포상 |
+|---|---|---|---|---|---|---|---|
+| V015 | 3 | 28 | 3 | 0 | 3 | 0 | 3 |
+| V023 | 4 | 27 | 3 | 36 | 5 | 0 | 4 |
+| V062 | 3 | 32 | 3 | 0 | 2 | 0 | 2 |
+| V087 | 5 | 32 | 3 | 80 | 0 | 0 | 2 |
+| V094 | 4 | 15 | 3 | 0 | 1 | 0 | 3 |
+| V107 | 4 | 24 | 3 | 21 | 4 | 2 | 2 |
+| V139 | 5 | 21 | 3 | 0 | 2 | 2 | 1 |
+| V195 | 2 | 12 | 3 | 15 | 2 | 0 | 4 |
 
 ### `reviews.json` items
 ```jsonc
@@ -148,13 +189,13 @@
 }
 ```
 후보 `attrs`는 유형마다 다릅니다.
-- 프로젝트: businessType, stage, projectYear, contractStart, contractEnd, clients
+- 프로젝트: businessType, stage, domainId, domainName, projectYear, contractStart, contractEnd, clients
 - 고객사: legalName, groupName
 - 기술: kind
 - 역할: 없음
 
 ### `graph.json`
-노드 id는 표준 ID(`P1014`, `C02`, `S001`)이고, 직원은 `V###`입니다.
+노드 id는 표준 ID(`P1014`, `C02`, `S001`)이고, 직원은 `V###`입니다. 프로젝트 노드에는 `domainId`·`domainName`이 있어 도메인별로 묶을 수 있습니다.
 
 | relation | 방향 | 추가 속성 |
 |---|---|---|
@@ -187,5 +228,6 @@
 - JSON을 import할 수 있게 `tsconfig.app.json`에 `"resolveJsonModule": true`를 켰습니다.
 - `members/` 8개 파일을 합치면 약 2MB라서, 직접 import하지 말고 `loadMember('V023')`로 필요한 사람 것만 읽어 주세요.
 - 필드 이름은 BE API 명세가 나오면 바뀔 수 있습니다.
-- 자격증 판정은 현재 ERD MVP 범위 밖이라 넣지 않았습니다.
+- 자격명·발급기관 판정은 `profile.certificates[].decisions`에 있습니다. 샘플 8명은 전부 자동 연결이라 검토 항목은 없습니다.
+- `mock/index.ts`의 `mockUsers` 앞 8명은 팀(현재 발령 팀)과 직무(프로필 첫 번째 직무)를 이 샘플에 맞췄습니다.
 - 샘플은 AI 레포(JevRA-AI) 데이터로 생성했습니다. 다시 만들거나 인원을 바꾸려면 AI팀에 요청해 주세요.
