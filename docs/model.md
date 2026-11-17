@@ -73,7 +73,17 @@ interface FileItem {
 
 ## MemberResult / 1인 정규화 결과
 
-파일 하나(직원 한 명)의 프로젝트 이력 행과, 행 안의 값마다 내린 정규화 판정입니다.
+파일 하나(직원 한 명)의 프로필 정보와 프로젝트 이력 행, 행 안의 값마다 내린 정규화 판정입니다.
+칸마다 처리 수준이 다릅니다.
+
+| 처리 | 칸 |
+|---|---|
+| 그대로 (표준 목록에서 고르는 닫힌값) | 직무·직무등급·스킬셋·스킬셋 수준, 팀, 도메인, 보유기술 표의 분류·기술·숙련도, 자격 구분, 전문가활동 사내/대외·유형, 포상 수여 주체 |
+| 전처리만 (형식 정리) | 날짜, 경력 기간, 주요성과, 핵심역량, 직무·스킬셋 설명, 레벨사유, 전문가활동명·설명, 포상명·사유 |
+| 정규화 판정 (`decisions`) | 프로젝트·고객사·수행역할·보유기술 (프로젝트 행), 자격명·발급기관 (자격증) |
+| 저장 안 함 | 고객커버범위, 수행업무 및 조직 맥락. 직무 표준 정의·스킬셋 표준 역할 범위는 표준 목록에서 ID로 찾습니다 |
+
+닫힌값의 ID는 표준 목록과 이름이 같을 때 붙고, 없으면 `null`입니다.
 
 ```ts
 type DecisionStatus = 'auto' | 'excluded' | 'pending' | 'approved' | 'rejected'
@@ -91,6 +101,7 @@ interface MemberResult {
     decisionCount: number
     statusCounts: Partial<Record<DecisionStatus, number>>
   }
+  profile: MemberProfile
   rows: MemberRow[]
 }
 
@@ -101,16 +112,21 @@ interface MemberRow {
   periodGroup: string                // 최근 5년 / 5~10년 전 / 10년 이전
   startDate: string | null           // "YYYY-MM"
   endDate: string | null             // "YYYY-MM", 진행 중이면 null
+  domainId: string | null            // 도메인 표준 ID (D01~D10). 해당없음·빈칸이면 null
+  domainName: string | null          // 도메인 이름 (예: 공공, 통신)
+  achievements: string | null        // 주요성과 원문 (<br> 포함)
   decisions: Decision[]
 }
 
+type DecisionEntityType = EntityType | 'certificate' | 'issuer'   // + 자격명 · 발급기관
+
 interface Decision {
   id: string
-  entityType: EntityType
-  field: 'project' | 'client' | 'role' | 'skills'   // 원본 칸
+  entityType: DecisionEntityType
+  field: 'project' | 'client' | 'role' | 'skills' | 'cert_name' | 'cert_issuer'   // 원본 칸
   fragmentIndex: number              // 한 칸에 값이 여러 개일 때 순서
   originalText: string               // 원본 표현
-  standardId: string | null          // 연결된 표준 ID (P0001 · C01 · S001 · R01)
+  standardId: string | null          // 연결된 표준 ID (P0001 · C01 · S001 · R01 · CE001 · CI01)
   standardName: string | null        // 표준 공식명
   status: DecisionStatus
   reviewReason: ReviewReason | null  // pending일 때 사유
@@ -135,6 +151,75 @@ interface Decision {
 | `rule` | 표기가 같거나 규칙으로 결정 |
 | `jev` | AI(Jev) 판정 |
 | `hr` | HR 검토로 확정 |
+
+### MemberProfile / 프로필 정보
+
+프로필 파일에서 프로젝트 수행이력 외의 섹션입니다. 섹션이 비어 있으면 빈 배열입니다. 날짜는 "YYYY-MM-DD"입니다.
+
+```ts
+interface MemberProfile {
+  jobs: MemberJob[]                  // 직무 및 스킬셋 (경력 요약 표 + 직무 및 스킬셋 표를 합침)
+  assignments: MemberAssignment[]    // 입사 후 발령/이동 이력 (최신순)
+  coreCompetencies: { rowId: string; text: string }[]   // 핵심역량 문장
+  skills: MemberSkill[]              // 보유기술 표 (프로젝트 행의 보유기술 칸과 별개)
+  certificates: MemberCertificate[]  // 자격증
+  activities: MemberActivity[]       // 전문가활동
+  awards: MemberAward[]              // 포상
+}
+
+interface MemberJob {
+  sourceRowIds: string[]             // [경력 요약 표 행, 직무 및 스킬셋 표 행]
+  jobId: string | null;      jobName: string        // 직무 (J01~)
+  gradeId: string | null;    gradeName: string      // 직무등급 (G1~)
+  skillsetId: string | null; skillsetName: string   // 스킬셋 (SS01~)
+  skillsetLevel: number | null       // 스킬셋 수준 1~5
+  jobExperienceText: string | null   // 직무별 경력 원문 (예: "14년 0개월")
+  jobExperienceMonths: number | null
+  grantedOn: string | null           // 스킬셋 부여일
+  descriptions: string[]             // 설명 (줄 단위)
+  levelReasons: string[]             // 레벨사유 (줄 단위)
+}
+
+interface MemberAssignment {
+  rowId: string
+  teamId: string | null; teamName: string
+  startDate: string | null; endDate: string | null   // 현재 팀이면 endDate null
+  isCurrent: boolean
+}
+
+interface MemberSkill {
+  rowId: string
+  categoryId: string | null; categoryName: string   // 기술 분류 (TC01~)
+  name: string
+  proficiencyId: string | null; proficiency: string  // 숙련도 상·중·하 (PF1~)
+}
+
+interface MemberCertificate {
+  rowId: string
+  name: string                       // 자격명
+  categoryId: string | null; category: string        // 구분 (국가인증·Vendor인증 등, CT1~)
+  issuer: string                     // 발급기관
+  obtainedOn: string | null          // 취득일
+  decisions: Decision[]              // 자격명 · 발급기관 정규화 판정
+}
+
+interface MemberActivity {
+  rowId: string
+  name: string                       // 활동명
+  scopeId: string | null; scope: string              // 사내·사외 (ES1~)
+  categoryId: string | null; category: string        // 강의·기술자문 등 (EA1~)
+  startDate: string | null; endDate: string | null
+  description: string | null
+}
+
+interface MemberAward {
+  rowId: string
+  name: string                       // 포상명
+  issuer: string | null              // 수여 주체
+  awardedOn: string | null           // 수상일
+  reason: string | null              // 포상 사유
+}
+```
 
 **사용 화면:** 1인 정규화 결과 (화면 미구현)
 **샘플:** `mock/sample/members/V###.json` (8명). 파일이 커서 `loadMember(memberId)`로 필요할 때만 읽습니다.
@@ -196,7 +281,7 @@ interface StandardCandidate {
   standardId: string
   name: string
   score: number
-  attrs: Record<string, unknown>     // 프로젝트: businessType·stage·projectYear·contractStart·contractEnd·clients
+  attrs: Record<string, unknown>     // 프로젝트: businessType·stage·domainId·domainName·projectYear·contractStart·contractEnd·clients
                                      // 고객사: legalName·groupName / 기술: kind / 역할: 없음
 }
 
@@ -235,6 +320,8 @@ interface GraphNode {
   type: NodeType
   label: string
   standardId?: string
+  domainId?: string | null           // 프로젝트 노드만. 표준 프로젝트의 도메인
+  domainName?: string | null
 }
 
 interface GraphEdge {

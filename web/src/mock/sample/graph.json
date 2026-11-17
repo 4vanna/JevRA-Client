@@ -9,7 +9,9 @@
       "id": "P2357",
       "type": "project",
       "label": "한국철도공사 2024년 실적 정산 데이터 전환 2차 구축",
-      "standardId": "P2357"
+      "standardId": "P2357",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C18",
@@ -45,7 +47,9 @@
       "id": "P1312",
       "type": "project",
       "label": "한국철도공사 2024년 실적 정산 데이터 전환 구축",
-      "standardId": "P1312"
+      "standardId": "P1312",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "S347",
@@ -87,7 +91,9 @@
       "id": "P2174",
       "type": "project",
       "label": "부산광역시 2024년 행정 데이터 연계 고도화",
-      "standardId": "P2174"
+      "standardId": "P2174",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C33",
@@ -123,7 +129,9 @@
       "id": "P1127",
       "type": "project",
       "label": "SK플래닛 실시간 이벤트 데이터 허브 구축 기반 기능 개선",
-      "standardId": "P1127"
+      "standardId": "P1127",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "C06",
@@ -153,7 +161,9 @@
       "id": "P1347",
       "type": "project",
       "label": "피에스케이 2023년 실적 정산 데이터 전환 구축",
-      "standardId": "P1347"
+      "standardId": "P1347",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "C26",
@@ -195,7 +205,9 @@
       "id": "P1007",
       "type": "project",
       "label": "예스24 2024년 전자책 콘텐츠 검색 운영",
-      "standardId": "P1007"
+      "standardId": "P1007",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "C58",
@@ -219,7 +231,9 @@
       "id": "P0412",
       "type": "project",
       "label": "주성엔지니어링 2024년 생산 설비 데이터 허브 운영",
-      "standardId": "P0412"
+      "standardId": "P0412",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "C24",
@@ -237,7 +251,9 @@
       "id": "P0484",
       "type": "project",
       "label": "고영테크놀러지 2024년 광학 부품 추적 관리 운영",
-      "standardId": "P0484"
+      "standardId": "P0484",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "S282",
@@ -255,7 +271,9 @@
       "id": "P0467",
       "type": "project",
       "label": "한미반도체 2024년 생산 설비 데이터 허브 운영",
-      "standardId": "P0467"
+      "standardId": "P0467",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "C27",
@@ -273,7 +291,9 @@
       "id": "P1350",
       "type": "project",
       "label": "한미반도체 2023년 실적 정산 데이터 전환 구축",
-      "standardId": "P1350"
+      "standardId": "P1350",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "S026",
@@ -291,7 +311,9 @@
       "id": "P2186",
       "type": "project",
       "label": "SK하이닉스 2023년 수율 분석 데이터 플랫폼 운영",
-      "standardId": "P2186"
+      "standardId": "P2186",
+      "domainId": "D02",
+      "domainName": "제조 대내 Hi-Tech"
     },
     {
       "id": "C04",
@@ -303,7 +325,9 @@
       "id": "P1179",
       "type": "project",
       "label": "카카오뱅크 이상 거래 탐지 전환 1차 구축",
-      "standardId": "P1179"
+      "standardId": "P1179",
+      "domainId": "D07",
+      "domainName": "제1금융"
     },
     {
       "id": "C13",
@@ -321,7 +345,9 @@
       "id": "P1135",
       "type": "project",
       "label": "SK스퀘어 내부 통제 관리 구축 기반 기능 개선",
-      "standardId": "P1135"
+      "standardId": "P1135",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "C07",
@@ -345,13 +371,17 @@
       "id": "P2272",
       "type": "project",
       "label": "국립공원공단 2023년 생태 관측 데이터 허브 고도화",
-      "standardId": "P2272"
+      "standardId": "P2272",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1328",
       "type": "project",
       "label": "유라코퍼레이션 2022년 납품 순서 공급 관리 실적 정산 전환 구축",
-      "standardId": "P1328"
+      "standardId": "P1328",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "C21",
@@ -375,7 +405,9 @@
       "id": "P0060",
       "type": "project",
       "label": "SK브로드밴드 2023년 서비스 품질 데이터 허브 운영",
-      "standardId": "P0060"
+      "standardId": "P0060",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "C03",
@@ -393,7 +425,9 @@
       "id": "P0904",
       "type": "project",
       "label": "동방 2023년 운송 정산 관리 운영",
-      "standardId": "P0904"
+      "standardId": "P0904",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "C52",
@@ -405,7 +439,9 @@
       "id": "P1251",
       "type": "project",
       "label": "SK텔레콤 개발자 통합 플랫폼 전환 구축",
-      "standardId": "P1251"
+      "standardId": "P1251",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "C02",
@@ -417,7 +453,9 @@
       "id": "P1220",
       "type": "project",
       "label": "디지털 업무 포털 2차 구축",
-      "standardId": "P1220"
+      "standardId": "P1220",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "C28",
@@ -453,7 +491,9 @@
       "id": "P0123",
       "type": "project",
       "label": "SK스퀘어 2022년 투자 포트폴리오 관리 운영",
-      "standardId": "P0123"
+      "standardId": "P0123",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "S030",
@@ -465,7 +505,9 @@
       "id": "P1040",
       "type": "project",
       "label": "쇼박스 2022년 작품 실적 데이터 분석 운영",
-      "standardId": "P1040"
+      "standardId": "P1040",
+      "domainId": "D09",
+      "domainName": "미디어/콘텐츠"
     },
     {
       "id": "C60",
@@ -483,7 +525,9 @@
       "id": "P0979",
       "type": "project",
       "label": "크레버스 학원 수강 통합 구축",
-      "standardId": "P0979"
+      "standardId": "P0979",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "C57",
@@ -501,7 +545,9 @@
       "id": "P0186",
       "type": "project",
       "label": "네이버클라우드 서비스 운영 관제 고도화",
-      "standardId": "P0186"
+      "standardId": "P0186",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "C10",
@@ -531,7 +577,9 @@
       "id": "P0554",
       "type": "project",
       "label": "서울특별시 민원 상담 지식 검색 구축",
-      "standardId": "P0554"
+      "standardId": "P0554",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C32",
@@ -543,7 +591,9 @@
       "id": "P0933",
       "type": "project",
       "label": "태웅로직스 포워딩 고객 업무 포털 구축",
-      "standardId": "P0933"
+      "standardId": "P0933",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "C54",
@@ -567,7 +617,9 @@
       "id": "P0658",
       "type": "project",
       "label": "한국산업인력공단 2021년 직업 능력 데이터 허브 운영",
-      "standardId": "P0658"
+      "standardId": "P0658",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C38",
@@ -585,7 +637,9 @@
       "id": "P0410",
       "type": "project",
       "label": "주성엔지니어링 생산 설비 데이터 허브 구축",
-      "standardId": "P0410"
+      "standardId": "P0410",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "S155",
@@ -597,7 +651,9 @@
       "id": "P0407",
       "type": "project",
       "label": "주성엔지니어링 현장 서비스 품질 관리 고도화",
-      "standardId": "P0407"
+      "standardId": "P0407",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "S278",
@@ -609,7 +665,9 @@
       "id": "P0435",
       "type": "project",
       "label": "피에스케이 반도체 장비 생산 관리 고도화",
-      "standardId": "P0435"
+      "standardId": "P0435",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "S321",
@@ -627,7 +685,9 @@
       "id": "P0452",
       "type": "project",
       "label": "한미반도체 반도체 장비 생산 관리 구축",
-      "standardId": "P0452"
+      "standardId": "P0452",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "S380",
@@ -639,7 +699,9 @@
       "id": "P0039",
       "type": "project",
       "label": "SK텔레콤 2021년 서비스 품질 데이터 허브 운영",
-      "standardId": "P0039"
+      "standardId": "P0039",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "S324",
@@ -651,7 +713,9 @@
       "id": "P0139",
       "type": "project",
       "label": "SK스퀘어 2021년 내부 통제 관리 운영",
-      "standardId": "P0139"
+      "standardId": "P0139",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "S435",
@@ -663,7 +727,9 @@
       "id": "P0392",
       "type": "project",
       "label": "에스엘 납품 순서 공급 관리 구축",
-      "standardId": "P0392"
+      "standardId": "P0392",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "C23",
@@ -675,7 +741,9 @@
       "id": "P0403",
       "type": "project",
       "label": "주성엔지니어링 장비 부품 이력 추적 고도화",
-      "standardId": "P0403"
+      "standardId": "P0403",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "S411",
@@ -693,7 +761,9 @@
       "id": "P0622",
       "type": "project",
       "label": "제주특별자치도 행정 데이터 연계 구축",
-      "standardId": "P0622"
+      "standardId": "P0622",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C36",
@@ -717,7 +787,9 @@
       "id": "P2346",
       "type": "project",
       "label": "카카오페이 거래 이상 탐지 2차 구축",
-      "standardId": "P2346"
+      "standardId": "P2346",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "C12",
@@ -735,13 +807,17 @@
       "id": "P0661",
       "type": "project",
       "label": "한국산업인력공단 자격 민원 상담 고도화",
-      "standardId": "P0661"
+      "standardId": "P0661",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P0826",
       "type": "project",
       "label": "국립공원공단 생태 관측 데이터 허브 구축",
-      "standardId": "P0826"
+      "standardId": "P0826",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C48",
@@ -753,37 +829,49 @@
       "id": "P0054",
       "type": "project",
       "label": "SK브로드밴드 고객 상담 AI 플랫폼 고도화",
-      "standardId": "P0054"
+      "standardId": "P0054",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "P0657",
       "type": "project",
       "label": "한국산업인력공단 직업 능력 데이터 허브 고도화",
-      "standardId": "P0657"
+      "standardId": "P0657",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P0121",
       "type": "project",
       "label": "SK스퀘어 투자 포트폴리오 관리 구축",
-      "standardId": "P0121"
+      "standardId": "P0121",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P0843",
       "type": "project",
       "label": "모두투어 여행 상담 지식 검색 구축",
-      "standardId": "P0843"
+      "standardId": "P0843",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P0656",
       "type": "project",
       "label": "한국산업인력공단 직업 능력 데이터 허브 구축",
-      "standardId": "P0656"
+      "standardId": "P0656",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P0254",
       "type": "project",
       "label": "국민건강보험공단 행정 업무 통합 관리 구축",
-      "standardId": "P0254"
+      "standardId": "P0254",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C15",
@@ -795,13 +883,17 @@
       "id": "P0470",
       "type": "project",
       "label": "고영테크놀러지 검사 장비 생산 이력 구축",
-      "standardId": "P0470"
+      "standardId": "P0470",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P2053",
       "type": "project",
       "label": "건강보험심사평가원 2017년 CRM 고도화 3차",
-      "standardId": "P2053"
+      "standardId": "P2053",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C16",
@@ -819,7 +911,9 @@
       "id": "P1934",
       "type": "project",
       "label": "LG화학 2017년 정보시스템 운영 1차",
-      "standardId": "P1934"
+      "standardId": "P1934",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "C79",
@@ -837,7 +931,9 @@
       "id": "P1829",
       "type": "project",
       "label": "한국HP 2017년 대용량 CMTS 구축 3차",
-      "standardId": "P1829"
+      "standardId": "P1829",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "C68",
@@ -867,7 +963,9 @@
       "id": "P1750",
       "type": "project",
       "label": "한국투자증권 2017년 차세대 시스템 구축",
-      "standardId": "P1750"
+      "standardId": "P1750",
+      "domainId": "D08",
+      "domainName": "제2금융"
     },
     {
       "id": "C64",
@@ -891,7 +989,9 @@
       "id": "P2097",
       "type": "project",
       "label": "대구광역시지하철건설본부 2016년 홈페이지 재구축",
-      "standardId": "P2097"
+      "standardId": "P2097",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C63",
@@ -915,7 +1015,9 @@
       "id": "P1555",
       "type": "project",
       "label": "KT 2016년 통합 유지보수",
-      "standardId": "P1555"
+      "standardId": "P1555",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "C74",
@@ -951,7 +1053,9 @@
       "id": "P1412",
       "type": "project",
       "label": "LG화학 2016년 보안관제 시스템 구축 2차",
-      "standardId": "P1412"
+      "standardId": "P1412",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "S512",
@@ -963,7 +1067,9 @@
       "id": "P1956",
       "type": "project",
       "label": "크레버스 2016년 대용량 CMTS 구축 2차",
-      "standardId": "P1956"
+      "standardId": "P1956",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "C72",
@@ -987,19 +1093,25 @@
       "id": "P1832",
       "type": "project",
       "label": "국립공원공단 2015년 통합 유지보수",
-      "standardId": "P1832"
+      "standardId": "P1832",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1961",
       "type": "project",
       "label": "주성엔지니어링 2015년 통합 DW 구축",
-      "standardId": "P1961"
+      "standardId": "P1961",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P1554",
       "type": "project",
       "label": "세스코 2015년 대용량 CMTS 구축 2차",
-      "standardId": "P1554"
+      "standardId": "P1554",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "C61",
@@ -1023,7 +1135,9 @@
       "id": "P1447",
       "type": "project",
       "label": "LG화학 2013년 시스템 증설",
-      "standardId": "P1447"
+      "standardId": "P1447",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "S079",
@@ -1035,7 +1149,9 @@
       "id": "P1500",
       "type": "project",
       "label": "한국산업안전보건공단 2014년 고객센터 시스템 구축",
-      "standardId": "P1500"
+      "standardId": "P1500",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C39",
@@ -1053,7 +1169,9 @@
       "id": "P2060",
       "type": "project",
       "label": "경신 2012년 대용량 CMTS 구축",
-      "standardId": "P2060"
+      "standardId": "P2060",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "C20",
@@ -1065,7 +1183,9 @@
       "id": "P2050",
       "type": "project",
       "label": "LG화학 2012년 정보시스템 운영 1차",
-      "standardId": "P2050"
+      "standardId": "P2050",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "C45",
@@ -1077,7 +1197,9 @@
       "id": "P1474",
       "type": "project",
       "label": "경기도 2012년 ITO 사업",
-      "standardId": "P1474"
+      "standardId": "P1474",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C35",
@@ -1089,7 +1211,9 @@
       "id": "P1477",
       "type": "project",
       "label": "한국콜마 2011년 정보시스템 운영",
-      "standardId": "P1477"
+      "standardId": "P1477",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "C31",
@@ -1101,7 +1225,9 @@
       "id": "P1534",
       "type": "project",
       "label": "SK스퀘어 2011년 전자결재 구축 2차",
-      "standardId": "P1534"
+      "standardId": "P1534",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "S518",
@@ -1113,13 +1239,17 @@
       "id": "P2017",
       "type": "project",
       "label": "주성엔지니어링 2011년 그룹웨어 구축",
-      "standardId": "P2017"
+      "standardId": "P2017",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P1380",
       "type": "project",
       "label": "SK이노베이션 2009년 통합 DW 구축 2차",
-      "standardId": "P1380"
+      "standardId": "P1380",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "S446",
@@ -1131,7 +1261,9 @@
       "id": "P1788",
       "type": "project",
       "label": "농심 2010년 CRM 고도화 1차",
-      "standardId": "P1788"
+      "standardId": "P1788",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "C73",
@@ -1143,13 +1275,17 @@
       "id": "P2131",
       "type": "project",
       "label": "대구광역시지하철건설본부 2009년 Mobile Platform 구축 3차",
-      "standardId": "P2131"
+      "standardId": "P2131",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1631",
       "type": "project",
       "label": "한국교육과정평가원 2008년 ITO 사업 2차",
-      "standardId": "P1631"
+      "standardId": "P1631",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C44",
@@ -1161,7 +1297,9 @@
       "id": "P1369",
       "type": "project",
       "label": "한국전력공사 2006년 전자결재 구축",
-      "standardId": "P1369"
+      "standardId": "P1369",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C77",
@@ -1173,7 +1311,9 @@
       "id": "P1449",
       "type": "project",
       "label": "신한은행 2005년 통합 DW 구축",
-      "standardId": "P1449"
+      "standardId": "P1449",
+      "domainId": "D07",
+      "domainName": "제1금융"
     },
     {
       "id": "C65",
@@ -1185,7 +1325,9 @@
       "id": "P1824",
       "type": "project",
       "label": "LG화학 2005년 OSS 통합 구축 1차",
-      "standardId": "P1824"
+      "standardId": "P1824",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "C76",
@@ -1197,7 +1339,9 @@
       "id": "P2498",
       "type": "project",
       "label": "고영테크놀러지 2002년 OSS 통합 구축",
-      "standardId": "P2498"
+      "standardId": "P2498",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "V107",
@@ -1214,7 +1358,9 @@
       "id": "P1295",
       "type": "project",
       "label": "SK텔레콤 프로젝트 원가 관리 전환 구축",
-      "standardId": "P1295"
+      "standardId": "P1295",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "S034",
@@ -1226,19 +1372,25 @@
       "id": "P1289",
       "type": "project",
       "label": "SK 에너지 사용량 분석 전환 구축",
-      "standardId": "P1289"
+      "standardId": "P1289",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "P2339",
       "type": "project",
       "label": "경신 2023년 실적 정산 데이터 전환 2차 구축",
-      "standardId": "P2339"
+      "standardId": "P2339",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P1291",
       "type": "project",
       "label": "SK텔레콤 개발자 통합 플랫폼 전환 구축",
-      "standardId": "P1291"
+      "standardId": "P1291",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "S352",
@@ -1256,7 +1408,9 @@
       "id": "P0664",
       "type": "project",
       "label": "한국산업인력공단 업무 데이터 마이그레이션",
-      "standardId": "P0664"
+      "standardId": "P0664",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "S028",
@@ -1268,7 +1422,9 @@
       "id": "P1294",
       "type": "project",
       "label": "SK텔레콤 클라우드 자원 관리 전환 구축",
-      "standardId": "P1294"
+      "standardId": "P1294",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "S172",
@@ -1280,13 +1436,17 @@
       "id": "P0486",
       "type": "project",
       "label": "고영테크놀러지 생산 이력 데이터 마이그레이션 1차",
-      "standardId": "P0486"
+      "standardId": "P0486",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P1090",
       "type": "project",
       "label": "SK가스 2024년 원료 수급 관리 유지관리",
-      "standardId": "P1090"
+      "standardId": "P1090",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "C08",
@@ -1298,13 +1458,17 @@
       "id": "P1218",
       "type": "project",
       "label": "업무 데이터 연계 2차 구축",
-      "standardId": "P1218"
+      "standardId": "P1218",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P0081",
       "type": "project",
       "label": "SK이노베이션 공정 생산 실적 관리 구축",
-      "standardId": "P0081"
+      "standardId": "P0081",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "S071",
@@ -1316,31 +1480,41 @@
       "id": "P2180",
       "type": "project",
       "label": "경기도 2023년 행정 데이터 연계 고도화",
-      "standardId": "P2180"
+      "standardId": "P2180",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1227",
       "type": "project",
       "label": "업무 데이터 연계 3차 구축",
-      "standardId": "P1227"
+      "standardId": "P1227",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1207",
       "type": "project",
       "label": "업무 데이터 연계 1차 구축",
-      "standardId": "P1207"
+      "standardId": "P1207",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "P0980",
       "type": "project",
       "label": "크레버스 학원 수강 통합 고도화",
-      "standardId": "P0980"
+      "standardId": "P0980",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P1044",
       "type": "project",
       "label": "쇼박스 2023년 콘텐츠 자산 검색 운영",
-      "standardId": "P1044"
+      "standardId": "P1044",
+      "domainId": "D09",
+      "domainName": "미디어/콘텐츠"
     },
     {
       "id": "S215",
@@ -1352,19 +1526,25 @@
       "id": "P0825",
       "type": "project",
       "label": "국립공원공단 2023년 공원 시설 점검 운영",
-      "standardId": "P0825"
+      "standardId": "P0825",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P0999",
       "type": "project",
       "label": "예스24 2022년 도서 주문 통합 운영",
-      "standardId": "P0999"
+      "standardId": "P0999",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P0235",
       "type": "project",
       "label": "카카오뱅크 2022년 이상 거래 탐지 운영",
-      "standardId": "P0235"
+      "standardId": "P0235",
+      "domainId": "D07",
+      "domainName": "제1금융"
     },
     {
       "id": "C55",
@@ -1376,7 +1556,9 @@
       "id": "P0701",
       "type": "project",
       "label": "한국고용정보원 2022년 취업 정보 연계 운영",
-      "standardId": "P0701"
+      "standardId": "P0701",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C41",
@@ -1388,7 +1570,9 @@
       "id": "P2322",
       "type": "project",
       "label": "한국환경산업기술원 환경 기술 과제 관리 2차 구축",
-      "standardId": "P2322"
+      "standardId": "P2322",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C47",
@@ -1400,7 +1584,9 @@
       "id": "P0236",
       "type": "project",
       "label": "국민연금공단 대국민 온라인 업무 포털 구축",
-      "standardId": "P0236"
+      "standardId": "P0236",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C14",
@@ -1412,19 +1598,25 @@
       "id": "P0003",
       "type": "project",
       "label": "SK 2021년 개발자 통합 플랫폼 운영",
-      "standardId": "P0003"
+      "standardId": "P0003",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P0883",
       "type": "project",
       "label": "참좋은여행 여행 정산 관리 구축",
-      "standardId": "P0883"
+      "standardId": "P0883",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P0645",
       "type": "project",
       "label": "근로복지공단 2021년 온라인 신청 서비스 운영",
-      "standardId": "P0645"
+      "standardId": "P0645",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C37",
@@ -1436,7 +1628,9 @@
       "id": "P2349",
       "type": "project",
       "label": "한국장애인고용공단 사업주 지원 서비스 2차 구축",
-      "standardId": "P2349"
+      "standardId": "P2349",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C40",
@@ -1448,19 +1642,25 @@
       "id": "P0947",
       "type": "project",
       "label": "메가스터디교육 학습 성과 데이터 분석 구축",
-      "standardId": "P0947"
+      "standardId": "P0947",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P0272",
       "type": "project",
       "label": "건강보험심사평가원 민원 상담 AI 플랫폼 구축",
-      "standardId": "P0272"
+      "standardId": "P0272",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P0386",
       "type": "project",
       "label": "에스엘 2021년 협력사 품질 추적 운영",
-      "standardId": "P0386"
+      "standardId": "P0386",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "S444",
@@ -1478,13 +1678,17 @@
       "id": "P0619",
       "type": "project",
       "label": "제주특별자치도 공공 시설 예약 고도화",
-      "standardId": "P0619"
+      "standardId": "P0619",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P2257",
       "type": "project",
       "label": "코스맥스 2020년 ODM 수주 생산 계획 운영",
-      "standardId": "P2257"
+      "standardId": "P2257",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "C30",
@@ -1496,13 +1700,17 @@
       "id": "P0022",
       "type": "project",
       "label": "SK텔레콤 통합 과금 플랫폼 고도화",
-      "standardId": "P0022"
+      "standardId": "P0022",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "P1042",
       "type": "project",
       "label": "쇼박스 콘텐츠 자산 검색 고도화",
-      "standardId": "P1042"
+      "standardId": "P1042",
+      "domainId": "D09",
+      "domainName": "미디어/콘텐츠"
     },
     {
       "id": "S157",
@@ -1514,13 +1722,17 @@
       "id": "P0399",
       "type": "project",
       "label": "주성엔지니어링 반도체 장비 생산 관리 고도화",
-      "standardId": "P0399"
+      "standardId": "P0399",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P0501",
       "type": "project",
       "label": "파크시스템스 광학 부품 추적 관리 고도화",
-      "standardId": "P0501"
+      "standardId": "P0501",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "C29",
@@ -1532,19 +1744,25 @@
       "id": "P2233",
       "type": "project",
       "label": "한국철도공사 2019년 공공 데이터 연계 운영",
-      "standardId": "P2233"
+      "standardId": "P2233",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P0460",
       "type": "project",
       "label": "한미반도체 현장 서비스 품질 관리 구축",
-      "standardId": "P0460"
+      "standardId": "P0460",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P0560",
       "type": "project",
       "label": "부산광역시 통합 민원 업무 구축",
-      "standardId": "P0560"
+      "standardId": "P0560",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "S083",
@@ -1562,13 +1780,17 @@
       "id": "P1455",
       "type": "project",
       "label": "동방 2017년 고객센터 시스템 구축",
-      "standardId": "P1455"
+      "standardId": "P1455",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P1538",
       "type": "project",
       "label": "쇼박스 2017년 통합 인프라 운영 1차",
-      "standardId": "P1538"
+      "standardId": "P1538",
+      "domainId": "D09",
+      "domainName": "미디어/콘텐츠"
     },
     {
       "id": "S526",
@@ -1580,13 +1802,17 @@
       "id": "P1717",
       "type": "project",
       "label": "파크시스템스 2016년 네트워크 유지보수",
-      "standardId": "P1717"
+      "standardId": "P1717",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P2068",
       "type": "project",
       "label": "한국산업인력공단 2016년 OSS 통합 구축 1차",
-      "standardId": "P2068"
+      "standardId": "P2068",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "S440",
@@ -1598,25 +1824,33 @@
       "id": "P2063",
       "type": "project",
       "label": "한국전력공사 2016년 보안관제 시스템 구축 2차",
-      "standardId": "P2063"
+      "standardId": "P2063",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1426",
       "type": "project",
       "label": "한국환경산업기술원 2016년 통합 인프라 운영 3차",
-      "standardId": "P1426"
+      "standardId": "P1426",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P2494",
       "type": "project",
       "label": "한미반도체 2016년 빌링 시스템 개선 1차",
-      "standardId": "P2494"
+      "standardId": "P2494",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P1887",
       "type": "project",
       "label": "SK테크엑스 2015년 차세대 시스템 구축 1차",
-      "standardId": "P1887"
+      "standardId": "P1887",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "C71",
@@ -1634,25 +1868,33 @@
       "id": "P1671",
       "type": "project",
       "label": "인천교통공사 2014년 통합 DW 구축 2차",
-      "standardId": "P1671"
+      "standardId": "P1671",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1973",
       "type": "project",
       "label": "SK브로드밴드 2014년 통합 정보통신망설비 2차",
-      "standardId": "P1973"
+      "standardId": "P1973",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "P1922",
       "type": "project",
       "label": "농심 2014년 시스템 증설",
-      "standardId": "P1922"
+      "standardId": "P1922",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "P2061",
       "type": "project",
       "label": "메가스터디교육 2013년 네트워크 유지보수 1차",
-      "standardId": "P2061"
+      "standardId": "P2061",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "S519",
@@ -1664,7 +1906,9 @@
       "id": "P1514",
       "type": "project",
       "label": "한국콜마 2013년 Mobile Platform 구축",
-      "standardId": "P1514"
+      "standardId": "P1514",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "S521",
@@ -1676,49 +1920,65 @@
       "id": "P1400",
       "type": "project",
       "label": "한국투자증권 2013년 빌링 시스템 개선 1차",
-      "standardId": "P1400"
+      "standardId": "P1400",
+      "domainId": "D08",
+      "domainName": "제2금융"
     },
     {
       "id": "P1397",
       "type": "project",
       "label": "농심 2012년 물류 시스템 구축",
-      "standardId": "P1397"
+      "standardId": "P1397",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "P2095",
       "type": "project",
       "label": "LG화학 2012년 Mobile Platform 구축 1차",
-      "standardId": "P2095"
+      "standardId": "P2095",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "P2094",
       "type": "project",
       "label": "한국고용정보원 2011년 빌링 시스템 개선 2차",
-      "standardId": "P2094"
+      "standardId": "P2094",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P2428",
       "type": "project",
       "label": "한국콜마 2010년 물류 시스템 운영",
-      "standardId": "P2428"
+      "standardId": "P2428",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P1404",
       "type": "project",
       "label": "농심 2010년 정보시스템 운영 2차",
-      "standardId": "P1404"
+      "standardId": "P1404",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "P2528",
       "type": "project",
       "label": "농심 2007년 빌링 시스템 개선 운영",
-      "standardId": "P2528"
+      "standardId": "P2528",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "P1490",
       "type": "project",
       "label": "SK텔링크 2006년 보안관제 시스템 구축 1차",
-      "standardId": "P1490"
+      "standardId": "P1490",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "C66",
@@ -1736,31 +1996,41 @@
       "id": "P2397",
       "type": "project",
       "label": "SK플래닛 2005년 고객센터 시스템 운영",
-      "standardId": "P2397"
+      "standardId": "P2397",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P2028",
       "type": "project",
       "label": "LG화학 2005년 통합 정보통신망설비 3차",
-      "standardId": "P2028"
+      "standardId": "P2028",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "P2002",
       "type": "project",
       "label": "참좋은여행 2005년 홈페이지 재구축 3차",
-      "standardId": "P2002"
+      "standardId": "P2002",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P1622",
       "type": "project",
       "label": "한국콜마 2004년 차세대 시스템 구축 3차",
-      "standardId": "P1622"
+      "standardId": "P1622",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P1577",
       "type": "project",
       "label": "한국철도시설공단 2004년 통합 인프라 운영 3차",
-      "standardId": "P1577"
+      "standardId": "P1577",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C62",
@@ -1778,7 +2048,9 @@
       "id": "P1821",
       "type": "project",
       "label": "모두투어 2002년 네트워크 유지보수",
-      "standardId": "P1821"
+      "standardId": "P1821",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "C49",
@@ -1790,13 +2062,17 @@
       "id": "P2084",
       "type": "project",
       "label": "카카오뱅크 2001년 통합 DW 구축 1차",
-      "standardId": "P2084"
+      "standardId": "P2084",
+      "domainId": "D07",
+      "domainName": "제1금융"
     },
     {
       "id": "P1463",
       "type": "project",
       "label": "농심 1996년 통합 유지보수 2차",
-      "standardId": "P1463"
+      "standardId": "P1463",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "V139",
@@ -1807,85 +2083,113 @@
       "id": "P0136",
       "type": "project",
       "label": "SK스퀘어 2026년 공시 자료 관리 운영",
-      "standardId": "P0136"
+      "standardId": "P0136",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P1107",
       "type": "project",
       "label": "SK텔레콤 유무선 가입자 관리 구축 기반 기능 개선",
-      "standardId": "P1107"
+      "standardId": "P1107",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "P0469",
       "type": "project",
       "label": "한미반도체 생산 이력 데이터 마이그레이션 2차",
-      "standardId": "P0469"
+      "standardId": "P0469",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P1256",
       "type": "project",
       "label": "SK브로드밴드 통합 과금 플랫폼 전환 구축",
-      "standardId": "P1256"
+      "standardId": "P1256",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "P0852",
       "type": "project",
       "label": "모두투어 업무 데이터 마이그레이션 2차",
-      "standardId": "P0852"
+      "standardId": "P0852",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P2162",
       "type": "project",
       "label": "25년 사전제안_통신사업 사업개발",
-      "standardId": "P2162"
+      "standardId": "P2162",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "P0625",
       "type": "project",
       "label": "제주특별자치도 2024년 행정 데이터 연계 운영",
-      "standardId": "P0625"
+      "standardId": "P0625",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1314",
       "type": "project",
       "label": "한국철도공사 2023년 공공 데이터 연계 실적 정산 전환 구축",
-      "standardId": "P1314"
+      "standardId": "P1314",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1048",
       "type": "project",
       "label": "쇼박스 2024년 콘텐츠 유통 정산 운영",
-      "standardId": "P1048"
+      "standardId": "P1048",
+      "domainId": "D09",
+      "domainName": "미디어/콘텐츠"
     },
     {
       "id": "P2273",
       "type": "project",
       "label": "쇼박스 2023년 콘텐츠 자산 검색 고도화",
-      "standardId": "P2273"
+      "standardId": "P2273",
+      "domainId": "D09",
+      "domainName": "미디어/콘텐츠"
     },
     {
       "id": "P0310",
       "type": "project",
       "label": "한국철도공사 2023년 문서 기록 관리 운영",
-      "standardId": "P0310"
+      "standardId": "P0310",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P0958",
       "type": "project",
       "label": "메가스터디교육 2023년 교육 결제 정산 운영",
-      "standardId": "P0958"
+      "standardId": "P0958",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P0359",
       "type": "project",
       "label": "유라코퍼레이션 2022년 납품 순서 공급 관리 운영",
-      "standardId": "P0359"
+      "standardId": "P0359",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P0196",
       "type": "project",
       "label": "카카오 2022년 실시간 이벤트 데이터 허브 운영",
-      "standardId": "P0196"
+      "standardId": "P0196",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "C11",
@@ -1897,121 +2201,161 @@
       "id": "P2314",
       "type": "project",
       "label": "메가스터디교육 2021년 온라인 수강 관리 운영",
-      "standardId": "P2314"
+      "standardId": "P2314",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P0222",
       "type": "project",
       "label": "카카오뱅크 비대면 금융 채널 고도화",
-      "standardId": "P0222"
+      "standardId": "P0222",
+      "domainId": "D07",
+      "domainName": "제1금융"
     },
     {
       "id": "P0830",
       "type": "project",
       "label": "국립공원공단 탐방 안내 서비스 구축",
-      "standardId": "P0830"
+      "standardId": "P0830",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P0400",
       "type": "project",
       "label": "주성엔지니어링 2021년 반도체 장비 생산 관리 운영",
-      "standardId": "P0400"
+      "standardId": "P0400",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P0194",
       "type": "project",
       "label": "카카오 실시간 이벤트 데이터 허브 구축",
-      "standardId": "P0194"
+      "standardId": "P0194",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P0750",
       "type": "project",
       "label": "한국교육과정평가원 평가 업무 관리 구축",
-      "standardId": "P0750"
+      "standardId": "P0750",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P2495",
       "type": "project",
       "label": "SK가스 2015년 통합 DW 운영",
-      "standardId": "P2495"
+      "standardId": "P2495",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "P1408",
       "type": "project",
       "label": "주성엔지니어링 2015년 통합 유지보수",
-      "standardId": "P1408"
+      "standardId": "P1408",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P2413",
       "type": "project",
       "label": "농심 2014년 고객센터 시스템 구축",
-      "standardId": "P2413"
+      "standardId": "P2413",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "P1630",
       "type": "project",
       "label": "농심 2014년 그룹웨어 구축",
-      "standardId": "P1630"
+      "standardId": "P1630",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "P1767",
       "type": "project",
       "label": "인천교통공사 2014년 ITO 사업",
-      "standardId": "P1767"
+      "standardId": "P1767",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1879",
       "type": "project",
       "label": "신한은행 2013년 NMS 구축 2차",
-      "standardId": "P1879"
+      "standardId": "P1879",
+      "domainId": "D07",
+      "domainName": "제1금융"
     },
     {
       "id": "P1804",
       "type": "project",
       "label": "카카오뱅크 2012년 차세대 시스템 구축 3차",
-      "standardId": "P1804"
+      "standardId": "P1804",
+      "domainId": "D07",
+      "domainName": "제1금융"
     },
     {
       "id": "P2119",
       "type": "project",
       "label": "주성엔지니어링 2011년 통합 정보통신망설비 1차",
-      "standardId": "P2119"
+      "standardId": "P2119",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P1472",
       "type": "project",
       "label": "한국투자증권 2011년 빌링 시스템 개선 3차",
-      "standardId": "P1472"
+      "standardId": "P1472",
+      "domainId": "D08",
+      "domainName": "제2금융"
     },
     {
       "id": "P2506",
       "type": "project",
       "label": "한국환경산업기술원 2009년 고객센터 시스템 구축",
-      "standardId": "P2506"
+      "standardId": "P2506",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1802",
       "type": "project",
       "label": "한미반도체 2009년 그룹웨어 구축 1차",
-      "standardId": "P1802"
+      "standardId": "P1802",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P2031",
       "type": "project",
       "label": "LG화학 2008년 통합 정보통신망설비 1차",
-      "standardId": "P2031"
+      "standardId": "P2031",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "P1580",
       "type": "project",
       "label": "대구광역시지하철건설본부 2006년 대용량 CMTS 구축 3차",
-      "standardId": "P1580"
+      "standardId": "P1580",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1356",
       "type": "project",
       "label": "농심 2005년 통합 인프라 운영 3차",
-      "standardId": "P1356"
+      "standardId": "P1356",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "V062",
@@ -2022,25 +2366,33 @@
       "id": "P1078",
       "type": "project",
       "label": "SK플래닛 2025년 검색 품질 분석 유지관리",
-      "standardId": "P1078"
+      "standardId": "P1078",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P0135",
       "type": "project",
       "label": "SK스퀘어 2025년 공시 자료 관리 운영",
-      "standardId": "P0135"
+      "standardId": "P0135",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P2366",
       "type": "project",
       "label": "한미반도체 2023년 실적 정산 데이터 전환 2차 구축",
-      "standardId": "P2366"
+      "standardId": "P2366",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P0378",
       "type": "project",
       "label": "성우하이텍 생산 이력 데이터 마이그레이션 1차",
-      "standardId": "P0378"
+      "standardId": "P0378",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "S146",
@@ -2070,49 +2422,65 @@
       "id": "P0225",
       "type": "project",
       "label": "카카오뱅크 여신 심사 지원 고도화",
-      "standardId": "P0225"
+      "standardId": "P0225",
+      "domainId": "D07",
+      "domainName": "제1금융"
     },
     {
       "id": "P0159",
       "type": "project",
       "label": "SK가스 2022년 원료 수급 관리 운영",
-      "standardId": "P0159"
+      "standardId": "P0159",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "P2361",
       "type": "project",
       "label": "파크시스템스 장비 설치 서비스 관리 2차 구축",
-      "standardId": "P2361"
+      "standardId": "P2361",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P0568",
       "type": "project",
       "label": "부산광역시 행정 데이터 연계 구축",
-      "standardId": "P0568"
+      "standardId": "P0568",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P0820",
       "type": "project",
       "label": "국립공원공단 2021년 탐방 예약 관리 운영",
-      "standardId": "P0820"
+      "standardId": "P0820",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P0025",
       "type": "project",
       "label": "SK텔레콤 유무선 가입자 관리 구축",
-      "standardId": "P0025"
+      "standardId": "P0025",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "P1045",
       "type": "project",
       "label": "쇼박스 콘텐츠 유통 정산 구축",
-      "standardId": "P1045"
+      "standardId": "P1045",
+      "domainId": "D09",
+      "domainName": "미디어/콘텐츠"
     },
     {
       "id": "P2353",
       "type": "project",
       "label": "한국환경산업기술원 환경 산업 데이터 허브 2차 구축",
-      "standardId": "P2353"
+      "standardId": "P2353",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "S384",
@@ -2124,43 +2492,57 @@
       "id": "P1398",
       "type": "project",
       "label": "한국투자증권 2016년 통합 인프라 운영 3차",
-      "standardId": "P1398"
+      "standardId": "P1398",
+      "domainId": "D08",
+      "domainName": "제2금융"
     },
     {
       "id": "P1557",
       "type": "project",
       "label": "유라코퍼레이션 2015년 통합 유지보수 2차",
-      "standardId": "P1557"
+      "standardId": "P1557",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P1694",
       "type": "project",
       "label": "크레버스 2015년 차세대 시스템 구축",
-      "standardId": "P1694"
+      "standardId": "P1694",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P2154",
       "type": "project",
       "label": "한국고용정보원 2015년 OSS 통합 구축",
-      "standardId": "P2154"
+      "standardId": "P2154",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1971",
       "type": "project",
       "label": "한국철도시설공단 2015년 ERP 구축",
-      "standardId": "P1971"
+      "standardId": "P1971",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1799",
       "type": "project",
       "label": "SK테크엑스 2013년 정보시스템 운영",
-      "standardId": "P1799"
+      "standardId": "P1799",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "P1945",
       "type": "project",
       "label": "아이센트 2011년 고객센터 시스템 구축",
-      "standardId": "P1945"
+      "standardId": "P1945",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "C75",
@@ -2172,7 +2554,9 @@
       "id": "P1360",
       "type": "project",
       "label": "한국도로공사 2010년 시스템 증설",
-      "standardId": "P1360"
+      "standardId": "P1360",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C17",
@@ -2184,31 +2568,41 @@
       "id": "P2461",
       "type": "project",
       "label": "한국산업인력공단 2005년 네트워크 유지보수",
-      "standardId": "P2461"
+      "standardId": "P2461",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P2383",
       "type": "project",
       "label": "에스엘 2005년 그룹웨어 구축",
-      "standardId": "P2383"
+      "standardId": "P2383",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P1355",
       "type": "project",
       "label": "한국환경산업기술원 2004년 차세대 시스템 구축",
-      "standardId": "P1355"
+      "standardId": "P1355",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1822",
       "type": "project",
       "label": "한국투자증권 2003년 Mobile Platform 구축",
-      "standardId": "P1822"
+      "standardId": "P1822",
+      "domainId": "D08",
+      "domainName": "제2금융"
     },
     {
       "id": "P1616",
       "type": "project",
       "label": "국립공원공단 1997년 보안관제 시스템 구축",
-      "standardId": "P1616"
+      "standardId": "P1616",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "V094",
@@ -2219,37 +2613,49 @@
       "id": "P0833",
       "type": "project",
       "label": "국립공원공단 2025년 탐방 안내 서비스 운영",
-      "standardId": "P0833"
+      "standardId": "P0833",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P0190",
       "type": "project",
       "label": "네이버클라우드 2024년 고객 기술 지원 포털 운영",
-      "standardId": "P0190"
+      "standardId": "P0190",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P2351",
       "type": "project",
       "label": "국립공원공단 업무 데이터 마이그레이션 2차 구축",
-      "standardId": "P2351"
+      "standardId": "P2351",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1252",
       "type": "project",
       "label": "SK텔레콤 통합 IT 서비스 관리 전환 구축",
-      "standardId": "P1252"
+      "standardId": "P1252",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P0885",
       "type": "project",
       "label": "참좋은여행 2024년 여행 정산 관리 운영",
-      "standardId": "P0885"
+      "standardId": "P0885",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P0228",
       "type": "project",
       "label": "카카오뱅크 고객 상담 AI 플랫폼 고도화",
-      "standardId": "P0228"
+      "standardId": "P0228",
+      "domainId": "D07",
+      "domainName": "제1금융"
     },
     {
       "id": "S207",
@@ -2273,43 +2679,57 @@
       "id": "P0834",
       "type": "project",
       "label": "국립공원공단 업무 데이터 마이그레이션",
-      "standardId": "P0834"
+      "standardId": "P0834",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P0066",
       "type": "project",
       "label": "SK하이닉스 수율 분석 데이터 플랫폼 고도화",
-      "standardId": "P0066"
+      "standardId": "P0066",
+      "domainId": "D02",
+      "domainName": "제조 대내 Hi-Tech"
     },
     {
       "id": "P0949",
       "type": "project",
       "label": "메가스터디교육 2024년 학습 성과 데이터 분석 운영",
-      "standardId": "P0949"
+      "standardId": "P0949",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P0134",
       "type": "project",
       "label": "SK스퀘어 공시 자료 관리 고도화",
-      "standardId": "P0134"
+      "standardId": "P0134",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P1334",
       "type": "project",
       "label": "에스엘 2022년 실적 정산 데이터 전환 구축",
-      "standardId": "P1334"
+      "standardId": "P1334",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P2208",
       "type": "project",
       "label": "모두투어 2023년 여행 정산 관리 고도화",
-      "standardId": "P2208"
+      "standardId": "P2208",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P0846",
       "type": "project",
       "label": "모두투어 2022년 여행 상담 지식 검색 운영",
-      "standardId": "P0846"
+      "standardId": "P0846",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "C50",
@@ -2321,25 +2741,33 @@
       "id": "P0948",
       "type": "project",
       "label": "메가스터디교육 학습 성과 데이터 분석 고도화",
-      "standardId": "P0948"
+      "standardId": "P0948",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P0097",
       "type": "project",
       "label": "SK이노베이션 원료 수급 관리 구축",
-      "standardId": "P0097"
+      "standardId": "P0097",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "P0338",
       "type": "project",
       "label": "경신 납품 순서 공급 관리 구축",
-      "standardId": "P0338"
+      "standardId": "P0338",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P0582",
       "type": "project",
       "label": "대전광역시 공공 시설 예약 구축",
-      "standardId": "P0582"
+      "standardId": "P0582",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C34",
@@ -2351,37 +2779,49 @@
       "id": "P0389",
       "type": "project",
       "label": "에스엘 공정 설비 데이터 수집 고도화",
-      "standardId": "P0389"
+      "standardId": "P0389",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P0073",
       "type": "project",
       "label": "SK하이닉스 자재 추적 관리 구축",
-      "standardId": "P0073"
+      "standardId": "P0073",
+      "domainId": "D02",
+      "domainName": "제조 대내 Hi-Tech"
     },
     {
       "id": "P2217",
       "type": "project",
       "label": "코스맥스 2019년 원료 로트 추적 운영",
-      "standardId": "P2217"
+      "standardId": "P2217",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P0578",
       "type": "project",
       "label": "대전광역시 통합 민원 업무 구축",
-      "standardId": "P0578"
+      "standardId": "P0578",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1930",
       "type": "project",
       "label": "SK텔레콤 2017년 정보시스템 운영 1차",
-      "standardId": "P1930"
+      "standardId": "P1930",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "P1375",
       "type": "project",
       "label": "한국환경공단 2016년 보안관제 시스템 구축",
-      "standardId": "P1375"
+      "standardId": "P1375",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C46",
@@ -2393,13 +2833,17 @@
       "id": "P2069",
       "type": "project",
       "label": "주성엔지니어링 2015년 그룹웨어 구축",
-      "standardId": "P2069"
+      "standardId": "P2069",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P2439",
       "type": "project",
       "label": "네이버 2015년 Mobile Platform 구축",
-      "standardId": "P2439"
+      "standardId": "P2439",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "C09",
@@ -2411,19 +2855,25 @@
       "id": "P2108",
       "type": "project",
       "label": "한국고용정보원 2014년 대용량 CMTS 구축",
-      "standardId": "P2108"
+      "standardId": "P2108",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P2417",
       "type": "project",
       "label": "현대해상 2014년 통합 인프라 운영 3차",
-      "standardId": "P2417"
+      "standardId": "P2417",
+      "domainId": "D08",
+      "domainName": "제2금융"
     },
     {
       "id": "P1693",
       "type": "project",
       "label": "이마트 2014년 CRM 고도화 3차",
-      "standardId": "P1693"
+      "standardId": "P1693",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "C69",
@@ -2435,31 +2885,41 @@
       "id": "P2430",
       "type": "project",
       "label": "대전광역시 2011년 정보시스템 고도화",
-      "standardId": "P2430"
+      "standardId": "P2430",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1970",
       "type": "project",
       "label": "쇼박스 2011년 물류 시스템 구축 1차",
-      "standardId": "P1970"
+      "standardId": "P1970",
+      "domainId": "D09",
+      "domainName": "미디어/콘텐츠"
     },
     {
       "id": "P1499",
       "type": "project",
       "label": "쇼박스 2010년 Mobile Platform 구축",
-      "standardId": "P1499"
+      "standardId": "P1499",
+      "domainId": "D09",
+      "domainName": "미디어/콘텐츠"
     },
     {
       "id": "P1471",
       "type": "project",
       "label": "SK텔레콤 2010년 통합 정보통신망설비",
-      "standardId": "P1471"
+      "standardId": "P1471",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "P2421",
       "type": "project",
       "label": "한국토지주택공사 2008년 홈페이지 재구축 3차",
-      "standardId": "P2421"
+      "standardId": "P2421",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C19",
@@ -2471,19 +2931,25 @@
       "id": "P2066",
       "type": "project",
       "label": "한국철도공사 2008년 NMS 구축",
-      "standardId": "P2066"
+      "standardId": "P2066",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1776",
       "type": "project",
       "label": "KT 2007년 정보시스템 운영",
-      "standardId": "P1776"
+      "standardId": "P1776",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "P2555",
       "type": "project",
       "label": "국립공원공단 2006년 시스템 증설 3차",
-      "standardId": "P2555"
+      "standardId": "P2555",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "S511",
@@ -2495,7 +2961,9 @@
       "id": "P1567",
       "type": "project",
       "label": "NEW 2004년 물류 시스템 구축 2차",
-      "standardId": "P1567"
+      "standardId": "P1567",
+      "domainId": "D09",
+      "domainName": "미디어/콘텐츠"
     },
     {
       "id": "C59",
@@ -2507,19 +2975,25 @@
       "id": "P2380",
       "type": "project",
       "label": "네이버클라우드 2001년 정보시스템 고도화",
-      "standardId": "P2380"
+      "standardId": "P2380",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P1642",
       "type": "project",
       "label": "현대해상 2000년 고객센터 시스템 구축",
-      "standardId": "P1642"
+      "standardId": "P1642",
+      "domainId": "D08",
+      "domainName": "제2금융"
     },
     {
       "id": "P1738",
       "type": "project",
       "label": "SK텔레콤 1998년 OSS 통합 구축",
-      "standardId": "P1738"
+      "standardId": "P1738",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "V195",
@@ -2530,61 +3004,81 @@
       "id": "P0100",
       "type": "project",
       "label": "SK이노베이션 2025년 원료 수급 관리 운영",
-      "standardId": "P0100"
+      "standardId": "P0100",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "P0032",
       "type": "project",
       "label": "SK텔레콤 2025년 네트워크 장애 관제 운영",
-      "standardId": "P0032"
+      "standardId": "P0032",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "P1057",
       "type": "project",
       "label": "SK텔레콤 2025년 유무선 가입자 관리 유지관리",
-      "standardId": "P1057"
+      "standardId": "P1057",
+      "domainId": "D01",
+      "domainName": "통신"
     },
     {
       "id": "P1176",
       "type": "project",
       "label": "카카오뱅크 고객 상담 AI 플랫폼 전환 2차 구축",
-      "standardId": "P1176"
+      "standardId": "P1176",
+      "domainId": "D07",
+      "domainName": "제1금융"
     },
     {
       "id": "P1311",
       "type": "project",
       "label": "한국철도공사 2023년 실적 정산 데이터 전환 구축",
-      "standardId": "P1311"
+      "standardId": "P1311",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1178",
       "type": "project",
       "label": "카카오뱅크 금융 데이터 허브 전환 2차 구축",
-      "standardId": "P1178"
+      "standardId": "P1178",
+      "domainId": "D07",
+      "domainName": "제1금융"
     },
     {
       "id": "P0202",
       "type": "project",
       "label": "카카오 2024년 개인화 추천 서비스 운영",
-      "standardId": "P0202"
+      "standardId": "P0202",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P0821",
       "type": "project",
       "label": "국립공원공단 2022년 탐방 예약 관리 운영",
-      "standardId": "P0821"
+      "standardId": "P0821",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P0652",
       "type": "project",
       "label": "한국산업인력공단 훈련 지원금 관리 구축",
-      "standardId": "P0652"
+      "standardId": "P0652",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P0717",
       "type": "project",
       "label": "한국장학재단 장학금 심사 관리 고도화",
-      "standardId": "P0717"
+      "standardId": "P0717",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "C42",
@@ -2596,49 +3090,65 @@
       "id": "P0998",
       "type": "project",
       "label": "예스24 도서 주문 통합 고도화",
-      "standardId": "P0998"
+      "standardId": "P0998",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P0810",
       "type": "project",
       "label": "한국환경산업기술원 환경 산업 데이터 허브 고도화",
-      "standardId": "P0810"
+      "standardId": "P0810",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P2379",
       "type": "project",
       "label": "한국투자증권 2012년 홈페이지 재구축 2차",
-      "standardId": "P2379"
+      "standardId": "P2379",
+      "domainId": "D08",
+      "domainName": "제2금융"
     },
     {
       "id": "P1504",
       "type": "project",
       "label": "국립공원공단 2009년 빌링 시스템 개선",
-      "standardId": "P1504"
+      "standardId": "P1504",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P1696",
       "type": "project",
       "label": "LG화학 2006년 전자결재 구축 3차",
-      "standardId": "P1696"
+      "standardId": "P1696",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "P2043",
       "type": "project",
       "label": "SK스퀘어 2006년 시스템 증설 3차",
-      "standardId": "P2043"
+      "standardId": "P2043",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P2086",
       "type": "project",
       "label": "농심 2005년 그룹웨어 구축 1차",
-      "standardId": "P2086"
+      "standardId": "P2086",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process"
     },
     {
       "id": "P1912",
       "type": "project",
       "label": "세스코 2002년 보안관제 시스템 구축 1차",
-      "standardId": "P1912"
+      "standardId": "P1912",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "V087",
@@ -2649,25 +3159,33 @@
       "id": "P1150",
       "type": "project",
       "label": "네이버클라우드 고객 기술 지원 포털 고도화 시스템 유지보수",
-      "standardId": "P1150"
+      "standardId": "P1150",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P1083",
       "type": "project",
       "label": "SK스퀘어 2026년 전자 결재 플랫폼 유지관리",
-      "standardId": "P1083"
+      "standardId": "P1083",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P1253",
       "type": "project",
       "label": "SK텔레콤 지식 검색 AI 플랫폼 전환 구축",
-      "standardId": "P1253"
+      "standardId": "P1253",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P2254",
       "type": "project",
       "label": "선광 2025년 컨테이너 터미널 업무 고도화",
-      "standardId": "P2254"
+      "standardId": "P2254",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "C53",
@@ -2679,67 +3197,89 @@
       "id": "P0298",
       "type": "project",
       "label": "한국철도공사 2024년 대국민 온라인 업무 포털 운영",
-      "standardId": "P0298"
+      "standardId": "P0298",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P0480",
       "type": "project",
       "label": "고영테크놀러지 2023년 장비 설치 서비스 관리 운영",
-      "standardId": "P0480"
+      "standardId": "P0480",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P0306",
       "type": "project",
       "label": "한국철도공사 공공 데이터 연계 고도화",
-      "standardId": "P0306"
+      "standardId": "P0306",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P2338",
       "type": "project",
       "label": "한국철도공사 공공 데이터 연계 2차 구축",
-      "standardId": "P2338"
+      "standardId": "P2338",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P0901",
       "type": "project",
       "label": "동방 운송 정산 관리 구축",
-      "standardId": "P0901"
+      "standardId": "P0901",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P2230",
       "type": "project",
       "label": "주성엔지니어링 2019년 반도체 장비 생산 관리 운영",
-      "standardId": "P2230"
+      "standardId": "P2230",
+      "domainId": "D05",
+      "domainName": "제조 대외"
     },
     {
       "id": "P0952",
       "type": "project",
       "label": "메가스터디교육 학습 콘텐츠 검색 고도화",
-      "standardId": "P0952"
+      "standardId": "P0952",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P1817",
       "type": "project",
       "label": "예스24 2016년 전자결재 구축",
-      "standardId": "P1817"
+      "standardId": "P1817",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P1951",
       "type": "project",
       "label": "한국철도시설공단 2013년 고객센터 시스템 구축",
-      "standardId": "P1951"
+      "standardId": "P1951",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "P2511",
       "type": "project",
       "label": "SK스퀘어 2011년 전자결재 운영",
-      "standardId": "P2511"
+      "standardId": "P2511",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P1858",
       "type": "project",
       "label": "한국교육과정평가원 2009년 통합 정보통신망설비 1차",
-      "standardId": "P1858"
+      "standardId": "P1858",
+      "domainId": "D06",
+      "domainName": "공공"
     },
     {
       "id": "S527",
@@ -2756,13 +3296,17 @@
       "id": "P1014",
       "type": "project",
       "label": "예스24 업무 데이터 마이그레이션 2차",
-      "standardId": "P1014"
+      "standardId": "P1014",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     },
     {
       "id": "P1445",
       "type": "project",
       "label": "메가스터디교육 2012년 전자결재 구축",
-      "standardId": "P1445"
+      "standardId": "P1445",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스"
     }
   ],
   "edges": [

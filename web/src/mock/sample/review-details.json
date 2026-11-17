@@ -393,6 +393,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": null,
+          "domainId": "D05",
+          "domainName": "제조 대외",
           "projectYear": 2021,
           "contractStart": "2021-03",
           "contractEnd": "2022-02",
@@ -408,6 +410,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": "2차",
+          "domainId": "D05",
+          "domainName": "제조 대외",
           "projectYear": 2021,
           "contractStart": "2021-06",
           "contractEnd": "2021-09",
@@ -423,6 +427,8 @@
         "attrs": {
           "businessType": "고도화",
           "stage": null,
+          "domainId": "D05",
+          "domainName": "제조 대외",
           "projectYear": 2022,
           "contractStart": "2022-05",
           "contractEnd": "2023-02",
@@ -438,6 +444,8 @@
         "attrs": {
           "businessType": "운영",
           "stage": null,
+          "domainId": "D05",
+          "domainName": "제조 대외",
           "projectYear": 2025,
           "contractStart": "2025-01",
           "contractEnd": "2025-12",
@@ -453,6 +461,8 @@
         "attrs": {
           "businessType": "운영",
           "stage": null,
+          "domainId": "D05",
+          "domainName": "제조 대외",
           "projectYear": 2024,
           "contractStart": "2024-01",
           "contractEnd": "2024-12",
@@ -556,6 +566,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": null,
+          "domainId": "D08",
+          "domainName": "제2금융",
           "projectYear": 2011,
           "contractStart": "2011-02",
           "contractEnd": "2012-06",
@@ -571,6 +583,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": null,
+          "domainId": "D06",
+          "domainName": "공공",
           "projectYear": 2006,
           "contractStart": "2006-05",
           "contractEnd": "2007-07",
@@ -586,6 +600,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": null,
+          "domainId": "D05",
+          "domainName": "제조 대외",
           "projectYear": 2012,
           "contractStart": "2012-07",
           "contractEnd": "2013-05",
@@ -601,6 +617,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": "2차",
+          "domainId": "D08",
+          "domainName": "제2금융",
           "projectYear": 2008,
           "contractStart": "2008-09",
           "contractEnd": "2009-07",
@@ -616,6 +634,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": null,
+          "domainId": "D05",
+          "domainName": "제조 대외",
           "projectYear": 2009,
           "contractStart": "2009-09",
           "contractEnd": "2010-08",
@@ -719,6 +739,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": "1차",
+          "domainId": "D03",
+          "domainName": "유통/물류/서비스",
           "projectYear": 2010,
           "contractStart": "2010-02",
           "contractEnd": "2011-06",
@@ -734,6 +756,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": "1차",
+          "domainId": "D03",
+          "domainName": "유통/물류/서비스",
           "projectYear": 2016,
           "contractStart": "2016-03",
           "contractEnd": "2017-01",
@@ -749,6 +773,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": "3차",
+          "domainId": "D03",
+          "domainName": "유통/물류/서비스",
           "projectYear": 2006,
           "contractStart": "2006-04",
           "contractEnd": "2007-01",
@@ -764,6 +790,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": "1차",
+          "domainId": "D06",
+          "domainName": "공공",
           "projectYear": 2009,
           "contractStart": "2009-01",
           "contractEnd": "2009-09",
@@ -779,6 +807,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": "3차",
+          "domainId": "D03",
+          "domainName": "유통/물류/서비스",
           "projectYear": 2010,
           "contractStart": "2010-04",
           "contractEnd": "2011-05",
@@ -983,6 +1013,8 @@
         "attrs": {
           "businessType": "고도화",
           "stage": "3차",
+          "domainId": "D01",
+          "domainName": "통신",
           "projectYear": 2016,
           "contractStart": "2016-03",
           "contractEnd": "2017-11",
@@ -998,6 +1030,8 @@
         "attrs": {
           "businessType": "고도화",
           "stage": "3차",
+          "domainId": "D01",
+          "domainName": "통신",
           "projectYear": 2012,
           "contractStart": "2012-08",
           "contractEnd": "2013-02",
@@ -1013,6 +1047,8 @@
         "attrs": {
           "businessType": "고도화",
           "stage": "2차",
+          "domainId": "D01",
+          "domainName": "통신",
           "projectYear": 2015,
           "contractStart": "2015-11",
           "contractEnd": "2016-01",
@@ -1028,6 +1064,8 @@
         "attrs": {
           "businessType": "고도화",
           "stage": "3차",
+          "domainId": "D01",
+          "domainName": "통신",
           "projectYear": 2003,
           "contractStart": "2003-07",
           "contractEnd": "2004-03",
@@ -1043,6 +1081,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": null,
+          "domainId": "D01",
+          "domainName": "통신",
           "projectYear": 2008,
           "contractStart": "2008-05",
           "contractEnd": "2008-12",
@@ -1146,6 +1186,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": "2차",
+          "domainId": "D08",
+          "domainName": "제2금융",
           "projectYear": 2008,
           "contractStart": "2008-09",
           "contractEnd": "2009-07",
@@ -1161,6 +1203,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": "3차",
+          "domainId": "D08",
+          "domainName": "제2금융",
           "projectYear": 2000,
           "contractStart": "2000-05",
           "contractEnd": "2001-02",
@@ -1176,6 +1220,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": "2차",
+          "domainId": "D05",
+          "domainName": "제조 대외",
           "projectYear": 2011,
           "contractStart": "2011-03",
           "contractEnd": "2011-12",
@@ -1191,6 +1237,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": "2차",
+          "domainId": "D06",
+          "domainName": "공공",
           "projectYear": 2005,
           "contractStart": "2005-01",
           "contractEnd": "2006-03",
@@ -1206,6 +1254,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": "3차",
+          "domainId": "D03",
+          "domainName": "유통/물류/서비스",
           "projectYear": 2004,
           "contractStart": "2004-01",
           "contractEnd": "2005-06",
@@ -1309,6 +1359,8 @@
         "attrs": {
           "businessType": "운영",
           "stage": null,
+          "domainId": "D01",
+          "domainName": "통신",
           "projectYear": 2025,
           "contractStart": "2025-01",
           "contractEnd": "2025-12",
@@ -1324,6 +1376,8 @@
         "attrs": {
           "businessType": "운영",
           "stage": null,
+          "domainId": "D01",
+          "domainName": "통신",
           "projectYear": 2024,
           "contractStart": "2024-01",
           "contractEnd": "2024-12",
@@ -1339,6 +1393,8 @@
         "attrs": {
           "businessType": "운영",
           "stage": null,
+          "domainId": "D01",
+          "domainName": "통신",
           "projectYear": 2026,
           "contractStart": "2026-01",
           "contractEnd": null,
@@ -1354,6 +1410,8 @@
         "attrs": {
           "businessType": "운영",
           "stage": null,
+          "domainId": "D01",
+          "domainName": "통신",
           "projectYear": 2022,
           "contractStart": "2022-09",
           "contractEnd": "2023-02",
@@ -1369,6 +1427,8 @@
         "attrs": {
           "businessType": "운영",
           "stage": null,
+          "domainId": "D01",
+          "domainName": "통신",
           "projectYear": 2026,
           "contractStart": "2026-01",
           "contractEnd": null,
@@ -1702,6 +1762,8 @@
         "attrs": {
           "businessType": "운영",
           "stage": null,
+          "domainId": "D04",
+          "domainName": "제조 대내 Process",
           "projectYear": 2021,
           "contractStart": "2021-10",
           "contractEnd": "2022-01",
@@ -1718,6 +1780,8 @@
         "attrs": {
           "businessType": "운영",
           "stage": null,
+          "domainId": "D04",
+          "domainName": "제조 대내 Process",
           "projectYear": 2024,
           "contractStart": "2024-01",
           "contractEnd": "2024-12",
@@ -1734,6 +1798,8 @@
         "attrs": {
           "businessType": "운영",
           "stage": null,
+          "domainId": "D04",
+          "domainName": "제조 대내 Process",
           "projectYear": 2023,
           "contractStart": "2023-01",
           "contractEnd": "2023-12",
@@ -1750,6 +1816,8 @@
         "attrs": {
           "businessType": "운영",
           "stage": null,
+          "domainId": "D04",
+          "domainName": "제조 대내 Process",
           "projectYear": 2025,
           "contractStart": "2025-01",
           "contractEnd": "2025-12",
@@ -1765,6 +1833,8 @@
         "attrs": {
           "businessType": "운영",
           "stage": null,
+          "domainId": "D04",
+          "domainName": "제조 대내 Process",
           "projectYear": 2026,
           "contractStart": "2026-01",
           "contractEnd": null,
@@ -1869,6 +1939,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": "3차",
+          "domainId": "D04",
+          "domainName": "제조 대내 Process",
           "projectYear": 2013,
           "contractStart": "2013-12",
           "contractEnd": "2014-04",
@@ -1884,6 +1956,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": "3차",
+          "domainId": "D04",
+          "domainName": "제조 대내 Process",
           "projectYear": 2005,
           "contractStart": "2005-08",
           "contractEnd": "2006-02",
@@ -1899,6 +1973,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": "1차",
+          "domainId": "D04",
+          "domainName": "제조 대내 Process",
           "projectYear": 2008,
           "contractStart": "2008-05",
           "contractEnd": "2008-12",
@@ -1914,6 +1990,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": null,
+          "domainId": "D04",
+          "domainName": "제조 대내 Process",
           "projectYear": 2012,
           "contractStart": "2012-03",
           "contractEnd": "2013-10",
@@ -1929,6 +2007,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": "3차",
+          "domainId": "D05",
+          "domainName": "제조 대외",
           "projectYear": 2013,
           "contractStart": "2013-03",
           "contractEnd": "2014-01",
@@ -2220,6 +2300,8 @@
         "attrs": {
           "businessType": "운영",
           "stage": null,
+          "domainId": "D09",
+          "domainName": "미디어/콘텐츠",
           "projectYear": 2021,
           "contractStart": "2021-01",
           "contractEnd": "2021-12",
@@ -2235,6 +2317,8 @@
         "attrs": {
           "businessType": "운영",
           "stage": null,
+          "domainId": "D09",
+          "domainName": "미디어/콘텐츠",
           "projectYear": 2022,
           "contractStart": "2022-01",
           "contractEnd": "2022-12",
@@ -2250,6 +2334,8 @@
         "attrs": {
           "businessType": "운영",
           "stage": null,
+          "domainId": "D09",
+          "domainName": "미디어/콘텐츠",
           "projectYear": 2025,
           "contractStart": "2025-01",
           "contractEnd": "2025-12",
@@ -2265,6 +2351,8 @@
         "attrs": {
           "businessType": "운영",
           "stage": null,
+          "domainId": "D09",
+          "domainName": "미디어/콘텐츠",
           "projectYear": 2024,
           "contractStart": "2024-01",
           "contractEnd": "2024-12",
@@ -2280,6 +2368,8 @@
         "attrs": {
           "businessType": "구축",
           "stage": null,
+          "domainId": "D09",
+          "domainName": "미디어/콘텐츠",
           "projectYear": 2018,
           "contractStart": "2018-03",
           "contractEnd": "2019-02",

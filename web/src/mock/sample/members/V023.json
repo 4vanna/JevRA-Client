@@ -6,12 +6,918 @@
     "totalYears": 28.6,
     "tenureYears": 25.2,
     "projectRowCount": 82,
-    "decisionCount": 502,
+    "decisionCount": 512,
     "statusCounts": {
-      "auto": 493,
+      "auto": 503,
       "pending": 6,
       "excluded": 3
     }
+  },
+  "profile": {
+    "jobs": [
+      {
+        "sourceRowIds": [
+          "V023:12",
+          "V023:166"
+        ],
+        "jobId": "J06",
+        "jobName": "Biz. Supporting",
+        "gradeId": "G4",
+        "gradeName": "Expert",
+        "skillsetId": "SS17",
+        "skillsetName": "New Biz. Development",
+        "skillsetLevel": 3,
+        "jobExperienceText": "18년 0개월",
+        "jobExperienceMonths": 216,
+        "grantedOn": "2019-03-26",
+        "descriptions": [
+          "15년간 사업성 검토 분야 다양한 industry 경험"
+        ],
+        "levelReasons": [
+          "신규 사업 발굴 리딩 경험 보유",
+          "사업성 검토 관련 사내 표준 수립에 참여함"
+        ]
+      },
+      {
+        "sourceRowIds": [
+          "V023:13",
+          "V023:167"
+        ],
+        "jobId": "J07",
+        "jobName": "Domain Expert",
+        "gradeId": "G1",
+        "gradeName": "Associate",
+        "skillsetId": "SS23",
+        "skillsetName": "통신",
+        "skillsetLevel": 5,
+        "jobExperienceText": "5년 0개월",
+        "jobExperienceMonths": 60,
+        "grantedOn": "2026-08-14",
+        "descriptions": [
+          "통신 도메인 가입자 관리 시스템 운영·과금 시스템 구축 경험",
+          "BSS 고도화 리딩"
+        ],
+        "levelReasons": [
+          "다수 프로젝트의 유무선 서비스 개통 관리 업무를 독자적으로 수행 가능하며 후배 육성에 기여함"
+        ]
+      },
+      {
+        "sourceRowIds": [
+          "V023:14",
+          "V023:168"
+        ],
+        "jobId": "J02",
+        "jobName": "Cloud/Infra Engineering",
+        "gradeId": "G1",
+        "gradeName": "Associate",
+        "skillsetId": "SS07",
+        "skillsetName": "System/Network Engineering",
+        "skillsetLevel": 3,
+        "jobExperienceText": "19년 0개월",
+        "jobExperienceMonths": 228,
+        "grantedOn": "2018-02-12",
+        "descriptions": [
+          "AI Infrastructure and Operations 자격 취득 : 2012년",
+          "이동통신망 구축 업무 수행",
+          "광전송망 설계 수행"
+        ],
+        "levelReasons": [
+          "광전송망 설계와 네트워크 장애 대응 업무를 일관된 품질로 수행하여 조직 내 해당 분야 핵심 인력으로 인정받음"
+        ]
+      },
+      {
+        "sourceRowIds": [
+          "V023:15",
+          "V023:169"
+        ],
+        "jobId": "J07",
+        "jobName": "Domain Expert",
+        "gradeId": "G3",
+        "gradeName": "Specialist",
+        "skillsetId": "SS21",
+        "skillsetName": "유통/서비스",
+        "skillsetLevel": 1,
+        "jobExperienceText": "19년 0개월",
+        "jobExperienceMonths": 228,
+        "grantedOn": "2026-07-02",
+        "descriptions": [
+          "2005년 카카오뱅크 유통 물류 프로세스 분석",
+          "2006년 태웅로직스 SCM 고도화",
+          "멤버십 서비스 기획 표준 수립 참여"
+        ],
+        "levelReasons": [
+          "멤버십 서비스 기획과 SCM 고도화 업무를 일관된 품질로 수행하여 조직 내 해당 분야 핵심 인력으로 인정받음"
+        ]
+      }
+    ],
+    "assignments": [
+      {
+        "rowId": "V023:25",
+        "teamId": "T159",
+        "teamName": "서비스사업1팀",
+        "startDate": "2025-10-22",
+        "endDate": null,
+        "isCurrent": true
+      },
+      {
+        "rowId": "V023:26",
+        "teamId": "T099",
+        "teamName": "Data Center1팀",
+        "startDate": "2024-10-30",
+        "endDate": "2025-10-21",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:27",
+        "teamId": "T012",
+        "teamName": "국방_SOC사업팀",
+        "startDate": "2024-01-19",
+        "endDate": "2024-10-29",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:28",
+        "teamId": "T137",
+        "teamName": "Platform운영3팀",
+        "startDate": "2023-05-10",
+        "endDate": "2024-01-18",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:29",
+        "teamId": "T144",
+        "teamName": "UX개발팀",
+        "startDate": "2021-10-15",
+        "endDate": "2023-05-09",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:30",
+        "teamId": "T159",
+        "teamName": "서비스사업1팀",
+        "startDate": "2021-09-10",
+        "endDate": "2021-10-14",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:31",
+        "teamId": "T098",
+        "teamName": "Data Analytics팀",
+        "startDate": "2019-10-28",
+        "endDate": "2021-09-09",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:32",
+        "teamId": "T172",
+        "teamName": "제조서비스1팀",
+        "startDate": "2019-02-25",
+        "endDate": "2019-10-27",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:33",
+        "teamId": "T080",
+        "teamName": "Marketing & Offering Unit",
+        "startDate": "2018-02-20",
+        "endDate": "2019-02-24",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:34",
+        "teamId": "T063",
+        "teamName": "SF사업개발2팀",
+        "startDate": "2016-10-27",
+        "endDate": "2018-02-19",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:35",
+        "teamId": "T025",
+        "teamName": "서비스/제조사업2담당",
+        "startDate": "2013-05-25",
+        "endDate": "2016-10-26",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:36",
+        "teamId": "T020",
+        "teamName": "Architect 그룹",
+        "startDate": "2010-12-27",
+        "endDate": "2013-05-24",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:37",
+        "teamId": "T022",
+        "teamName": "PMO팀",
+        "startDate": "2010-12-22",
+        "endDate": "2010-12-26",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:38",
+        "teamId": "T022",
+        "teamName": "PMO팀",
+        "startDate": "2010-06-18",
+        "endDate": "2010-12-21",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:39",
+        "teamId": "T024",
+        "teamName": "서비스/제조사업1담당",
+        "startDate": "2010-01-27",
+        "endDate": "2010-06-17",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:40",
+        "teamId": "T013",
+        "teamName": "Mobile Solution 사업팀",
+        "startDate": "2008-10-29",
+        "endDate": "2010-01-26",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:41",
+        "teamId": "T009",
+        "teamName": "Mobile Solution_Service 사업팀",
+        "startDate": "2008-02-24",
+        "endDate": "2008-10-28",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:42",
+        "teamId": "T010",
+        "teamName": "Platform Solution 사업팀",
+        "startDate": "2007-10-05",
+        "endDate": "2008-02-23",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:43",
+        "teamId": "T011",
+        "teamName": "공공 사업1팀",
+        "startDate": "2007-08-18",
+        "endDate": "2007-10-04",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:44",
+        "teamId": "T011",
+        "teamName": "공공 사업1팀",
+        "startDate": "2007-04-24",
+        "endDate": "2007-08-17",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:45",
+        "teamId": "T009",
+        "teamName": "Mobile Solution_Service 사업팀",
+        "startDate": "2006-12-30",
+        "endDate": "2007-04-23",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:46",
+        "teamId": "T010",
+        "teamName": "Platform Solution 사업팀",
+        "startDate": "2006-10-11",
+        "endDate": "2006-12-29",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:47",
+        "teamId": "T004",
+        "teamName": "Network팀",
+        "startDate": "2005-01-16",
+        "endDate": "2006-10-10",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:48",
+        "teamId": "T004",
+        "teamName": "Network팀",
+        "startDate": "2004-01-14",
+        "endDate": "2005-01-15",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:49",
+        "teamId": "T006",
+        "teamName": "공공 개발 2팀",
+        "startDate": "2002-10-31",
+        "endDate": "2004-01-13",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:50",
+        "teamId": "T004",
+        "teamName": "Network팀",
+        "startDate": "2002-05-13",
+        "endDate": "2002-10-30",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V023:51",
+        "teamId": "T003",
+        "teamName": "Intelligent Control System ADU",
+        "startDate": "2001-07-04",
+        "endDate": "2002-05-12",
+        "isCurrent": false
+      }
+    ],
+    "coreCompetencies": [
+      {
+        "rowId": "V023:158",
+        "text": "14년간 제조 대내 Process 고객사의 웹 화면 개발과 UI/UX 설계 지원을 수행하며 장애 감소에 기여하는 실무 경험을 꾸준히 축적해왔습니다."
+      },
+      {
+        "rowId": "V023:159",
+        "text": "경력 전반에 걸쳐 SQL 품질 진단부터 WAS 구성·운영까지 프로젝트 전 과정에서 책임감 있게 역할을 수행하며, 맞춤형 솔루션 제공 경험을 쌓아왔습니다."
+      },
+      {
+        "rowId": "V023:160",
+        "text": "요구사항 분석·범위 관리, 통합테스트·이행 관리 등 Application PM 핵심 업무 전반에 걸친 실무 경험을 바탕으로 신속한 판단과 문제 해결 능력을 보유하고 있습니다."
+      }
+    ],
+    "skills": [
+      {
+        "rowId": "V023:175",
+        "categoryId": "TC24",
+        "categoryName": "Network_설계/구축",
+        "name": "DC 네트워크",
+        "proficiencyId": "PF2",
+        "proficiency": "중"
+      },
+      {
+        "rowId": "V023:176",
+        "categoryId": "TC35",
+        "categoryName": "Security_보안 운영",
+        "name": "보안 관제",
+        "proficiencyId": "PF2",
+        "proficiency": "중"
+      },
+      {
+        "rowId": "V023:177",
+        "categoryId": "TC26",
+        "categoryName": "PMO",
+        "name": "RM 제도 / 프로세스 기획",
+        "proficiencyId": "PF3",
+        "proficiency": "하"
+      },
+      {
+        "rowId": "V023:178",
+        "categoryId": "TC23",
+        "categoryName": "Network_분석",
+        "name": "Packet 분석",
+        "proficiencyId": "PF1",
+        "proficiency": "상"
+      },
+      {
+        "rowId": "V023:179",
+        "categoryId": "TC49",
+        "categoryName": "사업지원_전략/기획",
+        "name": "사업 전략 수립",
+        "proficiencyId": "PF1",
+        "proficiency": "상"
+      },
+      {
+        "rowId": "V023:180",
+        "categoryId": "TC54",
+        "categoryName": "프론트엔드 개발_웹 프레임워크/라이브러리",
+        "name": "Node.js",
+        "proficiencyId": "PF3",
+        "proficiency": "하"
+      },
+      {
+        "rowId": "V023:181",
+        "categoryId": "TC41",
+        "categoryName": "UX/UI_디자인도구",
+        "name": "Figma",
+        "proficiencyId": "PF3",
+        "proficiency": "하"
+      },
+      {
+        "rowId": "V023:182",
+        "categoryId": "TC37",
+        "categoryName": "TA_DR(재해복구)",
+        "name": "DR 구현",
+        "proficiencyId": "PF2",
+        "proficiency": "중"
+      },
+      {
+        "rowId": "V023:183",
+        "categoryId": "TC25",
+        "categoryName": "Network_차세대",
+        "name": "가상화/SDN",
+        "proficiencyId": "PF2",
+        "proficiency": "중"
+      },
+      {
+        "rowId": "V023:184",
+        "categoryId": "TC29",
+        "categoryName": "Performance Eng._DB 성능 최적화",
+        "name": "SQL 성능개선",
+        "proficiencyId": "PF2",
+        "proficiency": "중"
+      },
+      {
+        "rowId": "V023:185",
+        "categoryId": "TC49",
+        "categoryName": "사업지원_전략/기획",
+        "name": "신사업 기획",
+        "proficiencyId": "PF1",
+        "proficiency": "상"
+      },
+      {
+        "rowId": "V023:186",
+        "categoryId": "TC21",
+        "categoryName": "Network_Access",
+        "name": "MPLS, MSPP",
+        "proficiencyId": "PF1",
+        "proficiency": "상"
+      },
+      {
+        "rowId": "V023:187",
+        "categoryId": "TC39",
+        "categoryName": "TA_Infrastructure Implementation",
+        "name": "모니터링",
+        "proficiencyId": "PF3",
+        "proficiency": "하"
+      },
+      {
+        "rowId": "V023:188",
+        "categoryId": "TC45",
+        "categoryName": "백엔드 개발_데이터베이스 접근기술",
+        "name": "mybatis",
+        "proficiencyId": "PF3",
+        "proficiency": "하"
+      },
+      {
+        "rowId": "V023:189",
+        "categoryId": "TC36",
+        "categoryName": "Storage_관리(On-Prem)",
+        "name": "성능/용량 관리 (Workaround 방안)",
+        "proficiencyId": "PF1",
+        "proficiency": "상"
+      },
+      {
+        "rowId": "V023:190",
+        "categoryId": "TC24",
+        "categoryName": "Network_설계/구축",
+        "name": "NMS 구축 및 운영",
+        "proficiencyId": "PF3",
+        "proficiency": "하"
+      },
+      {
+        "rowId": "V023:191",
+        "categoryId": "TC52",
+        "categoryName": "프로젝트 관리",
+        "name": "프로젝트 계획 수립",
+        "proficiencyId": "PF3",
+        "proficiency": "하"
+      },
+      {
+        "rowId": "V023:192",
+        "categoryId": "TC13",
+        "categoryName": "IaaS_구축/운영",
+        "name": "Solutions - OpenStack , VMWare",
+        "proficiencyId": "PF3",
+        "proficiency": "하"
+      },
+      {
+        "rowId": "V023:193",
+        "categoryId": "TC50",
+        "categoryName": "서버_관리(On-Prem)",
+        "name": "서버 모니터링(성능, 용량)",
+        "proficiencyId": "PF3",
+        "proficiency": "하"
+      },
+      {
+        "rowId": "V023:194",
+        "categoryId": "TC01",
+        "categoryName": "AA_Design",
+        "name": "System 공통 Architecture 수립",
+        "proficiencyId": "PF1",
+        "proficiency": "상"
+      },
+      {
+        "rowId": "V023:195",
+        "categoryId": "TC43",
+        "categoryName": "도메인_업무 컨설팅",
+        "name": "요구사항 정의",
+        "proficiencyId": "PF3",
+        "proficiency": "하"
+      },
+      {
+        "rowId": "V023:196",
+        "categoryId": "TC19",
+        "categoryName": "Middleware_Web",
+        "name": "Apache",
+        "proficiencyId": "PF3",
+        "proficiency": "하"
+      },
+      {
+        "rowId": "V023:197",
+        "categoryId": "TC43",
+        "categoryName": "도메인_업무 컨설팅",
+        "name": "산업별 업무 이해",
+        "proficiencyId": "PF2",
+        "proficiency": "중"
+      },
+      {
+        "rowId": "V023:198",
+        "categoryId": "TC05",
+        "categoryName": "AI_머신러닝",
+        "name": "scikit-learn",
+        "proficiencyId": "PF3",
+        "proficiency": "하"
+      },
+      {
+        "rowId": "V023:199",
+        "categoryId": "TC07",
+        "categoryName": "Cloud Native_App. 개발",
+        "name": "운영 및 유지 (CI/CD, 배포 Pipeline, 테스트 자동화 등)",
+        "proficiencyId": "PF1",
+        "proficiency": "상"
+      },
+      {
+        "rowId": "V023:200",
+        "categoryId": "TC50",
+        "categoryName": "서버_관리(On-Prem)",
+        "name": "서버 구성 (클러스터링, LVM, 파티셔닝)",
+        "proficiencyId": "PF2",
+        "proficiency": "중"
+      },
+      {
+        "rowId": "V023:201",
+        "categoryId": "TC22",
+        "categoryName": "Network_보안",
+        "name": "방화벽",
+        "proficiencyId": "PF2",
+        "proficiency": "중"
+      },
+      {
+        "rowId": "V023:202",
+        "categoryId": "TC33",
+        "categoryName": "QE_장애관리 능력",
+        "name": "장애관리 프로세스 운영",
+        "proficiencyId": "PF1",
+        "proficiency": "상"
+      },
+      {
+        "rowId": "V023:203",
+        "categoryId": "TC02",
+        "categoryName": "AA_Infra",
+        "name": "Application Framework Software (Front-end, Back-end)",
+        "proficiencyId": "PF3",
+        "proficiency": "하"
+      },
+      {
+        "rowId": "V023:204",
+        "categoryId": "TC44",
+        "categoryName": "백엔드 개발_데이터베이스",
+        "name": "Oracle",
+        "proficiencyId": "PF3",
+        "proficiency": "하"
+      },
+      {
+        "rowId": "V023:205",
+        "categoryId": "TC30",
+        "categoryName": "Performance Eng._성능테스트",
+        "name": "성능 테스트 전략 및 계획 수립",
+        "proficiencyId": "PF1",
+        "proficiency": "상"
+      },
+      {
+        "rowId": "V023:206",
+        "categoryId": "TC52",
+        "categoryName": "프로젝트 관리",
+        "name": "위험 및 이슈관리",
+        "proficiencyId": "PF1",
+        "proficiency": "상"
+      },
+      {
+        "rowId": "V023:207",
+        "categoryId": "TC10",
+        "categoryName": "DB운영_DB Management 기술",
+        "name": "DBA-DBMS 관리",
+        "proficiencyId": "PF1",
+        "proficiency": "상"
+      },
+      {
+        "rowId": "V023:208",
+        "categoryId": "TC36",
+        "categoryName": "Storage_관리(On-Prem)",
+        "name": "모니터링 (환경/Tool)",
+        "proficiencyId": "PF1",
+        "proficiency": "상"
+      },
+      {
+        "rowId": "V023:209",
+        "categoryId": "TC35",
+        "categoryName": "Security_보안 운영",
+        "name": "취약점 진단",
+        "proficiencyId": "PF3",
+        "proficiency": "하"
+      },
+      {
+        "rowId": "V023:210",
+        "categoryId": "TC17",
+        "categoryName": "IaaS_컴퓨팅",
+        "name": "Container , Kubernetes",
+        "proficiencyId": "PF3",
+        "proficiency": "하"
+      }
+    ],
+    "certificates": [
+      {
+        "rowId": "V023:218",
+        "name": "AWS Certified Developer - Associate",
+        "categoryId": "CT3",
+        "category": "Vendor인증",
+        "issuer": "AMAZON WEB SERVICES",
+        "obtainedOn": "2003-12-14",
+        "decisions": [
+          {
+            "id": "D-V023-218-cert_name-0",
+            "entityType": "certificate",
+            "field": "cert_name",
+            "fragmentIndex": 0,
+            "originalText": "AWS Certified Developer - Associate",
+            "standardId": "CE053",
+            "standardName": "AWS Certified Developer - Associate",
+            "status": "auto",
+            "reviewReason": null,
+            "method": "rule",
+            "confidence": 1.0,
+            "candidateIds": [
+              "CE053",
+              "CE056",
+              "CE058"
+            ],
+            "reason": "표기가 같아 바로 연결: 표준 'AWS Certified Developer - Associate'(CE053)",
+            "reviewId": null,
+            "isMock": true
+          },
+          {
+            "id": "D-V023-218-cert_issuer-0",
+            "entityType": "issuer",
+            "field": "cert_issuer",
+            "fragmentIndex": 0,
+            "originalText": "AMAZON WEB SERVICES",
+            "standardId": "CI21",
+            "standardName": "Amazon Web Services",
+            "status": "auto",
+            "reviewReason": null,
+            "method": "jev",
+            "confidence": 0.92,
+            "candidateIds": [
+              "CI21"
+            ],
+            "reason": "같은 대상으로 판정: 표준 'Amazon Web Services'(CI21). 표기 차이: 대소문자 차이",
+            "reviewId": null,
+            "isMock": true
+          }
+        ]
+      },
+      {
+        "rowId": "V023:219",
+        "name": "Cisco Certified Network Associate",
+        "categoryId": "CT3",
+        "category": "Vendor인증",
+        "issuer": "시스코",
+        "obtainedOn": "2018-05-02",
+        "decisions": [
+          {
+            "id": "D-V023-219-cert_name-0",
+            "entityType": "certificate",
+            "field": "cert_name",
+            "fragmentIndex": 0,
+            "originalText": "Cisco Certified Network Associate",
+            "standardId": "CE066",
+            "standardName": "CCNA",
+            "status": "auto",
+            "reviewReason": null,
+            "method": "jev",
+            "confidence": 0.93,
+            "candidateIds": [
+              "CE066",
+              "CE077",
+              "CE053"
+            ],
+            "reason": "같은 대상으로 판정: 표준 'CCNA'(CE066). 표기 차이: 약어·풀네임",
+            "reviewId": null,
+            "isMock": true
+          },
+          {
+            "id": "D-V023-219-cert_issuer-0",
+            "entityType": "issuer",
+            "field": "cert_issuer",
+            "fragmentIndex": 0,
+            "originalText": "시스코",
+            "standardId": "CI23",
+            "standardName": "Cisco",
+            "status": "auto",
+            "reviewReason": null,
+            "method": "jev",
+            "confidence": 0.94,
+            "candidateIds": [
+              "CI23"
+            ],
+            "reason": "같은 대상으로 판정: 표준 'Cisco'(CI23). 표기 차이: 한글·영문 표기 차이",
+            "reviewId": null,
+            "isMock": true
+          }
+        ]
+      },
+      {
+        "rowId": "V023:220",
+        "name": "ASP BCS Multi-OS",
+        "categoryId": "CT3",
+        "category": "Vendor인증",
+        "issuer": "Hewlett-Packard",
+        "obtainedOn": "2011-10-31",
+        "decisions": [
+          {
+            "id": "D-V023-220-cert_name-0",
+            "entityType": "certificate",
+            "field": "cert_name",
+            "fragmentIndex": 0,
+            "originalText": "ASP BCS Multi-OS",
+            "standardId": "CE050",
+            "standardName": "ASP-HP Business Critical Server Solution/Multi-OS",
+            "status": "auto",
+            "reviewReason": null,
+            "method": "jev",
+            "confidence": 0.97,
+            "candidateIds": [
+              "CE050",
+              "CE046",
+              "CE043"
+            ],
+            "reason": "같은 대상으로 판정: 표준 'ASP-HP Business Critical Server Solution/Multi-OS'(CE050). 표기 차이: 약어·풀네임",
+            "reviewId": null,
+            "isMock": true
+          },
+          {
+            "id": "D-V023-220-cert_issuer-0",
+            "entityType": "issuer",
+            "field": "cert_issuer",
+            "fragmentIndex": 0,
+            "originalText": "Hewlett-Packard",
+            "standardId": "CI20",
+            "standardName": "HP",
+            "status": "auto",
+            "reviewReason": null,
+            "method": "jev",
+            "confidence": 0.92,
+            "candidateIds": [
+              "CI20"
+            ],
+            "reason": "같은 대상으로 판정: 표준 'HP'(CI20). 표기 차이: 약어·풀네임",
+            "reviewId": null,
+            "isMock": true
+          }
+        ]
+      },
+      {
+        "rowId": "V023:221",
+        "name": "CKAD",
+        "categoryId": "CT3",
+        "category": "Vendor인증",
+        "issuer": "Linux Foundation",
+        "obtainedOn": "2005-06-22",
+        "decisions": [
+          {
+            "id": "D-V023-221-cert_name-0",
+            "entityType": "certificate",
+            "field": "cert_name",
+            "fragmentIndex": 0,
+            "originalText": "CKAD",
+            "standardId": "CE070",
+            "standardName": "Certified Kubernetes Application Developer (CKAD)",
+            "status": "auto",
+            "reviewReason": null,
+            "method": "jev",
+            "confidence": 0.96,
+            "candidateIds": [
+              "CE070",
+              "CE083",
+              "CE001"
+            ],
+            "reason": "같은 대상으로 판정: 표준 'Certified Kubernetes Application Developer (CKAD)'(CE070). 표기 차이: 괄호 표기",
+            "reviewId": null,
+            "isMock": true
+          },
+          {
+            "id": "D-V023-221-cert_issuer-0",
+            "entityType": "issuer",
+            "field": "cert_issuer",
+            "fragmentIndex": 0,
+            "originalText": "Linux Foundation",
+            "standardId": "CI24",
+            "standardName": "The Linux Foundation",
+            "status": "auto",
+            "reviewReason": null,
+            "method": "jev",
+            "confidence": 0.94,
+            "candidateIds": [
+              "CI24",
+              "CI11"
+            ],
+            "reason": "같은 대상으로 판정: 표준 'The Linux Foundation'(CI24). 표기 차이: 약어·풀네임",
+            "reviewId": null,
+            "isMock": true
+          }
+        ]
+      },
+      {
+        "rowId": "V023:222",
+        "name": "Iso/Iec 27001 Lead Auditor",
+        "categoryId": "CT2",
+        "category": "국제인증",
+        "issuer": "bsi",
+        "obtainedOn": "2024-09-21",
+        "decisions": [
+          {
+            "id": "D-V023-222-cert_name-0",
+            "entityType": "certificate",
+            "field": "cert_name",
+            "fragmentIndex": 0,
+            "originalText": "Iso/Iec 27001 Lead Auditor",
+            "standardId": "CE036",
+            "standardName": "ISO/IEC 27001 Lead Auditor",
+            "status": "auto",
+            "reviewReason": null,
+            "method": "jev",
+            "confidence": 0.92,
+            "candidateIds": [
+              "CE036",
+              "CE051",
+              "CE078"
+            ],
+            "reason": "같은 대상으로 판정: 표준 'ISO/IEC 27001 Lead Auditor'(CE036). 표기 차이: 대소문자 차이",
+            "reviewId": null,
+            "isMock": true
+          },
+          {
+            "id": "D-V023-222-cert_issuer-0",
+            "entityType": "issuer",
+            "field": "cert_issuer",
+            "fragmentIndex": 0,
+            "originalText": "bsi",
+            "standardId": "CI14",
+            "standardName": "BSI",
+            "status": "auto",
+            "reviewReason": null,
+            "method": "jev",
+            "confidence": 0.97,
+            "candidateIds": [
+              "CI14",
+              "CI28",
+              "CI26"
+            ],
+            "reason": "같은 대상으로 판정: 표준 'BSI'(CI14). 표기 차이: 대소문자 차이",
+            "reviewId": null,
+            "isMock": true
+          }
+        ]
+      }
+    ],
+    "activities": [],
+    "awards": [
+      {
+        "rowId": "V023:230",
+        "name": "Digital Transformation 우수상",
+        "issuer": "Digital플랫폼총괄",
+        "awardedOn": "2009-04-16",
+        "reason": "데이터 기반 의사결정 체계 구축"
+      },
+      {
+        "rowId": "V023:232",
+        "name": "우수 프로젝트상",
+        "issuer": "SK AX CEO",
+        "awardedOn": "2024-04-16",
+        "reason": "NEW 업무 데이터 마이그레이션 1차 조기 안정화"
+      },
+      {
+        "rowId": "V023:234",
+        "name": "VWBE 실천상",
+        "issuer": "SK㈜ CEO",
+        "awardedOn": "2013-06-12",
+        "reason": "경기도 ITO 사업 조기 안정화"
+      },
+      {
+        "rowId": "V023:236",
+        "name": "총괄 Recognition",
+        "issuer": "G&I 총괄",
+        "awardedOn": "2011-05-19",
+        "reason": "SK브로드밴드 네트워크 장애 관제 구축 및 운영사업 연계 창출"
+      }
+    ]
   },
   "rows": [
     {
@@ -20,6 +926,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2025-11",
       "endDate": "2026-02",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "KORAIL 실적 정산 데이터 전환 구축<br>: 2025.11 ~ 2026.02까지 4개월 사업 수행<br>: 실적 정산 데이터 전환 컨설팅 및 구축 사업<br>: 실적 업무 영역 AA로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: MyBatis F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 업체 선정 및 개발 인력 소싱 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 실적 정산 데이터 전환 설계<br>: 오픈 후 1개월 안정화 지원<br>: 통합 인증, 재정 시스템과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "한국철도공사 '24년 실적 정산 데이터 전환 2차 구축",
         "도메인": "공공",
@@ -185,6 +1094,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2025-07",
       "endDate": "2025-09",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "KORAIL 실적 정산 데이터 전환 구축<br>: 2025.03 ~ 2025.10까지 8개월 사업 수행<br>: 실적 정산 데이터 전환 분석·설계·구축 사업<br>: 실적 업무 영역 PM으로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 업체 선정 및 개발 인력 소싱 진행<br>: Spring Boot F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: Spring Boot 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 대외기관 연계 시스템, 행정 시스템과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "한국철도공사 '24년 실적 정산 데이터 전환 구축",
         "도메인": "공공",
@@ -374,6 +1286,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2025-06",
       "endDate": "2025-06",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "성우하이텍 생산 이력 데이터 마이그레이션 구축<br>: 2025.03 ~ 2025.10까지 8개월 사업 수행<br>: 생산 이력 데이터 마이그레이션 구축 사업<br>: 생산 업무 영역 PM으로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: Spring Framework 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 생산 이력 데이터 마이그레이션 설계<br>: MDM , QMS , ERP , WMS와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "",
         "도메인": "제조 대외",
@@ -434,6 +1349,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2024-12",
       "endDate": "2024-12",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "부산광역시 행정 데이터 연계 고도화<br>: 2024.07 ~ 2027.02까지 2년 사업 수행<br>: 행정 데이터 연계 분석·설계·구축 사업<br>: 행정 업무 영역 PL로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 행정 데이터 연계 설계<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 업체 선정 및 개발 인력 소싱 진행<br>: FastAPI F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 전자결재·통합 인증과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "[부산광역시] 2024년 행정 데이터 연계 고도화",
         "도메인": "공공",
@@ -623,6 +1541,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2024-11",
       "endDate": "2025-02",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "SK플래닛 실시간 이벤트 데이터 허브 구축 기반 기능 개선 고도화<br>: 2024.11 ~ 2026.04까지 1년 사업 수행<br>: 실시간 이벤트 데이터 허브 구축 기반 기능 개선 분석·설계·구축 사업<br>: 실시간 업무 영역 AA로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 데이터 이행 계획 수립 및 이행 리허설 29회 수행<br>: 오픈 후 6개월 안정화 지원<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 정산 시스템 , 주문 시스템 , TMS와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "2024년 SK플래닛 실시간 이벤트 데이터 허브 구축 기반 기능 개선_분석설계",
         "도메인": "유통/물류/서비스",
@@ -771,6 +1692,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2024-10",
       "endDate": "2024-10",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "피에스케이 실적 정산 데이터 전환 구축<br>: 2024.03 ~ 2024.10까지 8개월 사업 수행<br>: 실적 정산 데이터 전환 컨설팅 및 구축 사업<br>: 실적 업무 영역 PM으로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: ASP.NET Core 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 실적 정산 데이터 전환 설계<br>: 오픈 후 6개월 안정화 지원<br>: PLM , SRM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "피에스케이 2023년 실적 정산 데이터 전환 구축 PJT",
         "도메인": "제조 대외",
@@ -958,6 +1882,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2024-08",
       "endDate": "2024-12",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "예스24 전자책 콘텐츠 검색 운영 기술지원 수행<br>: 2024.01 ~ 2024.12 운영 및 기술지원<br>: 운영 안정화 업무 TA로 수행<br>이슈사항 :<br>. 월말 정산 시점 트래픽 집중<br>. 사용자 화면 응답 속도 저하<br>해결내용<br>. 모니터링 임계치 재설정 및 알림 체계 개선<br>. 정합성 점검 배치 신규 적용<br>. 인덱스 재설계로 조회 응답시간 24초 -> 3초 개선",
       "cells": {
         "프로젝트": "예스24 2024년 전자책 콘텐츠 검색 운영 PJT-WF1팀",
         "도메인": "유통/물류/서비스",
@@ -1102,6 +2029,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2024-05",
       "endDate": "2024-12",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "주성엔지니어링 생산 설비 데이터 허브 운영 기술지원 수행<br>: 2024.01 ~ 2025.12 운영 및 기술지원<br>: 장애·SR 대응 업무 PL로 수행<br>이슈사항 :<br>. 사용자 화면 응답 속도 저하<br>. 야간 배치 지연으로 익일 업무 영향 발생<br>해결내용<br>. 연간 무장애 운영 달성<br>. 운영 자동화 스크립트 51종 적용<br>. 장애 원인 분석 후 재발 방지 대책 수립, 월 장애 10건 -> 3건<br>. 모니터링 임계치 재설정 및 알림 체계 개선",
       "cells": {
         "프로젝트": "2024년_생산설비운영9",
         "도메인": "제조 대외",
@@ -1269,6 +2199,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2024-05",
       "endDate": "2024-12",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "고영테크놀러지 광학 부품 추적 관리 운영 기술지원 수행<br>: 2024.01 ~ 2024.12 운영 및 기술지원<br>: 운영 안정화 업무 DBA로 수행<br>이슈사항 :<br>. 데이터 정합성 오류 반복 발생<br>. 월말 정산 시점 트래픽 집중<br>해결내용<br>. 정합성 점검 배치 신규 적용<br>. 연간 무장애 운영 달성<br>. 장애 원인 분석 후 재발 방지 대책 수립, 월 장애 17건 -> 2건",
       "cells": {
         "프로젝트": "고영테크놀러지 2024년 광학 부품 추적 관리 운영-1팀",
         "도메인": "제조 대외",
@@ -1396,6 +2329,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2024-04",
       "endDate": "2024-10",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "한미반도체 생산 설비 데이터 허브 운영 기술지원 수행<br>: 2024.01 ~ 2024.12 운영 및 기술지원<br>: 성능 개선 업무 DBA로 수행<br>이슈사항 :<br>. 데이터 정합성 오류 반복 발생<br>. 수작업 운영 업무 과다<br>해결내용<br>. 연간 무장애 운영 달성<br>. 모니터링 임계치 재설정 및 알림 체계 개선<br>. 인덱스 재설계로 조회 응답시간 40초 -> 3초 개선<br>. 장애 원인 분석 후 재발 방지 대책 수립, 월 장애 13건 -> 3건",
       "cells": {
         "프로젝트": "한미반도체 2024년 생산 설비 데이터 허브 운영 용역",
         "도메인": "제조 대외",
@@ -1542,6 +2478,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2024-03",
       "endDate": "2024-03",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "한미반도체 실적 정산 데이터 전환 구축<br>: 2024.03 ~ 2024.10까지 8개월 사업 수행<br>: 실적 정산 데이터 전환 컨설팅 및 구축 사업<br>: 실적 업무 영역 PL로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 오픈 후 2개월 안정화 지원<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 데이터 이행 계획 수립 및 이행 리허설 31회 수행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 실적 정산 데이터 전환 설계<br>: Spring Security F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: Spring Security 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: ERP, PLM, QMS, MDM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "한미반도체 2023년 실적 정산 Data 전환 구축_20249215",
         "도메인": "제조 대외",
@@ -1690,6 +2629,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2024-03",
       "endDate": "2024-04",
+      "domainId": "D02",
+      "domainName": "제조 대내 Hi-Tech",
+      "achievements": "SK hynix 수율 분석 데이터 플랫폼 운영 기술지원 수행<br>: 2023.10 ~ 2026.04 운영 및 기술지원<br>: 운영 안정화 업무 PL로 수행<br>이슈사항 :<br>. 수작업 운영 업무 과다<br>. 데이터 정합성 오류 반복 발생<br>해결내용<br>. 장애 원인 분석 후 재발 방지 대책 수립, 월 장애 28건 -> 2건<br>. SQL 튜닝 3개 완료, 배치 수행시간 22시간 -> 12분 단축<br>. 정합성 점검 배치 신규 적용",
       "cells": {
         "프로젝트": "SK하이닉스 2023년 수율 분석 데이터 플랫폼 운영 용역",
         "도메인": "제조 대내 Hi-Tech",
@@ -1815,6 +2757,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2024-01",
       "endDate": "2024-06",
+      "domainId": "D07",
+      "domainName": "제1금융",
+      "achievements": "카카오뱅크 이상 거래 탐지 전환 구축<br>: 2024.01 ~ 2024.06까지 6개월 사업 수행<br>: 이상 거래 탐지 전환 분석·설계·구축 사업<br>: 이상 업무 영역 개발 리더로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 데이터 이행 계획 수립 및 이행 리허설 13회 수행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: FastAPI F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: FDS·정보계·CRM·계정계와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "카카오뱅크 이상 거래 탐지 전환 1차 구축_SFDC",
         "도메인": "제1금융",
@@ -2005,6 +2950,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2023-12",
       "endDate": "2024-01",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "SK스퀘어 내부 통제 관리 구축 기반 기능 개선 고도화<br>: 2023.11 ~ 2024.04까지 6개월 사업 수행<br>: 내부 통제 관리 구축 기반 기능 개선 고도화 사업<br>: 내부 업무 영역 PM으로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: Spring Security F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 오픈 후 6개월 안정화 지원<br>: Spring Security 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 내부 통제 관리 구축 기반 기능 개선 설계<br>: POS , CRM , 주문 시스템 , TMS와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "SK스퀘어 내부 통제 관리 구축 기반 기능 개선 PJT",
         "도메인": "유통/물류/서비스",
@@ -2193,6 +3141,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2023-10",
       "endDate": "2023-11",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "국립공원공단 생태 관측 데이터 허브 고도화<br>: 2023.05 ~ 2024.11까지 1년 사업 수행<br>: 생태 관측 데이터 허브 분석·설계·구축 사업<br>: 생태 업무 영역 개발 리더로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 생태 관측 데이터 허브 설계<br>: FastAPI F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: FastAPI 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 행정 시스템·통합 인증과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "국립공원공단 2023년 생태 관측 데이터 허브 고도화/프로젝트",
         "도메인": "공공",
@@ -2299,6 +3250,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2023-09",
       "endDate": "2023-09",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "유라코퍼레이션 납품 순서 공급 관리 실적 정산 전환 구축<br>: 2023.03 ~ 2023.10까지 8개월 사업 수행<br>: 납품 순서 공급 관리 실적 정산 전환 구축 사업<br>: 납품 업무 영역 TA로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 납품 순서 공급 관리 실적 정산 전환 설계<br>: Spring Boot 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: Spring Boot F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 데이터 이행 계획 수립 및 이행 리허설 12회 수행<br>: SRM·PLM·MDM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "유라코퍼레이션 2022년 납품 순서 공급 관리 실적 정산 전환 구축_개발",
         "도메인": "제조 대외",
@@ -2488,6 +3442,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2023-07",
       "endDate": "2023-08",
+      "domainId": "D01",
+      "domainName": "통신",
+      "achievements": "SKB 서비스 품질 데이터 허브 운영 기술지원 수행<br>: 2023.01 ~ 2023.12 운영 및 기술지원<br>: 성능 개선 업무 PL로 수행<br>이슈사항 :<br>. 월말 정산 시점 트래픽 집중<br>. 반복 장애로 서비스 가용성 저하<br>해결내용<br>. 운영 자동화 스크립트 11종 적용<br>. 인덱스 재설계로 조회 응답시간 32초 -> 3초 개선<br>. SQL 튜닝 10개 완료, 배치 수행시간 8시간 -> 31분 단축<br>. 정합성 점검 배치 신규 적용",
       "cells": {
         "프로젝트": "SK브로드밴드 23년 서비스 품질 데이터 허브 운영 프로젝트",
         "도메인": "통신",
@@ -2630,6 +3587,9 @@
       "periodGroup": "최근 5년",
       "startDate": null,
       "endDate": null,
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "동방 운송 정산 관리 운영 기술지원 수행<br>: 2023.01 ~ 2023.12 운영 및 기술지원<br>: 운영 안정화 업무 TA로 수행<br>이슈사항 :<br>. 반복 장애로 서비스 가용성 저하<br>. Spring Security 버전 노후로 기술 지원 종료 예정<br>해결내용<br>. SQL 튜닝 20개 완료, 배치 수행시간 20시간 -> 39분 단축<br>. 연간 무장애 운영 달성<br>. 운영 자동화 스크립트 7종 적용",
       "cells": {
         "프로젝트": "동방 2023년 운송 Settlement 관리 운영",
         "도메인": "유통/물류/서비스",
@@ -2713,6 +3673,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2023-05",
       "endDate": "2023-10",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "SKT 개발자 통합 플랫폼 전환 구축<br>: 2023.03 ~ 2023.10까지 8개월 사업 수행<br>: 개발자 통합 플랫폼 전환 컨설팅 및 구축 사업<br>: 개발자 업무 영역 AA로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 데이터 이행 계획 수립 및 이행 리허설 59회 수행<br>: Proframe F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 오픈 후 3개월 안정화 지원<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 개발자 통합 플랫폼 전환 설계<br>: WMS·주문 시스템·CRM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "개발자 통합 플랫폼 전환 구축",
         "도메인": "유통/물류/서비스",
@@ -2798,6 +3761,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2023-03",
       "endDate": "2023-07",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "고영테크놀러지 디지털 업무 포털 구축<br>: 2023.03 ~ 2025.10까지 2년 사업 수행<br>: 디지털 업무 포털 컨설팅 및 구축 사업<br>: 디지털 업무 영역 PL로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 디지털 업무 포털 설계<br>: .NET 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 데이터 이행 계획 수립 및 이행 리허설 57회 수행<br>: .NET F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: MDM, WMS, QMS, MES와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "'23년 디지털 업무 포털 2차 구축",
         "도메인": "제조 대외",
@@ -2964,6 +3930,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2023-02",
       "endDate": "2023-02",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "참좋은여행 여행 정산 관리 고도화<br>: 2022.05 ~ 2025.02까지 2년 사업 수행<br>: 여행 정산 관리 분석·설계·구축 사업<br>: 여행 업무 영역 PL로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 데이터 이행 계획 수립 및 이행 리허설 50회 수행<br>: Spring Security F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: Spring Security 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: TMS·주문 시스템·POS·WMS와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "",
         "도메인": "유통/물류/서비스",
@@ -3065,6 +4034,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2022-08",
       "endDate": "2022-11",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "SK스퀘어 투자 포트폴리오 관리 운영 기술지원 수행<br>: 2022.01 ~ 2022.12 운영 및 기술지원<br>: 운영 안정화 업무 운영 PM으로 수행<br>이슈사항 :<br>. 사용자 화면 응답 속도 저하<br>. 대량 조회 SQL로 DB 부하 증가<br>해결내용<br>. 연간 무장애 운영 달성<br>. 운영 자동화 스크립트 25종 적용<br>. SQL 튜닝 48개 완료, 배치 수행시간 10시간 -> 24분 단축<br>. 장애 원인 분석 후 재발 방지 대책 수립, 월 장애 17건 -> 5건",
       "cells": {
         "프로젝트": "2022년_투자포트폴리오운영2",
         "도메인": "유통/물류/서비스",
@@ -3211,6 +4183,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2022-07",
       "endDate": "2022-10",
+      "domainId": "D09",
+      "domainName": "미디어/콘텐츠",
+      "achievements": "쇼박스 작품 실적 데이터 분석 운영 기술지원 수행<br>: 2022.01 ~ 2024.12 운영 및 기술지원<br>: 운영 안정화 업무 운영 PM으로 수행<br>이슈사항 :<br>. 사용자 화면 응답 속도 저하<br>. 수작업 운영 업무 과다<br>해결내용<br>. 인덱스 재설계로 조회 응답시간 13초 -> 1초 개선<br>. 연간 무장애 운영 달성<br>. 모니터링 임계치 재설정 및 알림 체계 개선",
       "cells": {
         "프로젝트": "쇼박스 2022년 작품 실적 데이터 분석 운영 용역",
         "도메인": "미디어/콘텐츠",
@@ -3378,6 +4353,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2022-06",
       "endDate": "2022-12",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process",
+      "achievements": "SK이노베이션 안전 환경 통합 관리 운영 기술지원 수행<br>: 2022.01 ~ 2022.12 운영 및 기술지원<br>: 장애·SR 대응 업무 DBA로 수행<br>이슈사항 :<br>. 수작업 운영 업무 과다<br>. 야간 배치 지연으로 익일 업무 영향 발생<br>해결내용<br>. 모니터링 임계치 재설정 및 알림 체계 개선<br>. 연간 무장애 운영 달성<br>. 정합성 점검 배치 신규 적용<br>. 장애 원인 분석 후 재발 방지 대책 수립, 월 장애 12건 -> 0건",
       "cells": {
         "프로젝트": "-",
         "도메인": "제조 대내 Process",
@@ -3501,6 +4479,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2022-05",
       "endDate": "2022-09",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "크레버스 학원 수강 통합 구축<br>: 2022.03 ~ 2022.12까지 10개월 사업 수행<br>: 학원 수강 통합 분석·설계·구축 사업<br>: 학원 업무 영역 TA로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: Spring Framework 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 데이터 이행 계획 수립 및 이행 리허설 26회 수행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 학원 수강 통합 설계<br>: 오픈 후 6개월 안정화 지원<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: Spring Framework F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: ERP , TMS , 정산 시스템과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "‘22년 크레버스 학원 수강 통합 구축",
         "도메인": "유통/물류/서비스",
@@ -3687,6 +4668,9 @@
       "periodGroup": "최근 5년",
       "startDate": null,
       "endDate": null,
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "네이버클라우드 서비스 운영 관제 고도화<br>: 2021.09 ~ 2022.05까지 9개월 사업 수행<br>: 서비스 운영 관제 컨설팅 및 구축 사업<br>: 서비스 업무 영역 PL로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 업체 선정 및 개발 인력 소싱 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 서비스 운영 관제 설계<br>: 오픈 후 5개월 안정화 지원<br>: WMS, 주문 시스템, ERP, 정산 시스템과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "네이버클라우드 서비스운영 관제 고도화",
         "도메인": "유통/물류/서비스",
@@ -3855,6 +4839,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2021-10",
       "endDate": "2022-02",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "서울특별시 민원 상담 지식 검색 구축<br>: 2021.03 ~ 2022.02까지 1년 사업 수행<br>: 민원 상담 지식 검색 컨설팅 및 구축 사업<br>: 민원 업무 영역 PM으로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: FastAPI F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: FastAPI 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 대외기관 연계 시스템 , 행정 시스템 , 통합 인증 , 민원 시스템과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "서울특별시 민원 상담 지식 검색 구축-1팀",
         "도메인": "공공",
@@ -3955,6 +4942,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2021-09",
       "endDate": "2021-10",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "태웅로직스 포워딩 고객 업무 포털 구축<br>: 2021.03 ~ 2023.02까지 2년 사업 수행<br>: 포워딩 고객 업무 포털 구축 사업<br>: 포워딩 업무 영역 AA로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 데이터 이행 계획 수립 및 이행 리허설 6회 수행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 포워딩 고객 업무 포털 설계<br>: Spring Framework 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: WMS , 주문 시스템과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "태웅로직스 포워딩 고객 업무 포털 구축",
         "도메인": "유통/물류/서비스",
@@ -4100,6 +5090,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2021-07",
       "endDate": "2021-10",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "한국산업인력공단 직업 능력 데이터 허브 운영 기술지원 수행<br>: 2021.01 ~ 2023.12 운영 및 기술지원<br>: 성능 개선 업무 TA로 수행<br>이슈사항 :<br>. 데이터 정합성 오류 반복 발생<br>. 야간 배치 지연으로 익일 업무 영향 발생<br>해결내용<br>. SQL 튜닝 41개 완료, 배치 수행시간 22시간 -> 41분 단축<br>. 모니터링 임계치 재설정 및 알림 체계 개선<br>. 정합성 점검 배치 신규 적용",
       "cells": {
         "프로젝트": "[한국산업인력공단] 2021년 직업 능력 데이터 허브 운영",
         "도메인": "공공",
@@ -4308,6 +5301,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2021-06",
       "endDate": "2022-02",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "주성엔지니어링 생산 설비 데이터 허브 구축<br>: 2021.03 ~ 2023.02까지 2년 사업 수행<br>: 생산 설비 데이터 허브 분석·설계·구축 사업<br>: 생산 업무 영역 AA로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 오픈 후 1개월 안정화 지원<br>: 데이터 이행 계획 수립 및 이행 리허설 26회 수행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 업체 선정 및 개발 인력 소싱 진행<br>: FastAPI 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: QMS, PLM, MDM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "21년 주성엔지니어링 생산 설비 데이터 허브 구축",
         "도메인": "제조 대외",
@@ -4494,6 +5490,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2021-05",
       "endDate": "2022-01",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "주성엔지니어링 현장 서비스 품질 관리 고도화<br>: 2021.05 ~ 2022.02까지 10개월 사업 수행<br>: 현장 서비스 품질 관리 컨설팅 및 구축 사업<br>: 현장 업무 영역 AA로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 데이터 이행 계획 수립 및 이행 리허설 25회 수행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: ERP, QMS, PLM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "2021년 주성엔지니어링 현장 서비스 품질 관리 고도화",
         "도메인": "제조 대외",
@@ -4636,6 +5635,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2021-05",
       "endDate": "2022-01",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "피에스케이 반도체 장비 생산 관리 고도화<br>: 2021.05 ~ 2023.02까지 1년 사업 수행<br>: 반도체 장비 생산 관리 분석·설계·구축 사업<br>: 반도체 업무 영역 AA로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 데이터 이행 계획 수립 및 이행 리허설 11회 수행<br>: Spring Boot F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 오픈 후 1개월 안정화 지원<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 반도체 장비 생산 관리 설계<br>: QMS·WMS와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "피에스케이 반도체 장비 생산 관리 고도화_분석설계",
         "도메인": "제조 대외",
@@ -4804,6 +5806,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2021-04",
       "endDate": "2021-08",
+      "domainId": null,
+      "domainName": null,
+      "achievements": "고영테크놀러지 광학 부품 추적 관리 구축<br>: 2021.03 ~ 2024.02까지 3년 사업 수행<br>: 광학 부품 추적 관리 컨설팅 및 구축 사업<br>: 광학 업무 영역 TA로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: Spring Boot F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 데이터 이행 계획 수립 및 이행 리허설 30회 수행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: MDM·MES·WMS·PLM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "2019년 고영테크놀러지 광학 부품 추적 관리 구축-WF1팀",
         "도메인": "",
@@ -4970,6 +5975,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2021-03",
       "endDate": "2021-03",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "한미반도체 반도체 장비 생산 관리 구축<br>: 2021.03 ~ 2023.02까지 2년 사업 수행<br>: 반도체 장비 생산 관리 구축 사업<br>: 반도체 업무 영역 PL로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 오픈 후 2개월 안정화 지원<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 반도체 장비 생산 관리 설계<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: Spring Boot F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: Spring Boot 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: QMS , SRM , WMS , MES와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "2021년 한미반도체 반도체 장비 생산 관리 구축",
         "도메인": "제조 대외",
@@ -5181,6 +6189,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2021-02",
       "endDate": "2021-09",
+      "domainId": "D01",
+      "domainName": "통신",
+      "achievements": "SKT 서비스 품질 데이터 허브 운영 기술지원 수행<br>: 2021.01 ~ 2021.12 운영 및 기술지원<br>: 성능 개선 업무 운영 PM으로 수행<br>이슈사항 :<br>. 반복 장애로 서비스 가용성 저하<br>. 수작업 운영 업무 과다<br>해결내용<br>. 모니터링 임계치 재설정 및 알림 체계 개선<br>. 운영 자동화 스크립트 17종 적용<br>. 인덱스 재설계로 조회 응답시간 27초 -> 2초 개선",
       "cells": {
         "프로젝트": "SK텔레콤 2021년 서비스 품질 데이터 허브 운영",
         "도메인": "통신",
@@ -5390,6 +6401,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2021-02",
       "endDate": "2021-03",
+      "domainId": null,
+      "domainName": null,
+      "achievements": "SK스퀘어 내부 통제 관리 운영 기술지원 수행<br>: 2021.01 ~ 2021.12 운영 및 기술지원<br>: 운영 안정화 업무 운영 PM으로 수행<br>이슈사항 :<br>. Grafana 버전 노후로 기술 지원 종료 예정<br>. 반복 장애로 서비스 가용성 저하<br>해결내용<br>. 모니터링 임계치 재설정 및 알림 체계 개선<br>. 운영 자동화 스크립트 33종 적용<br>. Grafana 버전 업그레이드 완료<br>. 인덱스 재설계로 조회 응답시간 34초 -> 2초 개선",
       "cells": {
         "프로젝트": "SK스퀘어 2021년 내부 통제 관리 운영 용역",
         "도메인": "해당없음",
@@ -5578,6 +6592,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2021-02",
       "endDate": "2021-02",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "에스엘 납품 순서 공급 관리 구축<br>: 2020.03 ~ 2021.02까지 1년 사업 수행<br>: 납품 순서 공급 관리 컨설팅 및 구축 사업<br>: 납품 업무 영역 AA로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: Spring Boot F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 업체 선정 및 개발 인력 소싱 진행<br>: Spring Boot 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: PLM, MES, SRM, ERP와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "에스엘 납품 순서 공급 관리 구축",
         "도메인": "제조 대외",
@@ -5700,6 +6717,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2021-01",
       "endDate": "2021-01",
+      "domainId": null,
+      "domainName": null,
+      "achievements": "주성엔지니어링 장비 부품 이력 추적 고도화<br>: 2020.05 ~ 2023.02까지 2년 사업 수행<br>: 장비 부품 이력 추적 고도화 사업<br>: 장비 업무 영역 PL로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: Spring Security 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: Spring Security F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 데이터 이행 계획 수립 및 이행 리허설 31회 수행<br>: ERP·SRM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "2020년 주성엔지니어링 장비 부품 이력 추적 고도화",
         "도메인": "",
@@ -5867,6 +6887,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2020-12",
       "endDate": "2021-02",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "제주특별자치도 행정 데이터 연계 구축<br>: 2020.03 ~ 2021.02까지 1년 사업 수행<br>: 행정 데이터 연계 컨설팅 및 구축 사업<br>: 행정 업무 영역 PL로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 데이터 이행 계획 수립 및 이행 리허설 9회 수행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 행정 데이터 연계 설계<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: FastAPI 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 민원 시스템, 문서 관리 시스템, 전자결재와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "제주특별자치도 행정 Data 연계 구축_개발",
         "도메인": "공공",
@@ -6096,6 +7119,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2020-12",
       "endDate": "2020-12",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "카카오페이 거래 이상 탐지 구축<br>: 2020.09 ~ 2021.12까지 1년 사업 수행<br>: 거래 이상 탐지 구축 사업<br>: 거래 업무 영역 TA로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 데이터 이행 계획 수립 및 이행 리허설 49회 수행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: TMS , 정산 시스템 , 주문 시스템 , ERP와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "카카오페이 거래 이상 탐지 2차 구축_개발",
         "도메인": "유통/물류/서비스",
@@ -6240,6 +7266,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2020-07",
       "endDate": "2021-01",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "한국산업인력공단 자격 민원 상담 고도화<br>: 2020.05 ~ 2021.02까지 10개월 사업 수행<br>: 자격 민원 상담 고도화 사업<br>: 자격 업무 영역 개발 리더로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: FastAPI F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 데이터 이행 계획 수립 및 이행 리허설 55회 수행<br>: 업체 선정 및 개발 인력 소싱 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 자격 민원 상담 설계<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 전자결재·행정 시스템·재정 시스템·민원 시스템과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "[한국산업인력공단] 자격 민원 상담 고도화",
         "도메인": "공공",
@@ -6388,6 +7417,9 @@
       "periodGroup": "5~10년 전",
       "startDate": null,
       "endDate": null,
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "국립공원공단 생태 관측 데이터 허브 구축<br>: 2020.03 ~ 2022.02까지 2년 사업 수행<br>: 생태 관측 데이터 허브 컨설팅 및 구축 사업<br>: 생태 업무 영역 AA로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 오픈 후 6개월 안정화 지원<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 생태 관측 데이터 허브 설계<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 데이터 이행 계획 수립 및 이행 리허설 29회 수행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 대외기관 연계 시스템·통합 인증과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "생태 관측 데이터 허브 구축(국립공원공단)",
         "도메인": "공공",
@@ -6513,6 +7545,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2019-12",
       "endDate": "2020-02",
+      "domainId": "D01",
+      "domainName": "통신",
+      "achievements": "SKB 고객 상담 AI 플랫폼 고도화<br>: 2019.09 ~ 2020.05까지 9개월 사업 수행<br>: 고객 상담 AI 플랫폼 고도화 사업<br>: 고객 업무 영역 AA로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: FastAPI 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 오픈 후 4개월 안정화 지원<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 과금 시스템, BSS, 개통 시스템과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "SK브로드밴드 고객 상담 AI플랫폼 고도화",
         "도메인": "통신",
@@ -6594,6 +7629,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2019-06",
       "endDate": "2020-01",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "한미반도체 장비 부품 이력 추적 고도화<br>: 2019.05 ~ 2022.02까지 2년 사업 수행<br>: 장비 부품 이력 추적 분석·설계·구축 사업<br>: 장비 업무 영역 개발 리더로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: MyBatis F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 장비 부품 이력 추적 설계<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 오픈 후 5개월 안정화 지원<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 데이터 이행 계획 수립 및 이행 리허설 52회 수행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: ERP , SRM , PLM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "",
         "도메인": "제조 대외",
@@ -6656,6 +7694,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2019-06",
       "endDate": "2019-10",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "한국산업인력공단 직업 능력 데이터 허브 고도화<br>: 2019.05 ~ 2020.02까지 10개월 사업 수행<br>: 직업 능력 데이터 허브 컨설팅 및 구축 사업<br>: 직업 업무 영역 PL로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 직업 능력 데이터 허브 설계<br>: FastAPI F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: FastAPI 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 민원 시스템, 전자결재, 문서 관리 시스템, 행정 시스템과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "한국산업인력공단 직업 능력 데이터 허브 고도화-1팀",
         "도메인": "공공",
@@ -6823,6 +7864,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2019-02",
       "endDate": "2020-03",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "SK스퀘어 투자 포트폴리오 관리 구축<br>: 2019.02 ~ 2020.06까지 1년 사업 수행<br>: 투자 포트폴리오 관리 분석·설계·구축 사업<br>: 투자 업무 영역 TA로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 오픈 후 4개월 안정화 지원<br>: 데이터 이행 계획 수립 및 이행 리허설 51회 수행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: POS·정산 시스템과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "2019년 투자 포트폴리오 관리 구축",
         "도메인": "유통/물류/서비스",
@@ -7011,6 +8055,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2019-01",
       "endDate": "2019-02",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "모두투어 여행 상담 지식 검색 구축<br>: 2018.03 ~ 2019.02까지 1년 사업 수행<br>: 여행 상담 지식 검색 컨설팅 및 구축 사업<br>: 여행 업무 영역 TA로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 업체 선정 및 개발 인력 소싱 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 여행 상담 지식 검색 설계<br>: 데이터 이행 계획 수립 및 이행 리허설 10회 수행<br>: POS, WMS와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "모두투어 여행 상담 지식 검색 구축_20181523",
         "도메인": "유통/물류/서비스",
@@ -7137,6 +8184,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2018-09",
       "endDate": "2018-12",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "한국산업인력공단 직업 능력 데이터 허브 구축<br>: 2018.03 ~ 2020.02까지 2년 사업 수행<br>: 직업 능력 데이터 허브 컨설팅 및 구축 사업<br>: 직업 업무 영역 AA로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: Flask F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 통합 인증·행정 시스템·재정 시스템·대외기관 연계 시스템과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "2018년 한국산업인력공단 직업 능력 데이터 허브 구축",
         "도메인": "공공",
@@ -7243,6 +8293,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2018-05",
       "endDate": "2018-12",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "NHIS 행정 업무 통합 관리 구축<br>: 2018.02 ~ 2019.06까지 1년 사업 수행<br>: 행정 업무 통합 관리 분석·설계·구축 사업<br>: 행정 업무 영역 PL로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: Spring Boot F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 행정 업무 통합 관리 설계<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 대외기관 연계 시스템·민원 시스템과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "18년 국민건강보험공단 행정 업무 통합 관리 구축_개발",
         "도메인": "공공",
@@ -7390,6 +8443,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2018-03",
       "endDate": "2019-02",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "고영테크놀러지 검사 장비 생산 이력 구축<br>: 2018.03 ~ 2019.02까지 1년 사업 수행<br>: 검사 장비 생산 이력 분석·설계·구축 사업<br>: 검사 업무 영역 PM으로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 검사 장비 생산 이력 설계<br>: .NET 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: SRM , ERP와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "[고영테크놀러지] 검사 장비 생산 이력 구축",
         "도메인": "제조 대외",
@@ -7557,6 +8613,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2017-10",
       "endDate": "2017-10",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "HIRA CRM 고도화<br>: 2017.04 ~ 2017.11까지 8개월 사업 수행<br>: CRM 컨설팅 및 구축 사업<br>: CRM 업무 영역 TA로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 오픈 후 3개월 안정화 지원<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: AS-IS 정보화 시스템 분석을 통해 To-Be CRM 설계<br>: Spring Framework 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 통합 인증, 문서 관리 시스템, 민원 시스템과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "건강보험심사평가원 2017년 CRM고도화 3차 PJT",
         "도메인": "공공",
@@ -7764,6 +8823,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2017-06",
       "endDate": "2017-06",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process",
+      "achievements": "LG화학 정보시스템 운영 기술지원 수행<br>: 2017.02 ~ 2017.11 운영 및 기술지원<br>: 장애·SR 대응 업무 TA로 수행<br>이슈사항 :<br>. 야간 배치 지연으로 익일 업무 영향 발생<br>. Oracle Database 버전 노후로 기술 지원 종료 예정<br>해결내용<br>. 운영 자동화 스크립트 7종 적용<br>. 인덱스 재설계로 조회 응답시간 16초 -> 1초 개선<br>. 모니터링 임계치 재설정 및 알림 체계 개선",
       "cells": {
         "프로젝트": "LG화학 2017년 정보시스템 운영 1차",
         "도메인": "제조 대내 Process",
@@ -7911,6 +8973,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2017-05",
       "endDate": "2017-08",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "HP 대용량 CMTS 구축<br>: 2017.03 ~ 2017.10까지 8개월 사업 수행<br>: 대용량 CMTS 컨설팅 및 구축 사업<br>: 대용량 업무 영역 TA로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 전자정부 표준프레임워크 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 오픈 후 4개월 안정화 지원<br>: 데이터 이행 계획 수립 및 이행 리허설 5회 수행<br>: 업체 선정 및 개발 인력 소싱 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 대용량 CMTS 설계<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: MDM, PLM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "한국HP 17년 대용량 CMTS 구축 3차_인터페이스",
         "도메인": "제조 대외",
@@ -8079,6 +9144,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2017-02",
       "endDate": "2017-06",
+      "domainId": "D08",
+      "domainName": "제2금융",
+      "achievements": "한국투자증권 차세대 시스템 구축<br>: 2017.02 ~ 2017.08까지 7개월 사업 수행<br>: 차세대 시스템 분석·설계·구축 사업<br>: 차세대 업무 영역 PM으로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 오픈 후 5개월 안정화 지원<br>: Spring Framework F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: Spring Framework 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 대외계, FDS, 보험 청구 시스템, CRM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "[한국투자증권] 2017년 차세대 시스템 구축_분석설계",
         "도메인": "제2금융",
@@ -8199,6 +9267,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2017-02",
       "endDate": "2017-02",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "대구광역시지하철건설본부 홈페이지 구축<br>: 2016.02 ~ 2017.05까지 1년 사업 수행<br>: 홈페이지 컨설팅 및 구축 사업<br>: 홈페이지 업무 영역 개발 리더로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: Jakarta EE F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: Jakarta EE 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 데이터 이행 계획 수립 및 이행 리허설 25회 수행<br>: 오픈 후 5개월 안정화 지원<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 홈페이지 설계<br>: 통합 인증·재정 시스템과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "대구광역시지하철건설본부 16년 홈페이지 재구축",
         "도메인": "공공",
@@ -8387,6 +9458,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2016-08",
       "endDate": "2016-08",
+      "domainId": "D01",
+      "domainName": "통신",
+      "achievements": "KT 통합 운영 기술지원 수행<br>: 2016.05 ~ 2016.08 운영 및 기술지원<br>: 성능 개선 업무 TA로 수행<br>이슈사항 :<br>. 반복 장애로 서비스 가용성 저하<br>. 데이터 정합성 오류 반복 발생<br>해결내용<br>. 운영 자동화 스크립트 33종 적용<br>. 정합성 점검 배치 신규 적용<br>. 연간 무장애 운영 달성",
       "cells": {
         "프로젝트": "KT 2016년 Integrated 유지보수-1팀",
         "도메인": "통신",
@@ -8570,6 +9644,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2016-07",
       "endDate": "2017-07",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process",
+      "achievements": "LG화학 보안관제 시스템 구축<br>: 2016.01 ~ 2017.08까지 1년 사업 수행<br>: 보안관제 시스템 컨설팅 및 구축 사업<br>: 보안관제 업무 영역 TA로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 보안관제 시스템 설계<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: Spring Framework 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: Spring Framework F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: MDM, WMS, LIMS와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "LG화학 ‘16년 보안관제 System 구축 2차",
         "도메인": "제조 대내 Process",
@@ -8775,6 +9852,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2016-01",
       "endDate": "2016-06",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "크레버스 대용량 CMTS 구축<br>: 2016.01 ~ 2017.10까지 1년 사업 수행<br>: 대용량 CMTS 컨설팅 및 구축 사업<br>: 대용량 업무 영역 개발 리더로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: Spring Framework 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 대용량 CMTS 설계<br>: 데이터 이행 계획 수립 및 이행 리허설 40회 수행<br>: ERP·CRM·POS와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "크레버스 ‘16년 대용량 CMTS 구축 2차",
         "도메인": "유통/물류/서비스",
@@ -8858,6 +9938,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2015-12",
       "endDate": "2016-04",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "MND 정보시스템 운영 기술지원 수행<br>: 2015.11 ~ 2018.12 운영 및 기술지원<br>: 장애·SR 대응 업무 운영 PM으로 수행<br>이슈사항 :<br>. 수작업 운영 업무 과다<br>. 반복 장애로 서비스 가용성 저하<br>해결내용<br>. 장애 원인 분석 후 재발 방지 대책 수립, 월 장애 24건 -> 0건<br>. 인덱스 재설계로 조회 응답시간 15초 -> 2초 개선<br>. SQL 튜닝 52개 완료, 배치 수행시간 9시간 -> 8분 단축",
       "cells": {
         "프로젝트": "",
         "도메인": "공공",
@@ -9003,6 +10086,9 @@
       "periodGroup": "10년 이전",
       "startDate": null,
       "endDate": null,
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "국립공원공단 통합 운영 기술지원 수행<br>: 2015.11 ~ 2016.05 운영 및 기술지원<br>: 장애·SR 대응 업무 운영 PM으로 수행<br>이슈사항 :<br>. Oracle Database 버전 노후로 기술 지원 종료 예정<br>. 사용자 화면 응답 속도 저하<br>해결내용<br>. SQL 튜닝 51개 완료, 배치 수행시간 6시간 -> 14분 단축<br>. 정합성 점검 배치 신규 적용<br>. 운영 자동화 스크립트 53종 적용<br>. 인덱스 재설계로 조회 응답시간 28초 -> 1초 개선",
       "cells": {
         "프로젝트": "국립공원공단 2015년 통합 유지보수",
         "도메인": "공공",
@@ -9172,6 +10258,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2015-10",
       "endDate": "2015-12",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "주성엔지니어링 통합 DW 구축<br>: 2015.10 ~ 2015.12까지 3개월 사업 수행<br>: 통합 DW 컨설팅 및 구축 사업<br>: 통합 업무 영역 PM으로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 데이터 이행 계획 수립 및 이행 리허설 52회 수행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 통합 DW 설계<br>: 오픈 후 3개월 안정화 지원<br>: 업체 선정 및 개발 인력 소싱 진행<br>: Spring Framework 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: Spring Framework F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: PLM·SRM·MDM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "주성엔지니어링 15년통합 DW 구축",
         "도메인": "제조 대외",
@@ -9255,6 +10344,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2015-04",
       "endDate": "2015-12",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "CESCO 대용량 CMTS 구축<br>: 2015.03 ~ 2017.03까지 2년 사업 수행<br>: 대용량 CMTS 컨설팅 및 구축 사업<br>: 대용량 업무 영역 PL로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 대용량 CMTS 설계<br>: 데이터 이행 계획 수립 및 이행 리허설 37회 수행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: Spring Framework F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 주문 시스템 , ERP와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "세스코 2015년 대용량 CMTS 구축 2차-WF1팀",
         "도메인": "유통/물류/서비스",
@@ -9419,6 +10511,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2014-08",
       "endDate": "2014-10",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process",
+      "achievements": "LG화학 시스템 증설 고도화<br>: 2013.01 ~ 2015.10까지 2년 사업 수행<br>: 시스템 증설 컨설팅 및 구축 사업<br>: 시스템 업무 영역 PM으로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 데이터 이행 계획 수립 및 이행 리허설 15회 수행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: Jakarta EE 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 시스템 증설 설계<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 오픈 후 5개월 안정화 지원<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: SCM , LIMS , ERP와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "2013년 시스템 증설-WF1팀(LG화학)",
         "도메인": "제조 대내 Process",
@@ -9584,6 +10679,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2014-06",
       "endDate": "2015-08",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "한국산업안전보건공단 고객센터 시스템 구축<br>: 2014.02 ~ 2015.08까지 1년 사업 수행<br>: 고객센터 시스템 구축 사업<br>: 고객센터 업무 영역 PM으로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: Nexcore 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 데이터 이행 계획 수립 및 이행 리허설 17회 수행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 고객센터 시스템 설계<br>: Nexcore F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 행정 시스템·통합 인증·전자결재·문서 관리 시스템과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "한국산업안전보건공단 ‘14년 고객센터 시스템 구축",
         "도메인": "공공",
@@ -9747,6 +10845,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2013-09",
       "endDate": "2013-10",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "SK OSS 통합 구축<br>: 2012.12 ~ 2015.11까지 3년 사업 수행<br>: OSS 통합 분석·설계·구축 사업<br>: OSS 업무 영역 PM으로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: AS-IS 정보화 시스템 분석을 통해 To-Be OSS 통합 설계<br>: Spring Framework F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 데이터 이행 계획 수립 및 이행 리허설 57회 수행<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 오픈 후 5개월 안정화 지원<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: TMS , ERP , 주문 시스템과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "비대상",
         "도메인": "유통/물류/서비스",
@@ -9885,6 +10986,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2012-12",
       "endDate": "2013-05",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "경신 대용량 CMTS 구축<br>: 2012.11 ~ 2013.06까지 8개월 사업 수행<br>: 대용량 CMTS 구축 사업<br>: 대용량 업무 영역 PM으로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 오픈 후 3개월 안정화 지원<br>: Nexcore F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 대용량 CMTS 설계<br>: 데이터 이행 계획 수립 및 이행 리허설 33회 수행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: QMS , PLM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "경신 2012년 2012년 대용량 CMTS 구축",
         "도메인": "제조 대외",
@@ -9989,6 +11093,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2012-12",
       "endDate": "2013-05",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process",
+      "achievements": "LG화학 정보시스템 운영 기술지원 수행<br>: 2012.07 ~ 2013.08 운영 및 기술지원<br>: 운영 안정화 업무 TA로 수행<br>이슈사항 :<br>. 사용자 화면 응답 속도 저하<br>. 데이터 정합성 오류 반복 발생<br>해결내용<br>. 장애 원인 분석 후 재발 방지 대책 수립, 월 장애 13건 -> 3건<br>. AIX 버전 업그레이드 완료<br>. 인덱스 재설계로 조회 응답시간 35초 -> 2초 개선<br>. 연간 무장애 운영 달성",
       "cells": {
         "프로젝트": "lg화학 12년 정보시스템 운영 1차",
         "도메인": "제조 대내 Process",
@@ -10177,6 +11284,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2012-05",
       "endDate": "2012-05",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "한국연구재단 차세대 시스템 구축<br>: 2012.02 ~ 2013.02까지 1년 사업 수행<br>: 차세대 시스템 분석·설계·구축 사업<br>: 차세대 업무 영역 PM으로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 오픈 후 1개월 안정화 지원<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: Jakarta EE 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 문서 관리 시스템·대외기관 연계 시스템과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "",
         "도메인": "공공",
@@ -10281,6 +11391,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2012-04",
       "endDate": "2012-06",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "경기도 ITO 운영 기술지원 수행<br>: 2012.02 ~ 2013.08 운영 및 기술지원<br>: 성능 개선 업무 TA로 수행<br>이슈사항 :<br>. 수작업 운영 업무 과다<br>. 사용자 화면 응답 속도 저하<br>해결내용<br>. 운영 자동화 스크립트 33종 적용<br>. 장애 원인 분석 후 재발 방지 대책 수립, 월 장애 11건 -> 3건<br>. SQL 튜닝 46개 완료, 배치 수행시간 3시간 -> 39분 단축",
       "cells": {
         "프로젝트": "경기도 2012년 ITO 사업",
         "도메인": "공공",
@@ -10469,6 +11582,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2011-12",
       "endDate": "2012-03",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "한국콜마 정보시스템 운영 기술지원 수행<br>: 2011.01 ~ 2012.03 운영 및 기술지원<br>: 성능 개선 업무 TA로 수행<br>이슈사항 :<br>. 사용자 화면 응답 속도 저하<br>. 반복 장애로 서비스 가용성 저하<br>해결내용<br>. 정합성 점검 배치 신규 적용<br>. SQL 튜닝 15개 완료, 배치 수행시간 10시간 -> 25분 단축<br>. 운영 자동화 스크립트 13종 적용",
       "cells": {
         "프로젝트": "한국콜마 ‘11년 정보시스템 운영",
         "도메인": "제조 대외",
@@ -10554,6 +11670,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2011-10",
       "endDate": "2012-01",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "SK스퀘어 전자결재 구축<br>: 2011.04 ~ 2014.01까지 2년 사업 수행<br>: 전자결재 컨설팅 및 구축 사업<br>: 전자결재 업무 영역 PL로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 전자결재 설계<br>: Jakarta EE 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: Jakarta EE F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 주문 시스템 , TMS와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "SK스퀘어 '11년 전자결재 구축 2차_개발",
         "도메인": "유통/물류/서비스",
@@ -10702,6 +11821,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2011-02",
       "endDate": "2011-05",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "주성엔지니어링 그룹웨어 구축<br>: 2011.02 ~ 2011.08까지 7개월 사업 수행<br>: 그룹웨어 구축 사업<br>: 그룹웨어 업무 영역 AA로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 그룹웨어 설계<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 오픈 후 1개월 안정화 지원<br>: Spring Framework 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 업체 선정 및 개발 인력 소싱 진행<br>: WMS , MDM , SRM , MES와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "주성엔지니어링 2011년 그룹웨어 구축_인터페이스",
         "도메인": "제조 대외",
@@ -10848,6 +11970,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2011-02",
       "endDate": "2012-05",
+      "domainId": "D08",
+      "domainName": "제2금융",
+      "achievements": "한국투자증권 전자결재 구축<br>: 2011.02 ~ 2012.06까지 1년 사업 수행<br>: 전자결재 컨설팅 및 구축 사업<br>: 전자결재 업무 영역 TA로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 전자정부 표준프레임워크 F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 전자결재 설계<br>: 전자정부 표준프레임워크 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: FDS , 계정계 , CRM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "한국투자증권 2008년 전자결재 구축_분석설계",
         "도메인": "제2금융",
@@ -10929,6 +12054,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2010-04",
       "endDate": "2010-04",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process",
+      "achievements": "SK이노베이션 통합 DW 구축<br>: 2009.02 ~ 2010.05까지 1년 사업 수행<br>: 통합 DW 컨설팅 및 구축 사업<br>: 통합 업무 영역 PM으로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 업체 선정 및 개발 인력 소싱 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 통합 DW 설계<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 오픈 후 4개월 안정화 지원<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: Jakarta EE 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: Jakarta EE F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: MES·LIMS·SCM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "SK이노베이션 2009년 Integrated DW 구축 2차",
         "도메인": "제조 대내 Process",
@@ -11054,6 +12182,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2010-04",
       "endDate": "2010-06",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process",
+      "achievements": "농심 CRM 고도화<br>: 2010.03 ~ 2011.05까지 1년 사업 수행<br>: CRM 분석·설계·구축 사업<br>: CRM 업무 영역 PM으로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 오픈 후 3개월 안정화 지원<br>: Jakarta EE F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be CRM 설계<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: Jakarta EE 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: APS , ERP , SCM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "농심 2010년 crm 고도화 1차",
         "도메인": "제조 대내 Process",
@@ -11219,6 +12350,9 @@
       "periodGroup": "10년 이전",
       "startDate": null,
       "endDate": null,
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "대구광역시지하철건설본부 Mobile Platform 구축<br>: 2009.07 ~ 2012.02까지 2년 사업 수행<br>: Mobile Platform 분석·설계·구축 사업<br>: Mobile 업무 영역 PM으로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 오픈 후 3개월 안정화 지원<br>: AS-IS 정보화 시스템 분석을 통해 To-Be Mobile Platform 설계<br>: 업체 선정 및 개발 인력 소싱 진행<br>: Nexcore F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 통합 인증·재정 시스템과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "대구광역시지하철건설본부 2009년 Mobile Platform 구축 3단계",
         "도메인": "공공",
@@ -11365,6 +12499,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2008-12",
       "endDate": "2009-06",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "한국교육과정평가원 ITO 운영 기술지원 수행<br>: 2008.03 ~ 2009.07 운영 및 기술지원<br>: 운영 안정화 업무 DBA로 수행<br>이슈사항 :<br>. HP-UX 버전 노후로 기술 지원 종료 예정<br>. 대량 조회 SQL로 DB 부하 증가<br>해결내용<br>. 인덱스 재설계로 조회 응답시간 24초 -> 2초 개선<br>. 장애 원인 분석 후 재발 방지 대책 수립, 월 장애 19건 -> 3건<br>. SQL 튜닝 15개 완료, 배치 수행시간 15시간 -> 16분 단축",
       "cells": {
         "프로젝트": "한국교육과정평가원 ‘08년 ITO 사업 Ph2",
         "도메인": "공공",
@@ -11534,6 +12671,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2006-06",
       "endDate": "2007-05",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "KEPCO 전자결재 구축<br>: 2006.05 ~ 2007.07까지 1년 사업 수행<br>: 전자결재 컨설팅 및 구축 사업<br>: 전자결재 업무 영역 PL로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: Jakarta EE F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 업체 선정 및 개발 인력 소싱 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 전자결재 설계<br>: 데이터 이행 계획 수립 및 이행 리허설 59회 수행<br>: Jakarta EE 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 행정 시스템·대외기관 연계 시스템·민원 시스템·통합 인증과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "KEPCO 2006년 전자결재 구축-1팀",
         "도메인": "공공",
@@ -11678,6 +12818,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2006-01",
       "endDate": "2006-01",
+      "domainId": "D07",
+      "domainName": "제1금융",
+      "achievements": "신한은행 통합 DW 구축<br>: 2005.01 ~ 2006.09까지 1년 사업 수행<br>: 통합 DW 컨설팅 및 구축 사업<br>: 통합 업무 영역 AA로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: Nexcore 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 업체 선정 및 개발 인력 소싱 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 통합 DW 설계<br>: 채널계·대외계와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "신한은행 2005년 통합 DW",
         "도메인": "제1금융",
@@ -11762,6 +12905,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2005-06",
       "endDate": "2006-08",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process",
+      "achievements": "LG화학 OSS 통합 구축<br>: 2005.01 ~ 2006.08까지 1년 사업 수행<br>: OSS 통합 구축 사업<br>: OSS 업무 영역 AA로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: Jakarta EE 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 데이터 이행 계획 수립 및 이행 리허설 18회 수행<br>: 업체 선정 및 개발 인력 소싱 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be OSS 통합 설계<br>: 오픈 후 5개월 안정화 지원<br>: APS , ERP와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "LG화학 2005년 OSS 통합 구축 1차_SFDC",
         "도메인": "제조 대내 Process",
@@ -11887,6 +13033,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2003-05",
       "endDate": "2003-05",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "인천교통공사 정보시스템 운영 기술지원 수행<br>: 2003.05 ~ 2005.06 운영 및 기술지원<br>: 운영 안정화 업무 PL로 수행<br>이슈사항 :<br>. 대량 조회 SQL로 DB 부하 증가<br>. 사용자 화면 응답 속도 저하<br>해결내용<br>. 연간 무장애 운영 달성<br>. 운영 자동화 스크립트 5종 적용<br>. SQL 튜닝 3개 완료, 배치 수행시간 11시간 -> 18분 단축<br>. 인덱스 재설계로 조회 응답시간 23초 -> 2초 개선",
       "cells": {
         "프로젝트": "해당사항 없음",
         "도메인": "공공",
@@ -12012,6 +13161,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2002-03",
       "endDate": "2002-05",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "고영테크놀러지 OSS 통합 구축<br>: 2002.03 ~ 2003.09까지 1년 사업 수행<br>: OSS 통합 구축 사업<br>: OSS 업무 영역 PL로 협력사 개발 인력과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: Jakarta EE F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be OSS 통합 설계<br>: QMS·SRM·MDM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "고영테크놀러지 2002년 OSS 통합 구축 프로젝트",
         "도메인": "제조 대외",

@@ -93,11 +93,12 @@ export interface ReviewDetail extends ReviewItem {
 
 export type DecisionStatus = 'auto' | 'excluded' | 'pending' | 'approved' | 'rejected'
 export type DecisionMethod = 'rule' | 'jev' | 'hr'
+export type DecisionEntityType = EntityType | 'certificate' | 'issuer'
 
 export interface Decision {
   id: string
-  entityType: EntityType
-  field: 'project' | 'client' | 'role' | 'skills'
+  entityType: DecisionEntityType
+  field: 'project' | 'client' | 'role' | 'skills' | 'cert_name' | 'cert_issuer'
   fragmentIndex: number
   originalText: string
   standardId: string | null
@@ -116,7 +117,84 @@ export interface MemberRow extends SourceRow {
   periodGroup: string
   startDate: string | null
   endDate: string | null
+  domainId: string | null
+  domainName: string | null
+  achievements: string | null
   decisions: Decision[]
+}
+
+export interface MemberJob {
+  sourceRowIds: string[]
+  jobId: string | null
+  jobName: string
+  gradeId: string | null
+  gradeName: string
+  skillsetId: string | null
+  skillsetName: string
+  skillsetLevel: number | null
+  jobExperienceText: string | null
+  jobExperienceMonths: number | null
+  grantedOn: string | null
+  descriptions: string[]
+  levelReasons: string[]
+}
+
+export interface MemberAssignment {
+  rowId: string
+  teamId: string | null
+  teamName: string
+  startDate: string | null
+  endDate: string | null
+  isCurrent: boolean
+}
+
+export interface MemberSkill {
+  rowId: string
+  categoryId: string | null
+  categoryName: string
+  name: string
+  proficiencyId: string | null
+  proficiency: string
+}
+
+export interface MemberCertificate {
+  rowId: string
+  name: string
+  categoryId: string | null
+  category: string
+  issuer: string
+  obtainedOn: string | null
+  decisions: Decision[]
+}
+
+export interface MemberActivity {
+  rowId: string
+  name: string
+  scopeId: string | null
+  scope: string
+  categoryId: string | null
+  category: string
+  startDate: string | null
+  endDate: string | null
+  description: string | null
+}
+
+export interface MemberAward {
+  rowId: string
+  name: string
+  issuer: string | null
+  awardedOn: string | null
+  reason: string | null
+}
+
+export interface MemberProfile {
+  jobs: MemberJob[]
+  assignments: MemberAssignment[]
+  coreCompetencies: { rowId: string; text: string }[]
+  skills: MemberSkill[]
+  certificates: MemberCertificate[]
+  activities: MemberActivity[]
+  awards: MemberAward[]
 }
 
 export interface MemberResult {
@@ -130,6 +208,7 @@ export interface MemberResult {
     decisionCount: number
     statusCounts: Partial<Record<DecisionStatus, number>>
   }
+  profile: MemberProfile
   rows: MemberRow[]
 }
 
@@ -140,6 +219,8 @@ export interface GraphNode {
   type: NodeType
   label: string
   standardId?: string
+  domainId?: string | null
+  domainName?: string | null
 }
 
 export type GraphRelation = '참여' | '보유' | '수행 대상' | '함께 일함'

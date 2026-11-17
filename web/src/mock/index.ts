@@ -62,18 +62,18 @@ function applyReview(id: string, standardId: string, note: string, at: string) {
   })
 }
 
-// HR 대시보드 사용자 목록 (가상 인물). 앞 8명은 샘플 프로필 V### 과 연결
+// HR 대시보드 사용자 목록 (가상 인물). 앞 8명은 샘플 프로필 V### 과 연결 (팀: 현재 발령 팀, 직무: 프로필 첫 번째 직무)
 export interface UserRow { id: string; name: string; team: string; job: string; title: string; pm: boolean }
 
 export const mockUsers: UserRow[] = [
-  ['V015', '이도현', '플랫폼팀', '백엔드 개발자', '팀원', false],
-  ['V023', '박서연', 'AI개발팀', 'ML 엔지니어', '팀장', true],
-  ['V062', '정하윤', '데이터팀', '데이터 엔지니어', '팀원', false],
-  ['V087', '김민재', '플랫폼팀', '프론트엔드 개발자', '팀원', false],
-  ['V094', '최수빈', '서비스개발팀', '백엔드 개발자', '팀장', true],
-  ['V107', '윤지호', '클라우드팀', '인프라 엔지니어', '팀원', false],
-  ['V139', '한유진', '데이터팀', '데이터 엔지니어', '팀원', false],
-  ['V195', '강현우', '서비스개발팀', '풀스택 개발자', '팀원', false],
+  ['V015', '이도현', '공공서비스3팀', 'Domain Expert', '팀원', false],
+  ['V023', '박서연', '서비스사업1팀', 'Biz. Supporting', '팀장', true],
+  ['V062', '정하윤', 'Offering기획팀', 'Software Development', '팀원', false],
+  ['V087', '김민재', 'Tech Center3팀', 'Biz. Supporting', '팀원', false],
+  ['V094', '최수빈', '공공서비스1팀', 'Cloud/Infra Engineering', '팀장', true],
+  ['V107', '윤지호', '서비스서비스2팀', 'Domain Expert', '팀원', false],
+  ['V139', '한유진', '통신서비스2팀', 'Architect', '팀원', false],
+  ['V195', '강현우', 'Test Center팀', 'Software Development', '팀원', false],
   ['U009', '오지민', 'AI개발팀', 'ML 엔지니어', '팀원', false],
   ['U010', '송다은', '보안팀', '보안 엔지니어', '팀원', false],
   ['U011', '문서준', '클라우드팀', '클라우드 아키텍트', '팀장', true],

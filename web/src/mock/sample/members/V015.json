@@ -6,12 +6,506 @@
     "totalYears": 17.2,
     "tenureYears": 17.2,
     "projectRowCount": 11,
-    "decisionCount": 73,
+    "decisionCount": 79,
     "statusCounts": {
-      "auto": 70,
+      "auto": 76,
       "pending": 2,
       "excluded": 1
     }
+  },
+  "profile": {
+    "jobs": [
+      {
+        "sourceRowIds": [
+          "V015:12",
+          "V015:95"
+        ],
+        "jobId": "J07",
+        "jobName": "Domain Expert",
+        "gradeId": "G3",
+        "gradeName": "Specialist",
+        "skillsetId": "SS19",
+        "skillsetName": "공공",
+        "skillsetLevel": 1,
+        "jobExperienceText": "14년 0개월",
+        "jobExperienceMonths": 168,
+        "grantedOn": "2020-10-24",
+        "descriptions": [
+          "NEW 전자정부 시스템 구축 프로젝트 개발 리더 수행",
+          "2008년 ~ 현재, 공공 서비스 기획 담당"
+        ],
+        "levelReasons": [
+          "KEPCO 행정 업무 프로세스 분석 프로젝트에서 공공 서비스 기획을 주도하여 해당 레벨 수준의 역량을 입증함"
+        ]
+      },
+      {
+        "sourceRowIds": [
+          "V015:13",
+          "V015:96"
+        ],
+        "jobId": "J03",
+        "jobName": "Architect",
+        "gradeId": "G2",
+        "gradeName": "Pro",
+        "skillsetId": "SS08",
+        "skillsetName": "Data Architect",
+        "skillsetLevel": 5,
+        "jobExperienceText": "12년 0개월",
+        "jobExperienceMonths": 144,
+        "grantedOn": "2019-12-28",
+        "descriptions": [
+          "16년간 데이터 품질 관리 분야 다양한 industry 경험"
+        ],
+        "levelReasons": [
+          "데이터 모델링 리딩 경험 보유",
+          "DW 구축 관련 사내 표준 수립에 참여함"
+        ]
+      },
+      {
+        "sourceRowIds": [
+          "V015:14",
+          "V015:97"
+        ],
+        "jobId": "J02",
+        "jobName": "Cloud/Infra Engineering",
+        "gradeId": "G4",
+        "gradeName": "Expert",
+        "skillsetId": "SS03",
+        "skillsetName": "Cloud Engineering",
+        "skillsetLevel": 1,
+        "jobExperienceText": "1년 0개월",
+        "jobExperienceMonths": 12,
+        "grantedOn": "2024-12-02",
+        "descriptions": [
+          "2009년 주성엔지니어링 Hybrid Cloud 설계",
+          "2012년 SK hynix IaC 기반 자원 자동화",
+          "클라우드 전환 표준 수립 참여"
+        ],
+        "levelReasons": [
+          "오랜 Hybrid Cloud 설계 경험과 관리 역량을 바탕으로 업무상 정확한 판단과 해결이 가능함을 확인함"
+        ]
+      }
+    ],
+    "assignments": [
+      {
+        "rowId": "V015:24",
+        "teamId": "T151",
+        "teamName": "공공서비스3팀",
+        "startDate": "2025-10-23",
+        "endDate": null,
+        "isCurrent": true
+      },
+      {
+        "rowId": "V015:25",
+        "teamId": "T113",
+        "teamName": "Gen.AI서비스2팀",
+        "startDate": "2025-08-31",
+        "endDate": "2025-10-22",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:26",
+        "teamId": "T179",
+        "teamName": "통신서비스2팀",
+        "startDate": "2024-08-29",
+        "endDate": "2025-08-30",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:27",
+        "teamId": "T124",
+        "teamName": "Infra운영1팀",
+        "startDate": "2024-06-28",
+        "endDate": "2024-08-28",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:28",
+        "teamId": "T104",
+        "teamName": "Data Engineering3팀",
+        "startDate": "2024-06-14",
+        "endDate": "2024-06-27",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:29",
+        "teamId": "T159",
+        "teamName": "서비스사업1팀",
+        "startDate": "2023-08-15",
+        "endDate": "2024-06-13",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:30",
+        "teamId": "T149",
+        "teamName": "공공서비스1팀",
+        "startDate": "2023-04-21",
+        "endDate": "2023-08-14",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:31",
+        "teamId": "T094",
+        "teamName": "Cloud Engineering1팀",
+        "startDate": "2022-12-09",
+        "endDate": "2023-04-20",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:32",
+        "teamId": "T168",
+        "teamName": "전략기획팀",
+        "startDate": "2022-09-05",
+        "endDate": "2022-12-08",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:33",
+        "teamId": "T141",
+        "teamName": "Tech Center2팀",
+        "startDate": "2019-07-13",
+        "endDate": "2022-09-04",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:34",
+        "teamId": "T167",
+        "teamName": "신사업개발팀",
+        "startDate": "2019-03-27",
+        "endDate": "2019-07-12",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:35",
+        "teamId": "T100",
+        "teamName": "Data Center2팀",
+        "startDate": "2019-01-05",
+        "endDate": "2019-03-26",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:36",
+        "teamId": "T071",
+        "teamName": "Digital Offering팀",
+        "startDate": "2017-09-30",
+        "endDate": "2019-01-04",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:37",
+        "teamId": "T078",
+        "teamName": "인프라사업팀",
+        "startDate": "2017-09-02",
+        "endDate": "2017-09-29",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:38",
+        "teamId": "T012",
+        "teamName": "국방_SOC사업팀",
+        "startDate": "2017-05-24",
+        "endDate": "2017-09-01",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:39",
+        "teamId": "T059",
+        "teamName": "Hi-Tech개발팀",
+        "startDate": "2016-07-07",
+        "endDate": "2017-05-23",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:40",
+        "teamId": "T055",
+        "teamName": "전자사업팀",
+        "startDate": "2014-10-09",
+        "endDate": "2016-07-06",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:41",
+        "teamId": "T057",
+        "teamName": "통신아키텍처팀",
+        "startDate": "2014-08-08",
+        "endDate": "2014-10-08",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:42",
+        "teamId": "T025",
+        "teamName": "서비스/제조사업2담당",
+        "startDate": "2013-09-29",
+        "endDate": "2014-08-07",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:43",
+        "teamId": "T043",
+        "teamName": "Smart교통사업팀",
+        "startDate": "2013-06-06",
+        "endDate": "2013-09-28",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:44",
+        "teamId": "T045",
+        "teamName": "서비스/제조사업2팀",
+        "startDate": "2013-01-11",
+        "endDate": "2013-06-05",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:45",
+        "teamId": "T036",
+        "teamName": "텔레콤 Solution 사업담당",
+        "startDate": "2011-11-17",
+        "endDate": "2013-01-10",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:46",
+        "teamId": "T029",
+        "teamName": "SOC 사업본부",
+        "startDate": "2011-10-19",
+        "endDate": "2011-11-16",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:47",
+        "teamId": "T025",
+        "teamName": "서비스/제조사업2담당",
+        "startDate": "2011-10-02",
+        "endDate": "2011-10-18",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:48",
+        "teamId": "T024",
+        "teamName": "서비스/제조사업1담당",
+        "startDate": "2010-12-29",
+        "endDate": "2011-10-01",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:49",
+        "teamId": "T022",
+        "teamName": "PMO팀",
+        "startDate": "2010-02-08",
+        "endDate": "2010-12-28",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:50",
+        "teamId": "T016",
+        "teamName": "System 사업팀",
+        "startDate": "2009-09-07",
+        "endDate": "2010-02-07",
+        "isCurrent": false
+      },
+      {
+        "rowId": "V015:51",
+        "teamId": "T018",
+        "teamName": "Infra 담당",
+        "startDate": "2009-07-08",
+        "endDate": "2009-09-06",
+        "isCurrent": false
+      }
+    ],
+    "coreCompetencies": [
+      {
+        "rowId": "V015:87",
+        "text": "최근에는 SK스퀘어 공시 자료 관리 고도화 시스템 유지보수에서 전산센터 이전, 인프라 사업관리, 데이터센터 구축을 수행하여 시스템 안정화와 장애 감소에 기여하였습니다."
+      },
+      {
+        "rowId": "V015:88",
+        "text": "최근에는 노랑풍선 온라인 여행 예약 고도화에서 DT 전략 수립, 사업 계획 수립, 조직 운영 계획 수립을 수행하여 시스템 안정화와 서비스 품질 향상에 기여하였습니다."
+      },
+      {
+        "rowId": "V015:89",
+        "text": "최근에는 한미반도체 2023년 생산 설비 데이터 허브 운영 등에서 화면 성능 개선 업무를 수행하며, 사업 확대를 통해 고객 신뢰를 높이고 있습니다."
+      }
+    ],
+    "skills": [],
+    "certificates": [
+      {
+        "rowId": "V015:109",
+        "name": "CCNP",
+        "categoryId": "CT3",
+        "category": "Vendor인증",
+        "issuer": "Cisco",
+        "obtainedOn": "2019-09-13",
+        "decisions": [
+          {
+            "id": "D-V015-109-cert_name-0",
+            "entityType": "certificate",
+            "field": "cert_name",
+            "fragmentIndex": 0,
+            "originalText": "CCNP",
+            "standardId": "CE067",
+            "standardName": "CCNP",
+            "status": "auto",
+            "reviewReason": null,
+            "method": "rule",
+            "confidence": 1.0,
+            "candidateIds": [
+              "CE067",
+              "CE029",
+              "CE066"
+            ],
+            "reason": "표기가 같아 바로 연결: 표준 'CCNP'(CE067)",
+            "reviewId": null,
+            "isMock": true
+          },
+          {
+            "id": "D-V015-109-cert_issuer-0",
+            "entityType": "issuer",
+            "field": "cert_issuer",
+            "fragmentIndex": 0,
+            "originalText": "Cisco",
+            "standardId": "CI23",
+            "standardName": "Cisco",
+            "status": "auto",
+            "reviewReason": null,
+            "method": "rule",
+            "confidence": 1.0,
+            "candidateIds": [
+              "CI23",
+              "CI22",
+              "CI25"
+            ],
+            "reason": "표기가 같아 바로 연결: 표준 'Cisco'(CI23)",
+            "reviewId": null,
+            "isMock": true
+          }
+        ]
+      },
+      {
+        "rowId": "V015:110",
+        "name": "Certified Kubernetes Security Specialist (Cks)",
+        "categoryId": "CT3",
+        "category": "Vendor인증",
+        "issuer": "Linux Foundation",
+        "obtainedOn": "2011-05-14",
+        "decisions": [
+          {
+            "id": "D-V015-110-cert_name-0",
+            "entityType": "certificate",
+            "field": "cert_name",
+            "fragmentIndex": 0,
+            "originalText": "Certified Kubernetes Security Specialist (Cks)",
+            "standardId": "CE071",
+            "standardName": "Certified Kubernetes Security Specialist (CKS)",
+            "status": "auto",
+            "reviewReason": null,
+            "method": "jev",
+            "confidence": 0.94,
+            "candidateIds": [
+              "CE071",
+              "CE055",
+              "CE069"
+            ],
+            "reason": "같은 대상으로 판정: 표준 'Certified Kubernetes Security Specialist (CKS)'(CE071). 표기 차이: 대소문자 차이",
+            "reviewId": null,
+            "isMock": true
+          },
+          {
+            "id": "D-V015-110-cert_issuer-0",
+            "entityType": "issuer",
+            "field": "cert_issuer",
+            "fragmentIndex": 0,
+            "originalText": "Linux Foundation",
+            "standardId": "CI24",
+            "standardName": "The Linux Foundation",
+            "status": "auto",
+            "reviewReason": null,
+            "method": "jev",
+            "confidence": 0.92,
+            "candidateIds": [
+              "CI24",
+              "CI11"
+            ],
+            "reason": "같은 대상으로 판정: 표준 'The Linux Foundation'(CI24). 표기 차이: 약어·풀네임",
+            "reviewId": null,
+            "isMock": true
+          }
+        ]
+      },
+      {
+        "rowId": "V015:111",
+        "name": "컴퓨터시스템응용기술사",
+        "categoryId": "CT1",
+        "category": "국가인증",
+        "issuer": "산업인력공단",
+        "obtainedOn": "2014-06-29",
+        "decisions": [
+          {
+            "id": "D-V015-111-cert_name-0",
+            "entityType": "certificate",
+            "field": "cert_name",
+            "fragmentIndex": 0,
+            "originalText": "컴퓨터시스템응용기술사",
+            "standardId": "CE026",
+            "standardName": "컴퓨터시스템응용기술사",
+            "status": "auto",
+            "reviewReason": null,
+            "method": "rule",
+            "confidence": 1.0,
+            "candidateIds": [
+              "CE026",
+              "CE020",
+              "CE027"
+            ],
+            "reason": "표기가 같아 바로 연결: 표준 '컴퓨터시스템응용기술사'(CE026)",
+            "reviewId": null,
+            "isMock": true
+          },
+          {
+            "id": "D-V015-111-cert_issuer-0",
+            "entityType": "issuer",
+            "field": "cert_issuer",
+            "fragmentIndex": 0,
+            "originalText": "산업인력공단",
+            "standardId": "CI05",
+            "standardName": "한국산업인력공단",
+            "status": "auto",
+            "reviewReason": null,
+            "method": "jev",
+            "confidence": 0.91,
+            "candidateIds": [
+              "CI05"
+            ],
+            "reason": "같은 대상으로 판정: 표준 '한국산업인력공단'(CI05). 표기 차이: 약어·풀네임",
+            "reviewId": null,
+            "isMock": true
+          }
+        ]
+      }
+    ],
+    "activities": [],
+    "awards": [
+      {
+        "rowId": "V015:119",
+        "name": "Digital Transformation 우수상",
+        "issuer": "Digital플랫폼총괄",
+        "awardedOn": "2019-12-31",
+        "reason": "데이터 기반 의사결정 체계 구축"
+      },
+      {
+        "rowId": "V015:121",
+        "name": "특허 출원 포상",
+        "issuer": "기술위원회",
+        "awardedOn": "2020-04-19",
+        "reason": "AI 기반 상담 분류 시스템 특허 출원"
+      },
+      {
+        "rowId": "V015:123",
+        "name": "무장애 운영상",
+        "issuer": "ICT서비스본부장",
+        "awardedOn": "2024-08-30",
+        "reason": "연간 무장애 운영 달성"
+      }
+    ]
   },
   "rows": [
     {
@@ -20,6 +514,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2025-09",
       "endDate": "2025-10",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "예스24 업무 데이터 마이그레이션 구축<br>: 2025.03 ~ 2025.10까지 8개월 사업 수행<br>: 업무 데이터 마이그레이션 구축 사업<br>: 업무 업무 영역 AA로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 업무 데이터 마이그레이션 설계<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: 오픈 후 4개월 안정화 지원<br>: 전자정부 표준프레임워크 F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: TMS·CRM·WMS·POS와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "‘25년 예스24 업무 데이터 마이그레이션 2차_SFDC",
         "도메인": "유통/물류/서비스",
@@ -99,6 +596,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2024-11",
       "endDate": "2024-11",
+      "domainId": "D05",
+      "domainName": "제조 대외",
+      "achievements": "고영테크놀러지 광학 부품 추적 관리 운영 기술지원 수행<br>: 2024.01 ~ 2024.12 운영 및 기술지원<br>: 운영 안정화 업무 DBA로 수행<br>이슈사항 :<br>. 데이터 정합성 오류 반복 발생<br>. 월말 정산 시점 트래픽 집중<br>해결내용<br>. 정합성 점검 배치 신규 적용<br>. 연간 무장애 운영 달성<br>. 장애 원인 분석 후 재발 방지 대책 수립, 월 장애 17건 -> 2건",
       "cells": {
         "프로젝트": "'24년 고영테크놀러지 광학 부품 추적 관리 운영",
         "도메인": "제조 대외",
@@ -307,6 +807,9 @@
       "periodGroup": "최근 5년",
       "startDate": null,
       "endDate": null,
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "국립공원공단 공원 시설 점검 운영 기술지원 수행<br>: 2023.01 ~ 2023.12 운영 및 기술지원<br>: 성능 개선 업무 TA로 수행<br>이슈사항 :<br>. 사용자 화면 응답 속도 저하<br>. 대량 조회 SQL로 DB 부하 증가<br>해결내용<br>. 연간 무장애 운영 달성<br>. 정합성 점검 배치 신규 적용<br>. 운영 자동화 스크립트 21종 적용<br>. 인덱스 재설계로 조회 응답시간 21초 -> 2초 개선",
       "cells": {
         "프로젝트": "국립공원공단 2023년 공원 시설 점검 운영_분석설계",
         "도메인": "공공",
@@ -495,6 +998,9 @@
       "periodGroup": "최근 5년",
       "startDate": "2022-01",
       "endDate": "2022-11",
+      "domainId": "D09",
+      "domainName": "미디어/콘텐츠",
+      "achievements": "쇼박스 작품 실적 데이터 분석 운영 기술지원 수행<br>: 2022.01 ~ 2024.12 운영 및 기술지원<br>: 운영 안정화 업무 운영 PM으로 수행<br>이슈사항 :<br>. 사용자 화면 응답 속도 저하<br>. 수작업 운영 업무 과다<br>해결내용<br>. 인덱스 재설계로 조회 응답시간 13초 -> 1초 개선<br>. 연간 무장애 운영 달성<br>. 모니터링 임계치 재설정 및 알림 체계 개선",
       "cells": {
         "프로젝트": "쇼박스 2018년 작품 실적 데이터 분석 운영 용역",
         "도메인": "미디어/콘텐츠",
@@ -681,6 +1187,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2019-05",
       "endDate": "2019-08",
+      "domainId": "D06",
+      "domainName": "공공",
+      "achievements": "KORAIL 공공 데이터 연계 운영 기술지원 수행<br>: 2019.05 ~ 2021.08 운영 및 기술지원<br>: 성능 개선 업무 TA로 수행<br>이슈사항 :<br>. 사용자 화면 응답 속도 저하<br>. 수작업 운영 업무 과다<br>해결내용<br>. SQL 튜닝 39개 완료, 배치 수행시간 14시간 -> 33분 단축<br>. 인덱스 재설계로 조회 응답시간 19초 -> 1초 개선<br>. 모니터링 임계치 재설정 및 알림 체계 개선<br>. 연간 무장애 운영 달성",
       "cells": {
         "프로젝트": "한국철도공사 2019년 공공 Data 연계 운영-1팀",
         "도메인": "공공",
@@ -869,6 +1378,9 @@
       "periodGroup": "5~10년 전",
       "startDate": "2019-04",
       "endDate": "2019-12",
+      "domainId": null,
+      "domainName": null,
+      "achievements": "한미반도체 현장 서비스 품질 관리 구축<br>: 2019.03 ~ 2021.02까지 2년 사업 수행<br>: 현장 서비스 품질 관리 분석·설계·구축 사업<br>: 현장 업무 영역 PM으로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: AS-IS 정보화 시스템 분석을 통해 To-Be 현장 서비스 품질 관리 설계<br>: 협력사 업무 관리 및 개발팀과 협업 체계 유지<br>: 업체 선정 및 개발 인력 소싱 진행<br>: 데이터 이행 계획 수립 및 이행 리허설 27회 수행<br>: 오픈 후 2개월 안정화 지원<br>: MES, WMS와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "2019년 한미반도체 현장 서비스 품질 관리 구축_개발",
         "도메인": "",
@@ -1015,6 +1527,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2015-02",
       "endDate": "2015-08",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process",
+      "achievements": "농심 그룹웨어 구축<br>: 2014.10 ~ 2015.08까지 11개월 사업 수행<br>: 그룹웨어 분석·설계·구축 사업<br>: 그룹웨어 업무 영역 PL로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 전자정부 표준프레임워크 F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 오픈 후 6개월 안정화 지원<br>: 데이터 이행 계획 수립 및 이행 리허설 60회 수행<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: SCM, WMS, APS, MDM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "농심 2014년 그룹웨어 구축",
         "도메인": "제조 대내 Process",
@@ -1182,6 +1697,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2012-08",
       "endDate": "2013-01",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process",
+      "achievements": "농심 물류 시스템 구축<br>: 2012.03 ~ 2014.05까지 2년 사업 수행<br>: 물류 시스템 분석·설계·구축 사업<br>: 물류 업무 영역 TA로 컨설턴트, 개발팀들과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: 주간·월간 보고 및 고객 이슈 협의 주관<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: Spring Framework F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: Spring Framework 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 오픈 후 6개월 안정화 지원<br>: MES , APS , ERP와 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "",
         "도메인": "제조 대내 Process",
@@ -1305,6 +1823,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2012-04",
       "endDate": "2012-04",
+      "domainId": "D03",
+      "domainName": "유통/물류/서비스",
+      "achievements": "메가스터디교육 전자결재 구축<br>: 2012.03 ~ 2013.01까지 11개월 사업 수행<br>: 전자결재 컨설팅 및 구축 사업<br>: 전자결재 업무 영역 개발 리더로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: Proframe F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 데이터 이행 계획 수립 및 이행 리허설 51회 수행<br>: TMS·ERP·정산 시스템·CRM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "메가스터디교육 ‘12년 전자결재 구축",
         "도메인": "유통/물류/서비스",
@@ -1474,6 +1995,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2011-01",
       "endDate": "2011-03",
+      "domainId": "D09",
+      "domainName": "미디어/콘텐츠",
+      "achievements": "쇼박스 Mobile Platform 구축<br>: 2010.05 ~ 2013.04까지 3년 사업 수행<br>: Mobile Platform 컨설팅 및 구축 사업<br>: Mobile 업무 영역 TA로 현업 담당자, 개발팀과 관련 업무 영역 분석, 설계, 개발, 테스트 진행<br>: Proframe 기반 공통 프레임워크 적용 및 개발 가이드 배포<br>: 고객사 현업 담당자들과 AS-IS 프로세스 분석 및 구축 필요사항 확인<br>: Proframe F/W 표준 선정 및 UI F/W 선정 BMT 진행<br>: 과금 시스템 , CRM과 연계하여 통합테스트 진행",
       "cells": {
         "프로젝트": "쇼박스 2010년 Mobile Platform 구축-1팀",
         "도메인": "미디어/콘텐츠",
@@ -1643,6 +2167,9 @@
       "periodGroup": "10년 이전",
       "startDate": "2010-09",
       "endDate": "2011-02",
+      "domainId": "D04",
+      "domainName": "제조 대내 Process",
+      "achievements": "농심 정보시스템 운영 기술지원 수행<br>: 2010.02 ~ 2011.02 운영 및 기술지원<br>: 운영 안정화 업무 TA로 수행<br>이슈사항 :<br>. 사용자 화면 응답 속도 저하<br>. 야간 배치 지연으로 익일 업무 영향 발생<br>해결내용<br>. 인덱스 재설계로 조회 응답시간 8초 -> 1초 개선<br>. 모니터링 임계치 재설정 및 알림 체계 개선<br>. SQL 튜닝 12개 완료, 배치 수행시간 21시간 -> 14분 단축",
       "cells": {
         "프로젝트": "농심 10년 정보시스템 운영 2단계",
         "도메인": "제조 대내 Process",
