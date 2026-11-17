@@ -2,12 +2,26 @@ import { app, BrowserWindow } from 'electron'
 import path from 'node:path'
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL
+const logo = path.join(app.getAppPath(), DEV_URL ? 'public/app-icon.png' : 'dist/app-icon.png')
+const backgroundColor = '#f5f5f5'
+const isMac = process.platform === 'darwin'
+
+app.setName('JevRA')
 
 function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
     height: 800,
-    title: 'JevRa',
+    title: 'JevRA',
+    backgroundColor,
+    titleBarStyle: 'hidden',
+    autoHideMenuBar: true,
+    ...(isMac ? {
+      trafficLightPosition: { x: 12, y: 11 },
+    } : {
+      icon: logo,
+      titleBarOverlay: { color: backgroundColor, symbolColor: '#161616', height: 36 },
+    }),
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -17,11 +31,14 @@ function createWindow() {
   if (DEV_URL) {
     win.loadURL(DEV_URL)
   } else {
-    win.loadFile(path.join(__dirname, '../dist/index.html'))
+    win.loadFile(path.join(app.getAppPath(), 'dist/index.html'))
   }
 }
 
-app.whenReady().then(createWindow)
+app.whenReady().then(() => {
+  app.dock?.setIcon(logo)
+  createWindow()
+})
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

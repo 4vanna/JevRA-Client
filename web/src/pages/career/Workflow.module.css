@@ -1,0 +1,35 @@
+.page { display: flex; flex-direction: column; min-height: 100%; gap: 18px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.link { text-decoration: none; }
+.reviewLayout { display: grid; grid-template-columns: minmax(190px, 310fr) minmax(0, 970fr); gap: 12px; flex: 1; }
+.queue { display: flex; flex-direction: column; gap: 12px; }
+.queue button {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px;
+  border: 1px solid var(--line); border-radius: var(--r-card); padding: 10px;
+  background: var(--auto); text-align: left;
+}
+.queue button[aria-pressed="true"] { background: #fff0cb; }
+.queue small { grid-column: 1 / -1; color: var(--mute); }
+.review { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.reviewBody { background: var(--auto); border: 1px solid var(--line); border-radius: var(--r-card); padding: 14px; flex: 1; }
+.field { display: grid; gap: 5px; font-size: 12px; }
+.field textarea { min-height: 64px; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.prefill { display: grid; align-content: start; gap: 12px; flex: 1; }
+.prefill textarea { min-height: 200px; }
+.stages { flex: 1; }
+.stages dl { margin: 12px 0; }
+.stages dl > div { min-height: 72px; display: grid; grid-template-columns: minmax(150px, 260px) 1fr; align-items: center; gap: 8px; }
+.stages dt { font-weight: 700; }
+.stages dd { margin: 0; color: var(--mute); }
+.retry { margin-left: 8px; }
+@media (max-width: 760px) { .reviewLayout { grid-template-columns: 1fr; } }
+
+.batchLayout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.tableArea { margin-top: 10px; overflow-x: auto; }
+.tableArea table { min-width: 540px; }
+.tableArea td { height: 56px; }
+.sampleSummary { padding: 10px 12px; background: var(--auto); border: 1px solid var(--line); border-radius: var(--r-ctl); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.back { align-self: flex-start; }
+@media (max-width: 760px) { .batchLayout { grid-template-columns: 1fr; } }

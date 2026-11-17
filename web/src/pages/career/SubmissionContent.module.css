@@ -1,0 +1,8 @@
+.sections { display: grid; gap: 20px; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.fields + .fields { border-top: 1px solid var(--line); padding-top: 16px; }
+.fields dt { color: var(--mute); font-size: 12px; }
+.fields dd { margin: 4px 0 0; padding: 8px 10px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-ctl); white-space: pre-wrap; overflow-wrap: anywhere; }
+.wide { grid-column: 1 / -1; }
+.fields dd.changed { color: var(--bad); text-decoration: underline; }
+@media (max-width: 600px) { .fields { grid-template-columns: 1fr; } }

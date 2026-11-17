@@ -1,46 +1,139 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600&display=swap');
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
 
+/* Figma 최종시안 · 00 디자인 시스템 */
 :root {
-  --card:   #fff;
-  --ink:    #1d2330;
-  --mute:   #6b7280;
-  --line:   #e3e6eb;
-  --fill:   #f5f5f2;
-  --grid:   #f2f2f0;
-  --paper:  #fefefd;
-  --bg:     #f6f7f9;
-  --acc:    #2f6fed;
-  --ok:     #16a34a;
-  --bad:    #dc2626;
-  --warn:   #d97706;
-  --vio:    #7c3aed;
-  --shadow: 0 12px 40px rgba(51,43,33,.07);
-  --r:      10px;
+  --primary: #141414;   /* 주요 행동 */
+  --ink:     #161616;   /* 기본 글자 */
+  --mute:    #6b6a66;
+  --bg:      #f5f5f5;   /* 화면 배경 */
+  --card:    #ffffff;   /* 카드 표면 */
+  --line:    #dedede;   /* 테두리 */
+  --menu:    #ffd978;   /* 현재 메뉴 */
+  --auto:    #f4f4f4;   /* 자동 반영 */
+  --recheck: #e8e8e8;   /* 재검토 */
+  --hr:      #ffc34d;   /* HR 확인 */
+  --bad:     #d92d20;
+  --r-card:  8px;
+  --r-ctl:   6px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 
 body {
   margin: 0;
-  font-family: 'Noto Sans KR', -apple-system, 'Apple SD Gothic Neo', sans-serif;
-  font-size: 14px;
+  font: 13px/20px 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif;
   color: var(--ink);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
 }
 
-button { font-family: inherit; cursor: pointer; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .5; }
 a { color: inherit; }
 
-/* Global badge variants */
-.badge {
-  display: inline-flex; align-items: center;
-  font-size: 12px; font-weight: 500;
-  padding: 2px 10px; border-radius: 20px;
-  white-space: nowrap;
+/* 화면 머리 */
+.page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+.page-title { font-size: 24px; line-height: 34px; font-weight: 700; margin: 0; }
+.page-sub { color: var(--mute); margin: 2px 0 0; }
+.crumb { font-size: 11px; line-height: 16px; color: var(--mute); margin-bottom: 4px; }
+.section-title { font-size: 16px; line-height: 24px; font-weight: 700; margin: 0; }
+.muted { color: var(--mute); }
+.small { font-size: 11px; line-height: 16px; font-weight: 500; }
+
+/* 카드 */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 20px; }
+
+/* 버튼 */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; padding: 0 12px; border-radius: var(--r-ctl);
+  border: 1px solid var(--line); background: var(--card); font-weight: 500; white-space: nowrap;
 }
-.badge-ok   { background: #dcfce7; color: #15803d; }
-.badge-warn { background: #fef3c7; color: #b45309; }
-.badge-bad  { background: #fee2e2; color: #b91c1c; }
-.badge-vio  { background: #ede9fe; color: #6d28d9; }
-.badge-mute { background: var(--fill); color: var(--mute); }
+.btn:hover:not(:disabled) { border-color: var(--primary); }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: #2a2a2a; }
+
+/* 입력 */
+.input {
+  width: 100%; height: 36px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--auto); outline: none;
+}
+.input:focus { border-color: var(--primary); background: #fff; }
+.input.invalid { border-color: var(--bad); }
+textarea.input { height: auto; min-height: 72px; padding: 8px 12px; resize: vertical; }
+.label { display: block; font-size: 11px; line-height: 16px; font-weight: 500; color: var(--mute); margin-bottom: 4px; }
+
+/* 표 (행 높이 40) */
+.table { width: 100%; border-collapse: collapse; }
+.table th {
+  text-align: left; font-size: 11px; font-weight: 500; color: var(--mute);
+  background: var(--auto); padding: 0 12px; height: 32px;
+}
+.table td { padding: 0 12px; height: 40px; border-bottom: 1px solid var(--line); }
+.table tr.clickable { cursor: pointer; }
+.table tr.clickable:hover td { background: var(--bg); }
+
+/* 배지 */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px;
+  border-radius: 4px; font-size: 11px; font-weight: 500; white-space: nowrap; background: var(--auto);
+}
+.badge-auto    { background: #e7f6ec; color: #1a7f37; }
+.badge-recheck { background: #fff1db; color: #b45309; }
+.badge-human   { background: #fde8e7; color: var(--bad); }
+.badge-hr      { background: var(--hr); color: var(--ink); }
+.badge-type    { background: var(--recheck); }
+
+/* 상태 점 */
+.dot::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: middle; background: #f59e0b; }
+.dot-done::before { background: #1a7f37; }
+
+/* 아이콘 (Flaticon UIcons) */
+.fi { display: inline-flex; line-height: 1; }
+
+:root {
+  --window-bar-height: 0px;
+  --panel-space: 16px;
+  --panel-radius: 10px;
+  --workspace-top-space: var(--panel-space);
+  --workspace-sidebar-width: 64px;
+  --workspace-sidebar-top: 6px;
+}
+:root[data-desktop] {
+  --window-bar-height: 36px;
+  --workspace-top-space: 0px;
+}
+.window-bar {
+  position: relative;
+  height: var(--window-bar-height);
+  background: var(--bg);
+  -webkit-app-region: drag;
+}
+
+/* macOS overlays the window controls on the left edge of the app. */
+:root[data-desktop="mac"] #root {
+  --window-bar-height: 0px;
+  --workspace-sidebar-width: 84px;
+}
+:root[data-desktop="mac"] #root:has(.desktop-workspace) {
+  --workspace-top-space: var(--panel-space);
+  --workspace-sidebar-top: 26px;
+}
+:root[data-desktop="mac"] .window-bar {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 1;
+  width: var(--workspace-sidebar-width);
+  height: 36px;
+  background: transparent;
+}
+
+.btn { transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease; }
+.btn:hover:not(:disabled) { box-shadow: 0 2px 5px rgb(0 0 0 / 8%); }
+.btn:not(.btn-primary):hover:not(:disabled) { background: var(--auto); }
+:where(button, a):focus-visible { outline: 2px solid #947000; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn { transition: none; }
+}

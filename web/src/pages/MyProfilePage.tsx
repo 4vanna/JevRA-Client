@@ -1,0 +1,143 @@
+import { useState } from 'react'
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { EmptyState, RetryState, Toast } from '../components/Feedback'
+import { useAuth } from '../contexts/AuthContext'
+import { profileFields, ROLE_LABEL } from '../mock/profile'
+import { careerStatusLabels, readCareer, statusOf, submissionEntries, submissionTitle } from './career/careerRecords'
+import { SubmissionContent } from './career/SubmissionContent'
+import styles from './MyProfilePage.module.css'
+
+const formatDate = (value: string | null) => value
+  ? new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+  : '저장 일시 없음'
+
+export function MyProfilePage() {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [revised, setRevised] = useState(Boolean(location.state?.revised))
+  const [params, setParams] = useSearchParams()
+  if (!user) return <Navigate to="/login" replace />
+
+  let career
+  try {
+    if (params.get('scenario') === 'history-error') throw new Error('Demo history failure')
+    career = readCareer(user.id)
+  } catch { career = null }
+  const entries = career?.entries ?? {}
+  const submissions = career?.submissions ?? []
+  const [[, team], ...profile] = profileFields(user.role, user.id)
+  const skills = entries.expertise?.map(entry => entry.values['보유 기술']).filter(Boolean) ?? []
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <h1 className="page-title">마이페이지</h1>
+        <button type="button" className="btn" onClick={() => { logout(); navigate('/login', { replace: true }) }}>로그아웃</button>
+      </header>
+      <div className={styles.columns}>
+        <section className={`card ${styles.profile}`}>
+          <h2 className="section-title">내 프로필</h2>
+          <div className={styles.identity}>
+            <span aria-hidden="true" className={styles.initial}>{user.name[0]}</span>
+            <strong>{user.name}</strong>
+            <p>{team} · {ROLE_LABEL[user.role]}</p>
+          </div>
+          <dl className={styles.attributes}>
+            {[...profile, ['보유 기술', [...new Set(skills)].join(' · ') || '–']].map(([label, value]) => (
+              <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+            ))}
+          </dl>
+        </section>
+        <section className={`card ${styles.history}`}>
+          <h2 className="section-title">경력 제출 현황</h2>
+          {!career ? (
+            <div className={styles.retry}><RetryState title="경력 제출 현황 조회에 실패했습니다."
+              onRetry={() => setParams({}, { replace: true })} /></div>
+          ) : submissions.length ? (
+            <ul className={styles.submissions}>
+              {submissions.map(item => {
+                const status = statusOf(item)
+                return (
+                  <li key={item.id}>
+                    <span className="badge">{careerStatusLabels[status]}</span>
+                    <div>
+                      <strong>{submissionTitle(item)}</strong>
+                      <span className="small muted">{item.note || formatDate(item.createdAt)}</span>
+                    </div>
+                    {status === 'revision' ? (
+                      <Link className={`btn btn-primary ${styles.link}`} to={`/career/upload?revision=${item.id}`}>보완하기</Link>
+                    ) : (
+                      <Link className={`btn ${styles.link}`} to={`/me/submissions/${item.id}${status === 'applied' ? '/saved' : ''}`}>
+                        {status === 'applied' || item.kind === 'file' ? '상세 보기' : '제출 내용 보기'}
+                      </Link>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          ) : <EmptyState>저장된 경력 제출 내역이 없습니다.</EmptyState>}
+        </section>
+      </div>
+      {revised && <Toast title="보완 내용을 제출했어요" detail="경력 제출 현황에서 승인 상태를 확인할 수 있어요." ok
+        onClose={() => { setRevised(false); navigate('/me', { replace: true, state: null }) }} />}
+    </div>
+  )
+}
+
+export function SubmissionPage({ saved = false }: { saved?: boolean }) {
+  const { user } = useAuth()
+  const { id } = useParams()
+  const [params, setParams] = useSearchParams()
+  if (!user) return <Navigate to="/login" replace />
+  let item
+  try {
+    if (params.get('scenario') === 'detail-error') throw new Error('Demo detail failure')
+    item = readCareer(user.id).submissions.find(submission => submission.id === id)
+  } catch {
+    return (
+      <div className={styles.page}>
+        <h1 className="page-title">제출 내용 보기</h1>
+        <section className={`card ${styles.retry}`}>
+          <RetryState title="경력 제출 내용 조회에 실패했습니다." onRetry={() => setParams({}, { replace: true })} />
+        </section>
+        <Link className={`btn ${styles.link} ${styles.back}`} to="/me">← 마이페이지</Link>
+      </div>
+    )
+  }
+  if (!item) return <Navigate to="/me" replace />
+
+  const original = submissionEntries(item)
+  const hasContent = Object.values(original).some(rows => rows.length)
+  const compare = saved && statusOf(item) === 'applied'
+  const normalized = item.normalized ?? {}
+  return (
+    <div className={styles.page}>
+      <header>
+        <h1 className="page-title">{compare ? '저장된 경력 보기' : '제출 내용 보기'}</h1>
+        {!compare && <p className="page-sub">내가 제출한 경력 내용을 확인합니다.</p>}
+      </header>
+      <div className={styles.summary}>{submissionTitle(item)} · {compare ? '반영 완료' : formatDate(item.createdAt)}</div>
+      {compare ? (
+        <div className={`${styles.columns} ${styles.comparison}`}>
+          <section className={`card ${styles.detail}`}>
+            <h2 className="section-title">내가 제출한 내용</h2>
+            {hasContent ? <SubmissionContent entries={original} compare={normalized} /> : <EmptyState>파일 원문은 보관하지 않습니다.</EmptyState>}
+          </section>
+          <section className={`card ${styles.detail}`}>
+            <h2 className="section-title">최종 저장된 내용</h2>
+            {hasContent ? <SubmissionContent entries={normalized} compare={original} /> : <EmptyState>추출된 경력 항목이 없습니다.</EmptyState>}
+          </section>
+        </div>
+      ) : (
+        <section className={`card ${styles.detail}`}>
+          {hasContent ? <SubmissionContent entries={original} /> : item.kind === 'file' && (
+            <><h2 className="section-title">{item.name}</h2>
+              <p className="muted">{(item.size / 1024).toFixed(1)} KB · 파일명과 제출 일시가 이 기기에 저장되었습니다.</p></>
+          )}
+        </section>
+      )}
+      <Link className={`btn ${styles.link} ${styles.back}`} to="/me">← 마이페이지</Link>
+    </div>
+  )
+}

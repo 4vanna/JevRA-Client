@@ -1,24 +1,29 @@
 import { createContext, useContext, useState } from 'react'
-import type { User, UserRole } from '../types'
+import { loadDirectory } from '../mock/directory'
+import { directoryAccountIds, mockAccounts } from '../mock/accounts'
+import type { User } from '../types'
 
 interface AuthContextType {
   user: User | null
-  login: (role: UserRole) => void
+  /** 목업 로그인: 등록된 사번이면 사용자, 아니면 null */
+  login: (id: string, password: string) => User | null
   logout: () => void
 }
 
 const AuthContext = createContext<AuthContextType | null>(null)
 
-const MOCK_USERS: Record<UserRole, User> = {
-  hr: { id: 'u1', name: 'HR 담당자', role: 'hr' },
-  pm: { id: 'u2', name: 'PM', role: 'pm' },
-  employee: { id: 'u3', name: '일반 사원', role: 'employee' },
-  manager: { id: 'u4', name: '상급자', role: 'manager' },
-}
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const login = (role: UserRole) => setUser(MOCK_USERS[role])
+  const login = (id: string) => {
+    const accountId = id.trim().toLowerCase()
+    let found = Object.hasOwn(mockAccounts, accountId) ? mockAccounts[accountId] : null
+    if (found && (accountId === 'pm' || accountId === 'employee')) {
+      const directoryUser = loadDirectory().find(row => row.id === directoryAccountIds[accountId])
+      found = directoryUser ? { ...found, role: directoryUser.pm ? 'pm' : 'employee' } : null
+    }
+    setUser(found)
+    return found
+  }
   const logout = () => setUser(null)
   return (
     <AuthContext.Provider value={{ user, login, logout }}>
@@ -27,6 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext)
   if (!ctx) throw new Error('useAuth must be used within AuthProvider')

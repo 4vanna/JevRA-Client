@@ -19,3 +19,71 @@ export function loadMember(memberId: string): Promise<MemberResult | null> {
   const load = memberLoaders[`./sample/members/${memberId}.json`]
   return load ? load() : Promise.resolve(null)
 }
+
+/**
+ * HR 검토 저장. 1순위 후보 그대로면 approved, 다른 후보를 고르면 rejected + correctedStandardId.
+ * 목업 검토 이력은 로컬에 저장하며, 서버 연동 시 PATCH /api/reviews/:id로 교체한다.
+ */
+const reviewKey = 'jevra.hr.reviews'
+type ReviewChange = { id: string; standardId: string; note: string; at: string }
+
+function readReviewChanges(): ReviewChange[] {
+  const data: unknown = JSON.parse(localStorage.getItem(reviewKey) ?? '[]')
+  return Array.isArray(data) ? data.filter(row => row && typeof row.id === 'string'
+    && typeof row.standardId === 'string' && typeof row.note === 'string' && typeof row.at === 'string') : []
+}
+
+try {
+  for (const change of readReviewChanges()) applyReview(change.id, change.standardId, change.note, change.at)
+} catch {
+  // Keep sample reviews readable if browser storage is unavailable.
+}
+
+export function saveReview(id: string, standardId: string, note: string) {
+  const at = new Date().toISOString().slice(0, 16).replace('T', ' ')
+  const previous = readReviewChanges()
+  localStorage.setItem(reviewKey, JSON.stringify([...previous, { id, standardId, note, at }]))
+  applyReview(id, standardId, note, at)
+}
+
+function applyReview(id: string, standardId: string, note: string, at: string) {
+  const detail = mockReviewDetails[id]
+  const item = mockReviewItems.find(r => r.id === id)
+  if (!detail || !item) return
+  const changed = standardId !== detail.standardId
+  for (const r of [item, detail]) {
+    r.status = changed ? 'rejected' : 'approved'
+    r.correctedStandardId = changed ? standardId : null
+    r.reviewedAt = at
+  }
+  detail.history.push({
+    action: changed ? 'rejected' : 'approved', actor: 'hr', at,
+    fromStandardId: detail.standardId, toStandardId: standardId, note,
+  })
+}
+
+// HR 대시보드 사용자 목록 (가상 인물). 앞 8명은 샘플 프로필 V### 과 연결
+export interface UserRow { id: string; name: string; team: string; job: string; title: string; pm: boolean }
+
+export const mockUsers: UserRow[] = [
+  ['V015', '이도현', '플랫폼팀', '백엔드 개발자', '팀원', false],
+  ['V023', '박서연', 'AI개발팀', 'ML 엔지니어', '팀장', true],
+  ['V062', '정하윤', '데이터팀', '데이터 엔지니어', '팀원', false],
+  ['V087', '김민재', '플랫폼팀', '프론트엔드 개발자', '팀원', false],
+  ['V094', '최수빈', '서비스개발팀', '백엔드 개발자', '팀장', true],
+  ['V107', '윤지호', '클라우드팀', '인프라 엔지니어', '팀원', false],
+  ['V139', '한유진', '데이터팀', '데이터 엔지니어', '팀원', false],
+  ['V195', '강현우', '서비스개발팀', '풀스택 개발자', '팀원', false],
+  ['U009', '오지민', 'AI개발팀', 'ML 엔지니어', '팀원', false],
+  ['U010', '송다은', '보안팀', '보안 엔지니어', '팀원', false],
+  ['U011', '문서준', '클라우드팀', '클라우드 아키텍트', '팀장', true],
+  ['U012', '배하린', '기획팀', '서비스 기획자', '팀원', false],
+  ['U013', '임태윤', '플랫폼팀', '백엔드 개발자', '팀원', false],
+  ['U014', '조은서', '디자인팀', 'UX 디자이너', '팀장', false],
+  ['U015', '신우진', '서비스개발팀', 'QA 엔지니어', '팀원', false],
+  ['U016', '류채원', '데이터팀', '데이터 분석가', '팀원', false],
+  ['U017', '홍준혁', '보안팀', '보안 컨설턴트', '팀원', false],
+  ['U018', '권나연', '기획팀', 'PM', '팀장', true],
+  ['U019', '황시우', 'AI개발팀', '데이터 사이언티스트', '팀원', false],
+  ['U020', '안소율', '디자인팀', 'UI 디자이너', '팀원', false],
+].map(([id, name, team, job, title, pm]) => ({ id, name, team, job, title, pm }) as UserRow)
