@@ -18,8 +18,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const accountId = id.trim().toLowerCase()
     let found = Object.hasOwn(mockAccounts, accountId) ? mockAccounts[accountId] : null
     if (found && (accountId === 'pm' || accountId === 'employee')) {
-      const directoryUser = loadDirectory().find(row => row.id === directoryAccountIds[accountId])
-      found = directoryUser ? { ...found, role: directoryUser.pm ? 'pm' : 'employee' } : null
+      const directory = loadDirectory()
+      const directoryUser = directory.find(row => row.id === directoryAccountIds[accountId])
+      if (directory.length) found = directoryUser ? { ...found, role: directoryUser.pm ? 'pm' : 'employee' } : null
     }
     setUser(found)
     return found

@@ -1,3 +1,4 @@
+import './resetLegacySamples'
 import catalog from './standards.json'
 
 export type Category = keyof typeof catalog

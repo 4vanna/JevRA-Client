@@ -102,7 +102,7 @@ function RegistrationForm({ type, reviewId, original }: { type: RegisterCategory
   const skillset = type === 'skillset'
   const [name, setName] = useState(original ?? '')
   const additional = catalog[type].columns.slice(2)
-  const [job, setJob] = useState('Software Development')
+  const [job, setJob] = useState('')
   const [error, setError] = useState('')
   const rows = readRows(type)
   const groups = [...new Set(rows.map(row => row[4]).filter(Boolean))]
@@ -164,7 +164,8 @@ function RegistrationForm({ type, reviewId, original }: { type: RegisterCategory
           <>
             <label>연결 직무
               <select className="input" name="job" value={job} onChange={event => setJob(event.target.value)}>
-                {catalog.job.rows.map(([id, label]) => <option key={id}>{label}</option>)}
+                <option value="">직무 선택</option>
+                {readRows('job').map(([id, label]) => <option key={id}>{label}</option>)}
               </select>
             </label>
             <label>표준 역할 범위<textarea className="input" name="scope" placeholder="데이터 플랫폼 설계·구축·운영" /></label>
