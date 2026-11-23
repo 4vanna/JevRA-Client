@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { managerReports } from '../../mock/accounts'
-import { appliedProjects } from '../career/careerRecords'
+import { getAppliedCandidates } from '../../services/career'
+import { useServiceQuery } from '../../hooks/useServiceQuery'
+import { RetryState } from '../../components/Feedback'
 import searchIcon from '../../assets/figma/graph-search.svg'
 import styles from './GraphPage.module.css'
 
@@ -12,12 +13,8 @@ export function GraphPage() {
   const isResults = Boolean(submitted)
   const normalizedQuery = submitted.toLowerCase()
   const terms = normalizedQuery.match(/[a-z0-9]+|[가-힣]+/g) ?? []
-  const applied = managerReports.flatMap(person => appliedProjects(person.id).map(({ id, submissionId, values }) => ({
-    id: `${submissionId}-${id}`, name: person.name, project: values['프로젝트명'], company: values['고객사'],
-    skills: values['프로젝트 사용 기술'], role: values['수행 역할'],
-    period: [values['시작일'], values['종료일']].filter(Boolean).join('–') || '기간 없음',
-    status: '반영 완료', reference: '저장된 경력 · 프로젝트 수행이력',
-  })))
+  const queryResult = useServiceQuery(getAppliedCandidates)
+  const applied = queryResult.data ?? []
   const matches = applied.filter(candidate => {
     const searchable = [candidate.reference, candidate.status, candidate.project, candidate.company, candidate.skills, candidate.role].join(' ').toLowerCase()
     return normalizedQuery === candidate.name.toLowerCase()
@@ -50,7 +47,7 @@ export function GraphPage() {
         <button className="btn btn-primary" type="submit">{isResults ? '검색 결과' : '검색'}</button>
       </form>
 
-      {isResults ? (
+      {queryResult.loading ? <p role="status">불러오는 중…</p> : queryResult.error ? <RetryState title="인재 정보를 불러오지 못했습니다." onRetry={queryResult.refresh} /> : isResults ? (
         <>
           <div className={styles.results}>
             <section className="card">

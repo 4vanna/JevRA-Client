@@ -1,3 +1,4 @@
+import type { UserRow } from '../domain/users'
 import './resetLegacySamples'
 import type {
   FileItem, GraphData, MemberResult, ReviewDetail, ReviewItem,
@@ -8,8 +9,8 @@ export const mockReviewItems: ReviewItem[] = []
 export const mockReviewDetails: Record<string, ReviewDetail> = {}
 export const mockGraph: GraphData = { nodes: [], edges: [] }
 
-export function loadMember(memberId: string): Promise<MemberResult | null> {
-  void memberId
+export function loadMember(_memberId: string): Promise<MemberResult | null> {
+  void _memberId
   return Promise.resolve(null)
 }
 
@@ -34,6 +35,7 @@ try {
 
 export function saveReview(id: string, standardId: string, note: string) {
   const at = new Date().toISOString().slice(0, 16).replace('T', ' ')
+  if (!mockReviewDetails[id] || !mockReviewItems.some(item => item.id === id)) throw new Error('Missing review')
   const previous = readReviewChanges()
   localStorage.setItem(reviewKey, JSON.stringify([...previous, { id, standardId, note, at }]))
   applyReview(id, standardId, note, at)
@@ -56,5 +58,5 @@ function applyReview(id: string, standardId: string, note: string, at: string) {
 }
 
 // 샘플 구성원은 새 데이터 계약 확정 후 별도로 생성한다.
-export interface UserRow { id: string; name: string; team: string; job: string; title: string; pm: boolean }
+export type { UserRow } from '../domain/users'
 export const mockUsers: UserRow[] = []

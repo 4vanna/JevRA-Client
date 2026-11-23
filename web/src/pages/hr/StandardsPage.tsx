@@ -1,12 +1,12 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { EmptyState, FieldError } from '../../components/Feedback'
-import { mockReviewDetails } from '../../mock'
-import catalog from '../../mock/standards.json'
-import { readRows, storageKey, type Category } from '../../mock/standards'
+import { EmptyState, FieldError, RetryState } from '../../components/Feedback'
+import { getReview } from '../../services/reviews'
+import { standardDefinitions as catalog, type Category, type RegisterCategory } from '../../config/standards'
+import { getStandards, createStandard } from '../../services/standards'
+import { useServiceQuery } from '../../hooks/useServiceQuery'
 import styles from './StandardsPage.module.css'
 
-type RegisterCategory = 'company' | 'skillset' | 'project' | 'skill' | 'role'
 const categories = Object.keys(catalog) as Category[]
 const registrationTypes: RegisterCategory[] = ['company', 'skillset']
 
@@ -30,7 +30,8 @@ export function StandardsListPage() {
   const [query, setQuery] = useState('')
   const active = categories.find(type => type === params.get('type')) ?? 'company'
   const { label, columns, widths } = catalog[active]
-  const rows = readRows(active)
+  const queryResult = useServiceQuery(useCallback(() => getStandards(active), [active]))
+  const rows = queryResult.data ?? []
   const term = normalize(query)
   const visible = rows.filter(row => row.some(value => normalize(value).includes(term)))
 
@@ -52,7 +53,7 @@ export function StandardsListPage() {
           <input className="input" type="search" aria-label="표준 ID 또는 명칭 검색"
             placeholder="표준 ID 또는 명칭 검색" value={query} onChange={event => setQuery(event.target.value)} />
         </div>
-        {visible.length ? (
+        {queryResult.loading ? <p role="status">불러오는 중…</p> : queryResult.error ? <RetryState title="표준 목록을 불러오지 못했습니다." onRetry={queryResult.refresh} /> : visible.length ? (
           <div className={styles.tableWrap}>
             <table className={`table ${styles.table}`}>
               <colgroup>{widths.map((width, index) => <col key={columns[index]} style={{ width: `${width / 12.64}%` }} />)}</colgroup>
@@ -77,7 +78,13 @@ export function StandardsListPage() {
 export function StandardRegisterPage() {
   const [params] = useSearchParams()
   const reviewId = params.get('review') ?? ''
-  const review = Object.hasOwn(mockReviewDetails, reviewId) ? mockReviewDetails[reviewId] : undefined
+  const query = useServiceQuery(useCallback(() => reviewId ? getReview(reviewId) : Promise.resolve(null), [reviewId]))
+  if (query.loading) return <p role="status">불러오는 중…</p>
+  if (query.error) return <RetryState title="검토 항목을 불러오지 못했습니다." onRetry={query.refresh} />
+  return <StandardRegister key={reviewId} review={query.data ?? null} />
+}
+
+function StandardRegister({ review }: { review: Awaited<ReturnType<typeof getReview>> }) {
   const [type, setType] = useState<RegisterCategory>(review?.entityType ?? 'company')
   const available = review ? [review.entityType] : registrationTypes
   return (
@@ -100,17 +107,22 @@ function RegistrationForm({ type, reviewId, original }: { type: RegisterCategory
   const navigate = useNavigate()
   const company = type === 'company'
   const skillset = type === 'skillset'
+  const [saving, setSaving] = useState(false)
   const [name, setName] = useState(original ?? '')
   const additional = catalog[type].columns.slice(2)
   const [job, setJob] = useState('')
   const [error, setError] = useState('')
-  const rows = readRows(type)
+  const query = useServiceQuery(useCallback(async () => {
+    const [rows, jobs] = await Promise.all([getStandards(type), getStandards('job')])
+    return { rows, jobs }
+  }, [type]))
+  const rows = query.data?.rows ?? []
   const groups = [...new Set(rows.map(row => row[4]).filter(Boolean))]
   const similar = rows.find(row => name.trim() && row.slice(1, 4).some(value =>
     value && normalize(value).includes(normalize(name)),
   ))
 
-  function register(event: FormEvent<HTMLFormElement>) {
+  async function register(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const value = (key: string) => String(form.get(key) ?? '').trim()
@@ -122,22 +134,15 @@ function RegistrationForm({ type, reviewId, original }: { type: RegisterCategory
       setError('이름과 필수 항목을 입력해 주세요.')
       return
     }
-    const current = readRows(type)
-    if (current.some(row => normalize(row[1]) === normalize(fields[0]))) {
-      setError('같은 이름의 표준이 이미 등록되어 있습니다.')
-      return
-    }
-    const prefix = { company: 'C', skillset: 'SS', project: 'P', skill: 'S', role: 'R' }[type]
-    const digits = { company: 2, skillset: 2, project: 4, skill: 3, role: 2 }[type]
-    const next = Math.max(0, ...current.map(row => Number(row[0].slice(prefix.length)) || 0)) + 1
-    const added = current.slice(catalog[type].rows.length)
-    const id = `${prefix}${String(next).padStart(digits, '0')}`
+    if (saving) return
+    setSaving(true)
+    let id: string
     try {
-      localStorage.setItem(storageKey(type), JSON.stringify([...added, [id, ...fields]]))
-    } catch {
-      setError('브라우저에 저장할 수 없습니다. 저장 공간을 확인해 주세요.')
+      id = await createStandard(type, fields)
+    } catch (error) {
+      setError(error instanceof Error ? error.message : '표준을 저장하지 못했습니다.')
       return
-    }
+    } finally { setSaving(false) }
     navigate(reviewId ? `/hr/review/${encodeURIComponent(reviewId)}?standard=${id}` : `/hr/standards?type=${type}`)
   }
 
@@ -165,15 +170,16 @@ function RegistrationForm({ type, reviewId, original }: { type: RegisterCategory
             <label>연결 직무
               <select className="input" name="job" value={job} onChange={event => setJob(event.target.value)}>
                 <option value="">직무 선택</option>
-                {readRows('job').map(([id, label]) => <option key={id}>{label}</option>)}
+                {(query.data?.jobs ?? []).map(([id, label]) => <option key={id}>{label}</option>)}
               </select>
             </label>
             <label>표준 역할 범위<textarea className="input" name="scope" placeholder="데이터 플랫폼 설계·구축·운영" /></label>
           </>
         ) : additional.map(label => <label key={label}>{label}<input className="input" name={label} /></label>)}
+        {Boolean(query.error) && <RetryState title="표준 목록을 불러오지 못했습니다." onRetry={query.refresh} />}
         <FieldError>{error}</FieldError>
         <div className={styles.filters}>
-          <button className="btn btn-primary" type="submit">등록</button>
+          <button className="btn btn-primary" type="submit" disabled={saving || query.loading}>등록</button>
           <Link className={`btn ${styles.link}`} to={reviewId ? `/hr/review/${encodeURIComponent(reviewId)}` : '/hr'}>취소</Link>
         </div>
       </form>

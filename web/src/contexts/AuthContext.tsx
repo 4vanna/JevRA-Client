@@ -1,31 +1,27 @@
 import { createContext, useContext, useState } from 'react'
-import { loadDirectory } from '../mock/directory'
-import { directoryAccountIds, mockAccounts } from '../mock/accounts'
+import * as authService from '../services/auth'
 import type { User } from '../types'
 
 interface AuthContextType {
   user: User | null
   /** 목업 로그인: 등록된 사번이면 사용자, 아니면 null */
-  login: (id: string, password: string) => User | null
-  logout: () => void
+  login: (id: string, password: string) => Promise<User | null>
+  logout: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | null>(null)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const login = (id: string) => {
-    const accountId = id.trim().toLowerCase()
-    let found = Object.hasOwn(mockAccounts, accountId) ? mockAccounts[accountId] : null
-    if (found && (accountId === 'pm' || accountId === 'employee')) {
-      const directory = loadDirectory()
-      const directoryUser = directory.find(row => row.id === directoryAccountIds[accountId])
-      if (directory.length) found = directoryUser ? { ...found, role: directoryUser.pm ? 'pm' : 'employee' } : null
-    }
+  const login = async (id: string, password: string) => {
+    const found = await authService.login(id, password)
     setUser(found)
     return found
   }
-  const logout = () => setUser(null)
+  const logout = async () => {
+    await authService.logout()
+    setUser(null)
+  }
   return (
     <AuthContext.Provider value={{ user, login, logout }}>
       {children}

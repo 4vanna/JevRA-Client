@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { mockReviewItems } from '../../mock'
+import { getReviews } from '../../services/reviews'
+import { useServiceQuery } from '../../hooks/useServiceQuery'
 import { EmptyState, RetryState } from '../../components/Feedback'
 import { Icon } from '../../components/Icon'
 import reviewIcon from '../../assets/figma/review.svg'
@@ -11,7 +12,7 @@ import menuIcon from '../../assets/figma/user-menu.svg'
 import alternateMenuIcon from '../../assets/figma/user-menu-alt.svg'
 import pmCheck from '../../assets/figma/pm-check.svg'
 import { Modal } from '../../components/Modal'
-import { loadDirectory, saveDirectory } from '../../mock/directory'
+import { getUsers, updateUser } from '../../services/users'
 import { UserActionModal, type UserAction } from './UserActionModal'
 import styles from './HrDashboard.module.css'
 
@@ -26,16 +27,16 @@ export function HrDashboardPage() {
   const [offset, setOffset] = useState(0)
   const tableArea = useRef<HTMLDivElement>(null)
   const [menuFor, setMenuFor] = useState<string | null>(null)
-  const [directory, setDirectory] = useState(() => {
-    try { return loadDirectory() } catch { return null }
-  })
+  const directoryQuery = useServiceQuery(getUsers)
+  const reviewsQuery = useServiceQuery(getReviews)
+  const directory = directoryQuery.data ?? null
   const [editing, setEditing] = useState<{ id: string; action: UserAction } | null>(null)
   const [changed, setChanged] = useState(false)
   const canRead = directory !== null && params.get('scenario') !== 'directory-error'
   const mockUsers = canRead ? directory : []
   const editedUser = directory?.find(user => user.id === editing?.id)
 
-  const pending = mockReviewItems.filter(r => r.status === 'pending').length
+  const pending = (reviewsQuery.data ?? []).filter(r => r.status === 'pending').length
   const q = query.trim()
   const users = q ? mockUsers.filter(u => [u.name, u.team, u.job].some(v => v.includes(q))) : mockUsers
   const pages = Math.max(1, Math.ceil(users.length / pageSize))
@@ -64,7 +65,7 @@ export function HrDashboardPage() {
     return () => observer.disconnect()
   }, [])
   function retry() {
-    try { setDirectory(loadDirectory()) } catch { setDirectory(null) }
+    directoryQuery.refresh()
     setParams({}, { replace: true })
   }
 
@@ -109,7 +110,7 @@ export function HrDashboardPage() {
         </div>
 
         <div ref={tableArea} className={styles.tableScroll}>
-          {!canRead ? (
+          {directoryQuery.loading ? <p role="status">불러오는 중…</p> : !canRead ? (
             <RetryState title="사용자 목록 조회에 실패했습니다." onRetry={retry} />
           ) : shown.length === 0 ? <EmptyState /> : (
             <table className="table">
@@ -165,15 +166,13 @@ export function HrDashboardPage() {
 
       {editing && editedUser && directory && (
         <UserActionModal key={editing.action} action={editing.action} user={editedUser} choices={directory}
-          onClose={() => setEditing(null)} onSave={value => {
+          onClose={() => setEditing(null)} onSave={async value => {
             if (params.get('scenario') === 'team-save-error' && editing.action === 'team') {
               setParams({}, { replace: true })
               throw new Error('Demo directory failure')
             }
-            const current = loadDirectory()
-            const updated = value ? current.map(row => row.id === value.id ? value : row) : current.filter(row => row.id !== editedUser.id)
-            saveDirectory(updated)
-            setDirectory(updated)
+            await updateUser(editedUser.id, value)
+            directoryQuery.refresh()
             setEditing(null)
             setChanged(true)
           }} />

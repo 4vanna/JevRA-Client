@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { mockReviewDetails, saveReview } from '../../mock'
-import { EmptyState, Toast } from '../../components/Feedback'
-import { readRows } from '../../mock/standards'
+import { getReview, submitReview } from '../../services/reviews'
+import { useServiceQuery } from '../../hooks/useServiceQuery'
+import { EmptyState, RetryState, Toast } from '../../components/Feedback'
+import { getStandards } from '../../services/standards'
 import { Icon } from '../../components/Icon'
 import type { SourceRow } from '../../types'
 import { ENTITY_LABEL, confidenceBadge } from './reviewLabels'
@@ -13,11 +14,22 @@ const text = (v: string) => v.split('<br>').join('\n')
 // Figma 01-1 정규화 검토 · 항목 상세
 export function ReviewDetailPage() {
   const { id = '' } = useParams()
-  const navigate = useNavigate()
   const [params] = useSearchParams()
-  const item = mockReviewDetails[id]
-  const registered = item && readRows(item.entityType).find(([standard]) => standard === params.get('standard'))
+  const registeredId = params.get('standard')
+  const query = useServiceQuery(useCallback(async () => {
+    const item = await getReview(id)
+    const rows = item ? await getStandards(item.entityType) : []
+    return { item, registered: rows.find(([standard]) => standard === registeredId) }
+  }, [id, registeredId]))
+  if (query.loading) return <p role="status">불러오는 중…</p>
+  if (!query.data) return <RetryState title="검토 항목을 불러오지 못했습니다." onRetry={query.refresh} />
+  return <ReviewDetail key={`${id}-${registeredId}`} {...query.data} />
+}
+
+function ReviewDetail({ item, registered }: { item: Awaited<ReturnType<typeof getReview>>; registered?: string[] }) {
+  const navigate = useNavigate()
   const [standardId, setStandardId] = useState(registered?.[0] ?? item?.correctedStandardId ?? item?.standardId ?? item?.candidates[0]?.standardId ?? '')
+  const [saving, setSaving] = useState(false)
   const [note, setNote] = useState('')
   const [toast, setToast] = useState<string | null>(null)
 
@@ -34,11 +46,13 @@ export function ReviewDetailPage() {
   const badge = confidenceBadge(item)
   const top = item.candidates[0]
   const done = item.status !== 'pending'
-  const save = () => {
+  const save = async () => {
+    if (saving) return
+    setSaving(true)
     try {
-      saveReview(item.id, standardId, note)
+      await submitReview(item.id, standardId, note)
       navigate('/hr/review', { state: { reviewed: true } })
-    } catch { setToast('검토 결과를 저장하지 못했습니다.') }
+    } catch { setToast('검토 결과를 저장하지 못했습니다.') } finally { setSaving(false) }
   }
 
   return (
@@ -114,8 +128,8 @@ export function ReviewDetailPage() {
           />
 
           <div className={styles.actions}>
-            <button className="btn btn-primary" disabled={done || !standardId} onClick={save}>검토 저장</button>
-            <button className="btn" disabled={done} onClick={() => navigate(`/hr/standards/new?review=${encodeURIComponent(item.id)}`)}>신규 표준 등록</button>
+            <button className="btn btn-primary" disabled={saving || done || !standardId} onClick={save}>검토 저장</button>
+            <button className="btn" disabled={saving || done} onClick={() => navigate(`/hr/standards/new?review=${encodeURIComponent(item.id)}`)}>신규 표준 등록</button>
           </div>
           {done && <p className="small muted">{item.reviewedAt} 검토 완료된 항목입니다.</p>}
         </section>

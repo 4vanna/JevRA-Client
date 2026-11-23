@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { mockFiles, loadMember } from '../../mock'
+import { getFiles, getMemberResult } from '../../services/files'
+import { useServiceQuery } from '../../hooks/useServiceQuery'
+import { RetryState } from '../../components/Feedback'
 import { useAuth } from '../../contexts/AuthContext'
 import type { MemberResult } from '../../types'
 import arrow from '../../assets/figma/extraction-next.svg'
@@ -43,6 +45,8 @@ export function FileValidationPage() {
 
 export function ExtractionPage() {
   const { user } = useAuth()
+  const files = useServiceQuery(getFiles)
+  const items = files.data ?? []
   const [active, setActive] = useState('')
   const [member, setMember] = useState<MemberResult | null>(null)
   const [error, setError] = useState('')
@@ -56,7 +60,7 @@ export function ExtractionPage() {
     setError('')
     setLoading(Boolean(memberId))
     try {
-      const result = memberId ? await loadMember(memberId) : null
+      const result = memberId ? await getMemberResult(memberId) : null
       if (selection !== request.current) return
       setMember(result)
       if (memberId && !result) setError('추출된 경력 항목이 없습니다.')
@@ -80,11 +84,13 @@ export function ExtractionPage() {
         <Link className={`${link} btn-primary`} to={user?.role === 'hr' ? '/hr/review' : '/career/normalization'}>정규화 결과 보기 <img src={arrow} alt="" /></Link>
       </header>
       <div className={styles.filters} role="group" aria-label="경력 파일">
-        {mockFiles.map(file => (
+        {files.loading && <p role="status">불러오는 중…</p>}
+        {Boolean(files.error) && <RetryState title="경력 파일을 불러오지 못했습니다." onRetry={files.refresh} />}
+        {items.map(file => (
           <button key={file.id} className={`btn ${active === file.id ? 'btn-primary' : ''}`} aria-pressed={active === file.id}
             onClick={() => { void select(file.id, file.memberId) }}>{file.name}</button>
         ))}
-        {mockFiles.length === 0 && <p className="muted">처리된 경력 파일이 없습니다.</p>}
+        {!files.loading && !files.error && items.length === 0 && <p className="muted">처리된 경력 파일이 없습니다.</p>}
       </div>
       <div className={styles.reviewLayout}>
         <section className="card"><h2 className="section-title">원문 · 경력 섹션</h2>
