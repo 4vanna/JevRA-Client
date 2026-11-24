@@ -4,6 +4,7 @@ import electron from 'vite-plugin-electron/simple'
 
 export default defineConfig({
   base: './',
+  assetsInclude: ['**/*.glb'],
   plugins: [
     react(),
     electron({

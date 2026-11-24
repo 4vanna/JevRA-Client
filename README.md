@@ -136,7 +136,7 @@ HR 사용자 목록은 `role`로 일반 구성원·팀장·PM·HR을 저장합�
 
 - Figma「최종시안」의 레이아웃 · 예외 처리 페이지 기준. 색상·글꼴 토큰은 `web/src/index.css`의 `:root`
 - 아이콘: [Flaticon UIcons](https://www.flaticon.com/uicons) Regular Rounded (`@flaticon/flaticon-uicons`). `<Icon name="home" />`처럼 `fi-rr-` 뒤 이름을 넘깁니다. 무료 라이선스라 출처 표기(로그인 화면 하단)가 필요합니다.
-- 로그인 모션: `motion_template` 얼룩말 점 애니메이션을 `components/ZebraCanvas.tsx`로 이식
+- 로그인 모션: `motion_template`의 점 군집 연출 + three.js 예제 말 모델(`assets/models/Horse.glb`)을 `components/HorseCanvas.tsx`에서 점으로 그려 원 궤도를 달리게 함
 
 ### 타입 정의 위치
 
