@@ -18,7 +18,7 @@ npm run dev
 
 Electron 창이 자동으로 열립니다.
 
-목업 사번은 `hr`(HR), `pm`(PM), `employee`(일반 구성원), `manager`(상급자)입니다. 비밀번호에는 아무 값이나 입력합니다.
+목업 사번은 `hr`(HR), `pm`(PM), `employee`(일반 구성원), `manager`(팀장)입니다. 비밀번호에는 아무 값이나 입력합니다.
 
 ### 데이터와 요구사항 기준
 
@@ -37,6 +37,7 @@ Electron 창이 자동으로 열립니다.
 | `#/login?scenario=connection-error` | 로그인 연결 실패 |
 | `#/hr?scenario=directory-error` | 사용자 목록 조회 실패 |
 | `#/hr?scenario=team-save-error` | 팀 수정 중 저장 실패 |
+| `#/hr?scenario=role-save-error` | 역할 변경 중 저장 실패 |
 | `#/career/upload?mode=direct&scenario=submit-error` | 유효한 경력 입력을 제출할 때 저장 실패 |
 | `#/career/upload?scenario=submit-error` | 유효한 파일을 제출할 때 저장 실패 |
 | `#/me?scenario=history-error` | 경력 제출 현황 조회 실패 |
@@ -112,6 +113,12 @@ pages / contexts → services → mock (현재 로컬 저장)
 조회 화면은 `hooks/useServiceQuery.ts`로 응답을 기다리고, 화면 전환이나 조회 조건 변경 전의 결과가 현재 화면을 덮어쓰지 않도록 합니다. 저장 화면은 서비스 완료를 기다린 뒤 이동·성공 표시를 하며, 처리 중 제출 버튼을 비활성화합니다. 와이어프레임 배치는 유지했습니다.
 
 `domain/`의 상태 라벨·표시 함수와 `config/`의 폼/열 정의는 서버 호출과 분리되어 있습니다. 신규 기능에서도 화면에서 `mock/`을 직접 import하거나 localStorage를 직접 읽지 않습니다.
+
+### 사용자 역할과 테스트 인증
+
+HR 사용자 목록은 `role`로 일반 구성원·팀장·PM·HR을 저장합니다. 이전 `pm` 값만 있는 행은 조회 시 `true → pm`, `false → employee`로 변환하고, 다음 저장부터 `role`만 기록합니다. 명시적인 `role`이 있으면 그 값을 우선하며, 잘못된 역할 값은 조회·저장 오류로 처리합니다.
+
+역할 변경은 현재 로그인 세션을 바꾸지 않고 **다음 로그인부터** 적용합니다. 기존 테스트 인증의 `employee ↔ V015`, `pm ↔ V023` 연결을 유지하고, `hr`·`manager`는 같은 ID의 사용자 행이 있으면 해당 역할을 사용합니다. 연결되지 않은 일반 사용자 행은 로그인 계정을 새로 만들지 않습니다. 사용자 목록이 비어 있으면 네 화면 확인용 계정의 기본 역할로 로그인하고, 목록이 있으면 연결 행이 없는 `employee`·`pm` 로그인은 허용하지 않는 기존 목업 정책을 유지합니다. 실제 계정·세션 권한 관리는 서버 연동 시 교체합니다.
 
 ### 디자인 기준
 

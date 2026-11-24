@@ -67,10 +67,68 @@ test('empty datasets stay empty, login remains available, reads return independe
   const first = await a.users.getUsers()
   first[0].name = 'changed in view'
   assert.equal((await a.users.getUsers())[0].name, '테스트')
-  await a.users.updateUser('u1', { ...users[0], pm: true })
-  assert.equal((await a.users.getUsers())[0].pm, true)
+  await a.users.updateUser('u1', { ...(await a.users.getUsers())[0], role: 'pm' })
+  assert.equal((await a.users.getUsers())[0].role, 'pm')
   await a.users.updateUser('u1', null)
   assert.equal((await a.users.getUsers()).length, 0)
+})
+
+test('legacy PM permissions migrate to roles without losing user fields; explicit roles take priority', async () => {
+  const a = app()
+  const base = { name: '호환성 테스트', team: '기존 팀', job: '개발', title: '팀원' }
+  a.store.set('jevra.hr.directory', JSON.stringify([
+    { ...base, id: 'V015', pm: false },
+    { ...base, id: 'V023', pm: true },
+    { ...base, id: 'other', pm: true, role: 'manager' },
+  ]))
+  const users = await a.users.getUsers()
+  assert.deepEqual(users.map(row => row.role), ['employee', 'pm', 'manager'])
+  for (const role of ['employee', 'manager', 'pm', 'hr']) {
+    await a.users.updateUser('V015', { ...users[0], role })
+    const saved = (await a.users.getUsers())[0]
+    assert.equal(saved.role, role)
+    for (const [field, value] of Object.entries(base)) assert.equal(saved[field], value)
+    assert.equal((await a.auth.login('employee', 'anything')).role, role)
+  }
+  const persisted = JSON.parse(a.store.get('jevra.hr.directory'))
+  assert.equal(persisted.some(row => Object.hasOwn(row, 'pm')), false)
+  assert.equal(persisted[1].role, 'pm')
+  assert.equal(persisted[2].role, 'manager')
+  await a.users.updateUser('V015', { ...(await a.users.getUsers())[0], team: '새 팀', job: '새 직무', title: '팀장' })
+  assert.equal((await a.users.getUsers())[0].role, 'hr')
+  assert.equal((await a.users.getUsers())[0].team, '새 팀')
+})
+
+test('directory roles apply on next login without mutating an existing session or unlinked test accounts', async () => {
+  const a = app()
+  const row = { id: 'V023', name: '권한 테스트', team: '팀', job: '직무', title: '팀원', role: 'pm' }
+  a.store.set('jevra.hr.directory', JSON.stringify([row]))
+  const session = await a.auth.login('pm', 'anything')
+  await a.users.updateUser(row.id, { ...row, role: 'manager' })
+  assert.equal(session.role, 'pm')
+  assert.equal((await a.auth.login('pm', 'anything')).role, 'manager')
+  assert.equal((await a.auth.login('hr', 'anything')).role, 'hr')
+  assert.equal((await a.auth.login('manager', 'anything')).role, 'manager')
+  // 기존 목업 정책: 사용자 목록이 있으면 연결 행이 삭제된 PM/구성원 계정은 로그인 불가.
+  a.store.set('jevra.hr.directory', JSON.stringify([{ ...row, id: 'other' }]))
+  assert.equal(await a.auth.login('pm', 'anything'), null)
+})
+
+test('invalid roles and failed directory writes preserve the last saved user', async () => {
+  const a = app()
+  const row = { id: 'V015', name: '오류 테스트', team: '팀', job: '직무', title: '팀원', role: 'employee' }
+  const saved = JSON.stringify([row])
+  a.store.set('jevra.hr.directory', saved)
+  await assert.rejects(a.users.updateUser(row.id, { ...row, role: 'admin' }), /Invalid user role/)
+  await assert.rejects(a.users.updateUser('missing', row), /Missing user/)
+  assert.equal(a.store.get('jevra.hr.directory'), saved)
+  a.failWrites()
+  await assert.rejects(a.users.updateUser(row.id, { ...row, role: 'hr' }), /Storage unavailable/)
+  await assert.rejects(a.users.updateUser(row.id, null), /Storage unavailable/)
+  assert.equal((await a.users.getUsers())[0].role, 'employee')
+  assert.equal(a.store.get('jevra.hr.directory'), saved)
+  a.store.set('jevra.hr.directory', JSON.stringify([{ ...row, role: 'admin', pm: true }]))
+  await assert.rejects(a.users.getUsers(), /Invalid user role/)
 })
 
 test('submit, revision, approval and application preserve the same submission and its normalized content', async () => {
