@@ -1,0 +1,26 @@
+.registered {
+  background: var(--card);
+  font-size: 11px;
+  line-height: 16px;
+}
+.header h2 { margin: 0; font-size: 16px; line-height: 22px; }
+.header p { margin: 5px 0 0; color: var(--mute); }
+.empty { margin: 0; padding: 6px 0; color: #828282; }
+.body { margin-top: 14px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-card); }
+.body > .section:first-child { margin-top: 0; }
+.section { margin-top: 16px; }
+.section h3 { margin: 0 0 6px; font-size: 12px; line-height: 18px; }
+.tableWrap { max-width: 100%; overflow-x: auto; }
+.tableWrap + .tableWrap { margin-top: 10px; }
+.table { width: 100%; border-collapse: collapse; text-align: left; }
+.caption { text-align: left; font-size: 11px; color: var(--mute); padding: 0 0 4px; }
+.table th { padding: 6px 8px; background: var(--auto); color: var(--mute); font-weight: 500; white-space: nowrap; }
+.table td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.value { display: block; min-width: 64px; max-width: 320px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.actionColumn { width: 1%; white-space: nowrap; }
+.actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.actions button { padding: 3px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); font-size: 11px; line-height: 16px; }
+.actions button:hover:not(:disabled) { border-color: var(--bad); color: var(--bad); }
+.removed td { background: #fff1f0; }
+.removed .value { color: var(--bad); text-decoration: line-through; }
+.pending { padding: 2px 5px; border-radius: 4px; background: #fde8e7; color: var(--bad); font-size: 10px; line-height: 14px; }

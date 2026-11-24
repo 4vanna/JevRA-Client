@@ -1,7 +1,7 @@
 import './resetLegacySamples'
 import { readRows } from './standards'
 import { groups, type CareerEntries } from '../config/careerFields'
-import { statusOf, submissionEntries, type CareerStatus, type Submission } from '../domain/career'
+import { statusOf, submissionEntries, type CareerStatus, type Submission, type CareerDraft, type CareerRecord } from '../domain/career'
 
 const storageKey = (userId: string) => `jevra.career.direct.${userId}`
 function parseEntries(source: unknown): CareerEntries {
@@ -17,22 +17,61 @@ function parseEntries(source: unknown): CareerEntries {
   return entries
 }
 
-export function readCareer(userId: string): { entries: CareerEntries; submissions: Submission[] } {
+export function readCareer(userId: string): CareerRecord {
   const raw = localStorage.getItem(storageKey(userId))
   const stored = JSON.parse(raw ?? '{}')
   if (stored?.version === 1 && Array.isArray(stored.submissions)) {
-    return { entries: parseEntries(stored.entries), submissions: stored.submissions }
+    return { entries: parseEntries(stored.entries), submissions: stored.submissions, registered: Object.hasOwn(stored, 'registered') ? parseEntries(stored.registered) : registeredEntries(stored.submissions) }
   }
   const entries = parseEntries(stored)
   const hasEntries = Object.values(entries).some(rows => rows.length)
   return {
-    entries,
+    entries, registered: {},
     submissions: hasEntries ? [{ id: 'previous-direct', kind: 'direct', createdAt: null, entries }] : [],
   }
 }
 
-function storeCareer(userId: string, entries: CareerEntries, submissions: Submission[]) {
-  localStorage.setItem(storageKey(userId), JSON.stringify({ version: 1, entries, submissions }))
+function registeredEntries(submissions: Submission[]): CareerEntries {
+  const applied = submissions.find(item => statusOf(item) === 'applied')
+  return parseEntries(applied?.normalized ?? (applied ? submissionEntries(applied) : {}))
+}
+
+function storeCareer(userId: string, entries: CareerEntries, submissions: Submission[], draft?: CareerDraft | null, registered?: CareerEntries) {
+  const previous = JSON.parse(localStorage.getItem(storageKey(userId)) ?? '{}')
+  const nextDraft = draft === undefined ? previous.draft : draft
+  const nextRegistered = registered ?? (Object.hasOwn(previous, 'registered') ? parseEntries(previous.registered) : registeredEntries(previous.submissions ?? []))
+  localStorage.setItem(storageKey(userId), JSON.stringify({ version: 1, entries, submissions, registered: nextRegistered, ...(nextDraft ? { draft: nextDraft } : {}) }))
+}
+
+export function readCareerDraft(userId: string): CareerDraft | null {
+  const stored = JSON.parse(localStorage.getItem(storageKey(userId)) ?? '{}')
+  return stored.draft ? { ...stored.draft, entries: parseEntries(stored.draft.entries), deletedRows: stored.draft.deletedRows ?? [] } : null
+}
+
+export function saveCareerDraft(userId: string, draft: CareerDraft) {
+  const record = readCareer(userId)
+  storeCareer(userId, record.entries, record.submissions, draft)
+}
+
+export function saveTemplateSubmission(userId: string, draft: CareerDraft) {
+  const record = readCareer(userId)
+  const previous = draft.revisionId ? record.submissions.find(row => row.id === draft.revisionId) : undefined
+  if (draft.revisionId && (!previous || statusOf(previous) !== 'revision')) throw new Error('Submission cannot be revised')
+  const item: Submission = { id: previous?.id ?? crypto.randomUUID(), kind: 'direct', createdAt: new Date().toISOString(),
+    status: 'pending', entries: draft.entries, template: true, deletedRows: draft.deletedRows, importInfo: draft.importInfo }
+  storeCareer(userId, draft.entries, [item, ...record.submissions.filter(row => row.id !== previous?.id)], null)
+}
+
+function applyTemplate(userId: string, item: Submission): CareerEntries {
+  const base = structuredClone(readCareer(userId).registered ?? {})
+  for (const { group, id } of item.deletedRows ?? []) base[group] = (base[group] ?? []).filter(row => row.id !== id)
+  const additions = submissionEntries(item)
+  for (const group of groups) {
+    if (!additions[group]?.length) continue
+    if (group === 'profile') base[group] = additions[group]
+    else base[group] = [...(base[group] ?? []), ...additions[group]!]
+  }
+  return base
 }
 
 function saveSubmission(userId: string, item: Submission, revisionId?: string) {
@@ -67,9 +106,9 @@ export function transitionSubmission(userId: string, id: string, status: CareerS
     pending: ['revision', 'approved'], approved: ['applied', 'graph-error'], 'graph-error': ['applied'],
   }
   if (!allowed[current]?.includes(status)) throw new Error('Invalid submission transition')
-  const normalized = status === 'applied' ? normalizeEntries(submissionEntries(item)) : item.normalized
+  const normalized = status === 'applied' ? normalizeEntries(item.template ? applyTemplate(userId, item) : submissionEntries(item)) : item.normalized
   const next = { ...item, status, note: note ?? item.note, normalized }
-  storeCareer(userId, entries, submissions.map(row => row.id === id ? next : row))
+  storeCareer(userId, entries, submissions.map(row => row.id === id ? next : row), undefined, status === 'applied' ? normalized : undefined)
   return next
 }
 
