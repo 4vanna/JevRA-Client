@@ -308,3 +308,139 @@ test('review history orders legacy local timestamps and ISO timestamps by actual
   a.store.set('jevra.hr.reviews', JSON.stringify([{ id: 'review-test', standardId: 'B', note: '이전 저장', at: '2026-11-02 23:00' }]))
   assert.equal(JSON.stringify((await a.reviews.getReviewHistory()).map(entry => entry.at)), JSON.stringify(['2026-11-02 23:00', '2026-11-02T00:30:00Z']))
 })
+
+test('career template draft is isolated from submissions and commits atomically on submit', async () => {
+  const a = app()
+  const draft = { entries: project, deletedRows: [], importInfo: { name: 'career.md', size: 40 }, issues: [], duplicateRows: [] }
+  await a.career.saveCareerDraft('employee', draft)
+  const loaded = await a.career.getCareerDraft('employee')
+  assert.equal(loaded.entries.projects[0].values.프로젝트명, '테스트 프로젝트')
+  loaded.entries.projects[0].values.프로젝트명 = 'view-only'
+  assert.equal((await a.career.getCareerDraft('employee')).entries.projects[0].values.프로젝트명, '테스트 프로젝트')
+  assert.equal((await a.career.getManagerQueue()).length, 0)
+  await a.career.submitCareerTemplate('employee', draft)
+  assert.equal(await a.career.getCareerDraft('employee'), null)
+  const item = (await a.career.getCareer('employee')).submissions[0]
+  assert.equal(item.template, true)
+  assert.equal(item.status, 'pending')
+  assert.equal(item.importInfo.name, 'career.md')
+  assert.equal(Object.keys((await a.career.getCareer('employee')).registered).length, 0)
+})
+
+test('failed template submit preserves the saved draft and does not create a queue item', async () => {
+  const a = app()
+  const draft = { entries: project, deletedRows: [] }
+  await a.career.saveCareerDraft('employee', draft)
+  a.failWrites()
+  await assert.rejects(a.career.submitCareerTemplate('employee', draft))
+  assert.equal((await a.career.getCareerDraft('employee')).entries.projects.length, 1)
+  assert.equal((await a.career.getManagerQueue()).length, 0)
+})
+
+test('downloaded Markdown round-trips escaped content and flags registered rows without hiding them', async () => {
+  const a = app()
+  const { careerTemplate, parseCareerTemplate } = a.load('domain/careerTemplate.ts')
+  const entries = { projects: [{ id: 'p', values: { 프로젝트명: 'A | B & C', '주요성과 및 수행 내용': '첫 줄\n다음 줄' } }], skills: [{ id: 's', values: { '보유 기술': '새 기술', 숙련도: '상' } }] }
+  const text = careerTemplate(entries)
+  const parsed = parseCareerTemplate(text)
+  assert.equal(parsed.projects[0].values.프로젝트명, 'A | B & C')
+  assert.equal(parsed.projects[0].values['주요성과 및 수행 내용'], '첫 줄\n다음 줄')
+  const file = { name: 'career.md', size: text.length, text: async () => text }
+  const imported = await a.career.importCareerMarkdown('employee', file)
+  assert.equal(imported.entries.projects.length, 1)
+  assert.equal(imported.issues.some(issue => issue.field === '보유 기술'), true)
+  await a.career.submitCareerTemplate('employee', { entries: imported.entries, deletedRows: [] })
+  let item = (await a.career.getCareer('employee')).submissions[0]
+  await a.career.updateSubmission('employee', item.id, 'approved')
+  await a.career.updateSubmission('employee', item.id, 'applied')
+  const duplicate = await a.career.importCareerMarkdown('employee', file)
+  assert.equal(duplicate.duplicateRows.length, 2)
+  assert.equal(duplicate.entries.projects.length, 1)
+  assert.equal(duplicate.entries.skills.length, 1)
+  assert.equal(duplicate.issues.length, 0)
+  await assert.rejects(a.career.importCareerMarkdown('employee', { ...file, text: async () => '# arbitrary markdown' }))
+  await assert.rejects(a.career.importCareerMarkdown('employee', { ...file, text: async () => text.replace('프로젝트명', '다른 열') }))
+  await assert.rejects(a.career.importCareerMarkdown('employee', { ...file, name: 'career.pdf' }))
+})
+
+test('template additions and deletion requests update only the latest applied snapshot', async () => {
+  const a = app()
+  await a.career.submitDirectCareer('employee', project)
+  let item = (await a.career.getCareer('employee')).submissions[0]
+  await a.career.updateSubmission('employee', item.id, 'approved')
+  await a.career.updateSubmission('employee', item.id, 'applied')
+  const second = { projects: [{ id: 'second', values: { 프로젝트명: '새 프로젝트' } }], skills: [{ id: 'skill', values: { '보유 기술': 'Java', 숙련도: '상' } }] }
+  await a.career.submitCareerTemplate('employee', { entries: second, deletedRows: [{ group: 'projects', id: 'entry' }] })
+  item = (await a.career.getCareer('employee')).submissions[0]
+  assert.equal((await a.career.getCareer('employee')).registered.projects[0].id, 'entry')
+  await a.career.updateSubmission('employee', item.id, 'approved')
+  await a.career.updateSubmission('employee', item.id, 'applied')
+  let record = await a.career.getCareer('employee')
+  assert.equal(record.registered.projects.length, 1)
+  assert.equal(record.registered.projects[0].id, 'second')
+  assert.equal(record.registered.skills[0].values.숙련도, '상')
+  await a.career.submitCareerTemplate('employee', { entries: {}, deletedRows: [{ group: 'projects', id: 'second' }] })
+  item = (await a.career.getCareer('employee')).submissions[0]
+  await a.career.updateSubmission('employee', item.id, 'approved')
+  await a.career.updateSubmission('employee', item.id, 'applied')
+  record = await a.career.getCareer('employee')
+  assert.equal(record.registered.projects.length, 0)
+  assert.equal(record.registered.skills.length, 1)
+  assert.equal(record.submissions.at(-1).entries.projects[0].id, 'entry')
+})
+
+test('template submit rejects unresolved confirmations and invalid dates; file revisions retain identity', async () => {
+  const a = app()
+  await assert.rejects(a.career.submitCareerTemplate('employee', { entries: project, deletedRows: [], issues: [{ group: 'projects', entryId: 'entry', field: '고객사', message: '확인 필요' }] }))
+  await assert.rejects(a.career.submitCareerTemplate('employee', { entries: { projects: [{ id: 'bad', values: { 프로젝트명: '날짜', 시작일: '2026-02-30' } }] }, deletedRows: [] }))
+  await a.career.submitFileCareer('employee', { name: 'old.md', size: 10 })
+  const id = (await a.career.getCareer('employee')).submissions[0].id
+  await a.career.updateSubmission('employee', id, 'revision', '보완')
+  await a.career.submitCareerTemplate('employee', { entries: project, deletedRows: [], revisionId: id })
+  const record = await a.career.getCareer('employee')
+  assert.equal(record.submissions.length, 1)
+  assert.equal(record.submissions[0].id, id)
+  assert.equal(record.submissions[0].kind, 'direct')
+  assert.equal(record.submissions[0].status, 'pending')
+})
+
+test('out-of-order template approvals merge into the current registered snapshot', async () => {
+  const a = app()
+  const first = { projects: [{ id: 'a', values: { 프로젝트명: 'A' } }] }
+  const second = { projects: [{ id: 'b', values: { 프로젝트명: 'B' } }] }
+  await a.career.submitCareerTemplate('employee', { entries: first, deletedRows: [] })
+  const aId = (await a.career.getCareer('employee')).submissions[0].id
+  await a.career.submitCareerTemplate('employee', { entries: second, deletedRows: [] })
+  const bId = (await a.career.getCareer('employee')).submissions[0].id
+  for (const id of [bId, aId]) {
+    await a.career.updateSubmission('employee', id, 'approved')
+    await a.career.updateSubmission('employee', id, 'applied')
+  }
+  const record = await a.career.getCareer('employee')
+  assert.deepEqual(Array.from(record.registered.projects, row => row.values.프로젝트명).sort(), ['A', 'B'])
+  await a.career.saveCareerDraft('employee', { entries: {}, deletedRows: [] })
+  assert.equal((await a.career.getCareer('employee')).registered.projects.length, 2)
+})
+
+test('Markdown rejects incomplete middle sections and multiple summary profiles', async () => {
+  const a = app()
+  const { careerTemplate, parseCareerTemplate } = a.load('domain/careerTemplate.ts')
+  const text = await a.career.getCareerTemplate()
+  const incomplete = text.replace(/(## 프로필 \[profile\]\n)[\s\S]*?(?=\n## )/, '$1')
+  assert.throws(() => parseCareerTemplate(incomplete))
+  const multiple = { profile: [{ id: 'p1', values: { '전체 경력': '1년' } }, { id: 'p2', values: { '전체 경력': '2년' } }] }
+  assert.throws(() => parseCareerTemplate(careerTemplate(multiple)))
+  await assert.rejects(a.career.submitCareerTemplate('employee', { entries: multiple, deletedRows: [] }))
+})
+
+
+test('current/ongoing dates are allowed only for an ending date', async () => {
+  const a = app()
+  for (const entries of [
+    { projects: [{ id: 'p', values: { 프로젝트명: '날짜 검증', 시작일: '현재' } }] },
+    { certificates: [{ id: 'c', values: { 자격증명: '검증 자격', 취득일: '진행 중' } }] },
+    { jobs: [{ id: 'j', values: { 직무: '검증 직무', '스킬셋 부여일': '현재' } }] },
+  ]) await assert.rejects(a.career.submitCareerTemplate('employee', { entries, deletedRows: [] }), /날짜/)
+  await a.career.submitCareerTemplate('employee', { entries: { projects: [{ id: 'p', values: { 프로젝트명: '진행 프로젝트', 시작일: '2026-01-01', 종료일: '진행 중' } }] }, deletedRows: [] })
+  assert.equal((await a.career.getCareer('employee')).submissions[0].entries.projects[0].values.종료일, '진행 중')
+})

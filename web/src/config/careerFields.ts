@@ -2,6 +2,24 @@ import type { Category } from './standards'
 
 export type Field = { name: string; kind?: 'date' | 'long'; category?: Category; choices?: string[] }
 export const sections = {
+  profile: {
+    title: '프로필', detail: '전체 경력과 근속연수를 작성하세요.', item: '프로필',
+    fields: [{ name: '전체 경력' }, { name: '근속연수' }],
+  },
+  jobs: {
+    title: '직무 및 스킬셋', detail: '직무와 스킬셋은 여기에서 한 번만 입력하세요.', item: '직무·스킬셋',
+    fields: [{ name: '직무', category: 'job' }, { name: '직무등급', category: 'grade' },
+      { name: '스킬셋', category: 'skillset' }, { name: '스킬셋 수준', choices: ['Lv.1', 'Lv.2', 'Lv.3', 'Lv.4', 'Lv.5'] },
+      { name: '직무별 경력' }, { name: '스킬셋 부여일', kind: 'date' }, { name: '설명', kind: 'long' }],
+  },
+  competencies: {
+    title: '핵심역량', detail: '경험과 성과를 바탕으로 작성하세요.', item: '핵심역량',
+    fields: [{ name: '핵심역량', kind: 'long' }],
+  },
+  skills: {
+    title: '보유기술', detail: '보유 기술과 숙련도를 작성하세요.', item: '기술',
+    fields: [{ name: '보유 기술', category: 'skill' }, { name: '숙련도', choices: ['상', '중', '하'] }],
+  },
   projects: {
     title: '프로젝트 수행이력',
     detail: '프로젝트별로 작성하세요. 작성한 이력은 접어서 보관할 수 있습니다.',
@@ -27,7 +45,7 @@ export const sections = {
   },
   assignments: {
     title: '발령 이력', detail: '발령받은 팀과 해당 기간의 수행 업무를 작성하세요.', item: '발령 이력',
-    fields: [{ name: '팀 이름', category: 'team' }, { name: '발령 기간' }, { name: '수행 업무 및 조직 맥락', kind: 'long' }],
+    fields: [{ name: '팀 이름', category: 'team' }, { name: '발령 기간' }, { name: '시작일', kind: 'date' }, { name: '종료일', kind: 'date' }, { name: '수행 업무 및 조직 맥락', kind: 'long' }],
   },
   certificates: {
     title: '자격증', detail: '보유한 자격증을 한 건씩 추가하세요.', item: '자격증',
