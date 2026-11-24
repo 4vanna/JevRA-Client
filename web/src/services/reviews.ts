@@ -1,23 +1,75 @@
-import { mockReviewItems, mockReviewDetails, saveReview } from '../mock'
+import { mockReviewItems, mockReviewDetails, loadMember } from '../mock'
+import { restoreReviews, saveReview } from '../mock/reviews'
 import { readRows } from '../mock/standards'
-import type { ReviewDetail, ReviewItem } from '../types'
+import { normalizeReview, standardName, type ReviewInput } from '../domain/reviews'
+import type { EntityType, ReviewDetail, ReviewHistory, ReviewItem, SourceRow } from '../types'
 
 export async function getReviews(): Promise<ReviewItem[]> {
-  return structuredClone(mockReviewItems)
+  restoreReviews()
+  return mockReviewItems.map(normalizeReview)
 }
 
 export async function getReview(id: string): Promise<ReviewDetail | null> {
-  return structuredClone(Object.hasOwn(mockReviewDetails, id) ? mockReviewDetails[id] : null)
+  restoreReviews()
+  return Object.hasOwn(mockReviewDetails, id) ? normalizeReview(mockReviewDetails[id]) : null
 }
 
 export async function getReviewList() {
-  return mockReviewItems.map(item => ({
-    ...structuredClone(item),
-    correctedStandardName: mockReviewDetails[item.id]?.candidates.find(c => c.standardId === item.correctedStandardId)?.name
-      ?? readRows(item.entityType).find(row => row[0] === item.correctedStandardId)?.[1],
+  const standards = new Map<EntityType, string[][]>()
+  const rowsOf = (type: EntityType) => standards.get(type) ?? standards.set(type, readRows(type)).get(type)!
+  return (await getReviews()).map(item => ({
+    ...item,
+    correctedStandardName: standardName({ ...item, candidates: mockReviewDetails[item.id]?.candidates }, rowsOf(item.entityType), item.correctedStandardId),
   }))
 }
 
-export async function submitReview(id: string, standardId: string, note: string): Promise<void> {
-  saveReview(id, standardId, note)
+export async function submitReview(id: string, input: ReviewInput): Promise<void> {
+  saveReview(id, input)
+}
+
+export interface ReviewHistoryEntry extends ReviewHistory {
+  key: string
+  reviewId: string
+  originalText: string
+  entityType: ReviewItem['entityType']
+}
+
+export async function getReviewHistory(): Promise<ReviewHistoryEntry[]> {
+  restoreReviews()
+  return Object.values(mockReviewDetails).flatMap(detail => {
+    const standards = readRows(detail.entityType)
+    const name = (id: string | null) => standardName(detail, standards, id)
+    return normalizeReview(detail).history
+      .filter(entry => entry.action !== 'created')
+      .map((entry, index) => ({ ...entry, key: `${detail.id}:${entry.id ?? index}`, reviewId: detail.id,
+        originalText: detail.originalText, entityType: detail.entityType,
+        fromStandardName: entry.fromStandardName ?? name(entry.fromStandardId),
+        toStandardName: entry.toStandardName ?? name(entry.toStandardId),
+      }))
+  }).reverse().sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+}
+
+export interface ReviewContext {
+  fileId: string
+  fileName: string
+  line: number
+  row: SourceRow | null
+  previousRow: SourceRow | null
+  nextRow: SourceRow | null
+}
+
+export async function getReviewContexts(id: string): Promise<ReviewContext[]> {
+  const detail = await getReview(id)
+  if (!detail) return []
+  const members = await Promise.all(detail.memberIds.map(loadMember))
+  const sources = detail.sources.length ? detail.sources : [{ fileId: detail.context.fileId, line: detail.context.row.line, rowId: detail.context.row.rowId }]
+  return sources.map(source => {
+    const member = members.find(result => result?.fileId === source.fileId && result.rows.some(row => row.rowId === source.rowId))
+    const index = member?.rows.findIndex(row => row.rowId === source.rowId) ?? -1
+    if (member && index >= 0) return { fileId: source.fileId, fileName: member.fileName, line: source.line,
+      row: member.rows[index], previousRow: member.rows[index - 1] ?? null, nextRow: member.rows[index + 1] ?? null }
+    const context = detail.context
+    if (context.fileId === source.fileId && context.row.rowId === source.rowId) return { ...structuredClone(context), line: source.line }
+    return { fileId: source.fileId, fileName: source.fileId, line: source.line, row: null, previousRow: null, nextRow: null }
+  })
 }

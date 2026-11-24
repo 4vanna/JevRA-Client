@@ -1,157 +1,75 @@
 import { useCallback, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { getReview, submitReview } from '../../services/reviews'
-import { useServiceQuery } from '../../hooks/useServiceQuery'
-import { EmptyState, RetryState, Toast } from '../../components/Feedback'
+import { Link } from 'react-router-dom'
+import { getReview, getReviewContexts, submitReview } from '../../services/reviews'
 import { getStandards } from '../../services/standards'
-import { Icon } from '../../components/Icon'
-import type { SourceRow } from '../../types'
-import { ENTITY_LABEL, confidenceBadge } from './reviewLabels'
-import styles from './ReviewDetail.module.css'
+import { useServiceQuery } from '../../hooks/useServiceQuery'
+import { useAuth } from '../../contexts/AuthContext'
+import { EmptyState, FieldError, RetryState } from '../../components/Feedback'
+import { ENTITY_LABEL } from './reviewLabels'
+import { currentStandardId, REVIEW_STATUS, standardName } from '../../domain/reviews'
+import type { ReviewDecision } from '../../domain/reviews'
+import type { ReviewDetail, SourceRow } from '../../types'
+import styles from './ReviewWorkspace.module.css'
 
-const text = (v: string) => v.split('<br>').join('\n')
-
-// Figma 01-1 정규화 검토 · 항목 상세
-export function ReviewDetailPage() {
-  const { id = '' } = useParams()
-  const [params] = useSearchParams()
-  const registeredId = params.get('standard')
+export function ReviewDetailPanel({ id, registeredId, onSaved }: { id: string; registeredId: string | null; onSaved: () => void }) {
   const query = useServiceQuery(useCallback(async () => {
     const item = await getReview(id)
-    const rows = item ? await getStandards(item.entityType) : []
-    return { item, registered: rows.find(([standard]) => standard === registeredId) }
-  }, [id, registeredId]))
+    const [standards, contexts] = item ? await Promise.all([getStandards(item.entityType), getReviewContexts(id)]) : [[], []]
+    return { item, standards, contexts }
+  }, [id]))
   if (query.loading) return <p role="status">불러오는 중…</p>
-  if (!query.data) return <RetryState title="검토 항목을 불러오지 못했습니다." onRetry={query.refresh} />
-  return <ReviewDetail key={`${id}-${registeredId}`} {...query.data} />
+  if (query.error) return <RetryState title="검토 상세를 불러오지 못했습니다." onRetry={query.refresh} />
+  if (!query.data?.item) return <div><EmptyState>검토 항목을 찾을 수 없습니다.</EmptyState><Link className="btn" to="/hr/review">정규화 검토 목록</Link></div>
+  return <Detail data={query.data as DetailData} registeredId={registeredId} onSaved={() => { query.refresh(); onSaved() }} />
 }
+type DetailData = { item: ReviewDetail; standards: string[][]; contexts: Awaited<ReturnType<typeof getReviewContexts>> }
 
-function ReviewDetail({ item, registered }: { item: Awaited<ReturnType<typeof getReview>>; registered?: string[] }) {
-  const navigate = useNavigate()
-  const [standardId, setStandardId] = useState(registered?.[0] ?? item?.correctedStandardId ?? item?.standardId ?? item?.candidates[0]?.standardId ?? '')
-  const [saving, setSaving] = useState(false)
+function rowText(row: SourceRow | null) { return row ? Object.entries(row.cells).filter(([, value]) => value && value !== '-').map(([key, value]) => `${key}: ${value.replaceAll('<br>', '\n')}`).join(' / ') : '원문 문맥을 조회할 수 없습니다.' }
+
+function Detail({ data: { item, standards, contexts }, registeredId, onSaved }: { data: DetailData; registeredId: string | null; onSaved: () => void }) {
+  const { user } = useAuth()
+  const registered = standards.find(row => row[0] === registeredId)
+  const [standardId, setStandardId] = useState(registered?.[0] ?? (item.status === 'excluded' ? '' : currentStandardId(item) ?? item.candidates[0]?.standardId ?? ''))
   const [note, setNote] = useState('')
-  const [toast, setToast] = useState<string | null>(null)
-
-  const back = <button className="btn" onClick={() => navigate('/hr/review')}><Icon name="arrow-left" /> 정규화 검토</button>
-  if (!item) {
-    return (
-      <div>
-        <div className="page-head"><h1 className="page-title">정규화 검토 · 항목 상세</h1>{back}</div>
-        <div className="card"><EmptyState>검토 항목을 찾을 수 없습니다.</EmptyState></div>
-      </div>
-    )
-  }
-
-  const badge = confidenceBadge(item)
-  const top = item.candidates[0]
-  const done = item.status !== 'pending'
-  const save = async () => {
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [showAll, setShowAll] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const [exclude, setExclude] = useState(false)
+  const candidates = [...item.candidates].sort((a, b) => b.score - a.score).slice(0, 10)
+  const matching = standards.filter(row => row.some(value => value.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())))
+  const changed = standardId !== currentStandardId(item)
+  const newlyRegistered = Boolean(registered && standardId === registeredId)
+  const requiresReason = exclude || (changed && !newlyRegistered)
+  const selectedName = standardName(item, standards, standardId)
+  async function save(decision: ReviewDecision) {
     if (saving) return
-    setSaving(true)
+    setSaving(true); setError('')
     try {
-      await submitReview(item.id, standardId, note)
-      navigate('/hr/review', { state: { reviewed: true } })
-    } catch { setToast('검토 결과를 저장하지 못했습니다.') } finally { setSaving(false) }
+      await submitReview(item.id, { decision, standardId: decision === 'exclude' ? null : standardId, note, actor: user?.name ?? '' })
+      onSaved()
+    } catch (error) { setError(error instanceof Error ? error.message : '판정 결과를 저장하지 못했습니다.') }
+    finally { setSaving(false) }
   }
-
-  return (
-    <div>
-      <div className="crumb">HR 대시보드 / 정규화 검토 / 항목 상세</div>
-      <div className="page-head">
-        <div>
-          <h1 className="page-title">정규화 검토 · 항목 상세</h1>
-          <p className="page-sub">원문과 표준 후보를 비교해 검토 결과를 저장합니다.</p>
-        </div>
-        {back}
-      </div>
-
-      <div className={styles.grid}>
-        <section className="card">
-          <div className={styles.badges}>
-            <span className="badge badge-type">{ENTITY_LABEL[item.entityType]}</span>
-            <span className={badge.className}>{badge.text}</span>
-            {item.reviewReason === 'new' && <span className="badge">신규 등록 후보</span>}
-          </div>
-          <h2 className="section-title">원문 표기 → Jev 정규화 결과</h2>
-          <div className={styles.compare}>
-            <div className={styles.box}><span className="small muted">원문</span><b>{item.originalText}</b></div>
-            <Icon name="arrow-right" />
-            <div className={styles.box}>
-              <span className="small muted">{item.standardId ?? '표준 없음'}</span>
-              <b>{item.standardCandidate || '표준 목록에 없음'}</b>
-            </div>
-          </div>
-
-          <h2 className="section-title">비교한 후보</h2>
-          {item.candidates.length === 0 ? <p className="muted">비교할 표준 후보가 없습니다.</p> : (
-            <ol className={styles.candidates}>
-              {item.candidates.map((c, i) => (
-                <li key={c.standardId}>
-                  <div className={styles.candHead}>
-                    <span>{i + 1}위 <b>{c.standardId}</b> {c.name}</span>
-                    <span>{c.score.toFixed(2)}</span>
-                  </div>
-                  <div className={styles.bar}><div style={{ width: `${c.score * 100}%` }} /></div>
-                </li>
-              ))}
-            </ol>
-          )}
-
-          <h2 className="section-title">판정 근거</h2>
-          <p className={styles.reason}>{item.reason}</p>
-          <p className="small muted">같은 표기 {item.occurrenceCount}건 · 대상 {item.memberIds.join(', ')}</p>
-        </section>
-
-        <section className="card">
-          <h2 className="section-title">원문 위치</h2>
-          <p className="muted">{item.context.fileName} · {item.context.row.line}행</p>
-          <ContextRow row={item.context.previousRow} dim />
-          <ContextRow row={item.context.row} />
-          <ContextRow row={item.context.nextRow} dim />
-
-          <label className="label" htmlFor="final">최종 정규화 값</label>
-          <select
-            id="final" className="input" value={standardId} disabled={done || (!top && !registered)}
-            onChange={e => setStandardId(e.target.value)}
-          >
-            {!top && !registered && <option value="">표준 후보 없음 · 신규 표준 등록 필요</option>}
-            {registered && !item.candidates.some(c => c.standardId === registered[0]) &&
-              <option value={registered[0]}>{registered[0]} {registered[1]}</option>}
-            {item.candidates.map(c => <option key={c.standardId} value={c.standardId}>{c.standardId} {c.name}</option>)}
-          </select>
-
-          <label className="label" htmlFor="note" style={{ marginTop: 12 }}>검토 메모</label>
-          <textarea
-            id="note" className="input" placeholder="필요한 경우 메모를 남기세요" disabled={done}
-            value={note} onChange={e => setNote(e.target.value)}
-          />
-
-          <div className={styles.actions}>
-            <button className="btn btn-primary" disabled={saving || done || !standardId} onClick={save}>검토 저장</button>
-            <button className="btn" disabled={saving || done} onClick={() => navigate(`/hr/standards/new?review=${encodeURIComponent(item.id)}`)}>신규 표준 등록</button>
-          </div>
-          {done && <p className="small muted">{item.reviewedAt} 검토 완료된 항목입니다.</p>}
-        </section>
-      </div>
-
-      {toast && <Toast title={toast} onClose={() => setToast(null)} />}
-    </div>
-  )
-}
-
-// 원문 위치에 보여 줄 칸 (주요성과 같은 긴 줄글은 제외)
-const KEY_CELLS = ['프로젝트', '고객사', '수행역할', '보유기술', '시작일', '종료일']
-
-function ContextRow({ row, dim }: { row: SourceRow | null; dim?: boolean }) {
-  if (!row) return null
-  const cells = KEY_CELLS.map(k => [k, row.cells[k]] as const).filter(([, v]) => v && v !== '-')
-  return (
-    <dl className={`${styles.row} ${dim ? styles.dim : ''}`}>
-      <span className="small muted">{row.line}행</span>
-      {(dim ? cells.slice(0, 3) : cells).map(([k, v]) => (
-        <div key={k}><dt>{k}</dt><dd>{text(v)}</dd></div>
-      ))}
-    </dl>
-  )
+  return <>
+    <div className={styles.actions}><h2>“{item.originalText}” · {ENTITY_LABEL[item.entityType]}</h2><span className="badge">{item.occurrenceCount}건 · 파일 {new Set(item.sources.map(source => source.fileId)).size}개</span><span className="badge badge-recheck">{REVIEW_STATUS[item.status]}</span></div>
+    <h3>원문 문맥</h3>
+    {(showAll ? contexts : contexts.slice(0, 2)).map((context, index) => <div className={styles.context} key={`${context.fileId}:${context.line}:${index}`}><span>{context.fileName} {context.line}행</span><div><p>{rowText(context.row)}</p><details><summary>앞뒤 문맥 보기</summary>{context.previousRow && <p>{context.previousRow.line}행 · {rowText(context.previousRow)}</p>}{context.nextRow && <p>{context.nextRow.line}행 · {rowText(context.nextRow)}</p>}{!context.previousRow && !context.nextRow && <p>추가 문맥이 없습니다.</p>}</details></div></div>)}
+    {contexts.length > 2 && <button className={styles.more} aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? '문맥 접기' : `+ ${contexts.length - 2}건 더 보기`}</button>}
+    <h3>표준 후보 상위 10개</h3>
+    {!candidates.length ? <p className="muted">표준 후보가 없습니다. 기존 표준을 검색하거나 신규 표준을 등록해 주세요.</p> : <div className={styles.tableWrap}><table className={`table ${styles.table}`}><thead><tr><th aria-label="선택" /><th>ID</th><th>공식명</th><th>점수</th><th>판정 근거</th></tr></thead><tbody>{candidates.map(candidate => <tr key={candidate.standardId} className={!exclude && standardId === candidate.standardId ? styles.selected : ''}><td><input type="radio" name="candidate" aria-label={`${candidate.standardId} ${candidate.name} 선택`} checked={!exclude && standardId === candidate.standardId} disabled={saving} onChange={() => { setStandardId(candidate.standardId); setExclude(false) }} /></td><td>{candidate.standardId}</td><td>{candidate.name}</td><td>{candidate.score.toFixed(2)}</td><td>{candidate.reason ?? (typeof candidate.attrs.reason === 'string' ? candidate.attrs.reason : '개별 판정 근거 없음')}</td></tr>)}</tbody></table></div>}
+    <p className={styles.reason}>Jev 판정: {item.reason || '판정 근거가 제공되지 않았습니다.'} · 확신도 {item.confidence.toFixed(2)}</p>
+    {searchOpen && <section aria-label="다른 표준 검색"><label className="label" htmlFor="standard-search">표준 ID 또는 명칭 검색</label><input id="standard-search" className="input" value={search} onChange={event => setSearch(event.target.value)} />
+      <label className="label" htmlFor="final-standard">기존 표준 선택</label><select id="final-standard" className="input" value={standardId} disabled={saving} onChange={event => { setStandardId(event.target.value); setExclude(false) }}><option value="">표준 선택</option>{!matching.some(row => row[0] === standardId) && standardId && <option value={standardId}>{standardId} {selectedName}</option>}{matching.map(([id, name]) => <option key={id} value={id}>{id} {name}</option>)}</select>{!matching.length && <p className="small muted">검색된 표준이 없습니다.</p>}</section>}
+    {registered && <p className="small">새로 등록한 표준: {registered[0]} {registered[1]} · 연결할 표준으로 선택되었습니다.</p>}
+    <p className="small muted">적용 범위: 같은 원문 {item.occurrenceCount}건 · 대상 {item.memberIds.join(', ') || '없음'}<br />같은 원문 전체에 적용되며 원문과 출처를 보관합니다.</p>
+    <label className="label" htmlFor="review-note">판정 메모{requiresReason ? ' (사유 필수)' : ' (선택)'}</label>
+    <textarea id="review-note" className="input" value={note} disabled={saving} aria-required={requiresReason} onChange={event => setNote(event.target.value)} />
+    <div className={styles.actions}><button className="btn" disabled={saving} aria-pressed={exclude} onClick={() => setExclude(!exclude)}>엔티티로 만들지 않음</button><Link className="btn" aria-disabled={saving} onClick={event => { if (saving) event.preventDefault() }} to={`/hr/standards/new?review=${encodeURIComponent(item.id)}`}>신규 표준으로 등록</Link><button className="btn" disabled={saving} aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>다른 표준 검색</button>
+      <button className="btn btn-primary" disabled={saving || (!exclude && !standardId) || (requiresReason && !note.trim())} onClick={() => void save(exclude ? 'exclude' : newlyRegistered ? 'register' : 'link')}>{saving ? '저장 중…' : exclude ? `만들지 않음 · ${item.occurrenceCount}건 저장` : `${standardId || '표준'}에 연결 · ${item.occurrenceCount}건`}</button></div>
+    {exclude && <p className="small muted">표준 엔티티를 만들거나 연결하지 않고 원문을 보관합니다.</p>}
+    <FieldError>{error}</FieldError>
+    {item.reviewedAt && <p className="small muted">최근 판정: {new Date(item.reviewedAt).toLocaleString('ko-KR')} · <Link to="/hr/review/history">판정 이력 보기</Link></p>}
+  </>
 }
