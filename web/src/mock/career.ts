@@ -1,51 +1,107 @@
 import './resetLegacySamples'
 import { readRows } from './standards'
-import { groups, type CareerEntries } from '../config/careerFields'
-import { statusOf, submissionEntries, type CareerStatus, type Submission, type CareerDraft, type CareerRecord } from '../domain/career'
+import { groups, type CareerEntries, type Section } from '../config/careerFields'
+import { hasCareerRows, statusOf, submissionEntries, type CareerStatus, type Submission, type CareerDraft, type CareerRecord, type CareerImportIssue } from '../domain/career'
 
 const storageKey = (userId: string) => `jevra.career.direct.${userId}`
-function parseEntries(source: unknown): CareerEntries {
-  if (!source || typeof source !== 'object') return {}
-  const entries: CareerEntries = {}
-  for (const group of groups) {
-    const rows = (source as Record<string, unknown>)[group]
-    if (Array.isArray(rows)) {
-      entries[group] = rows.filter(row => typeof row?.id === 'string' && row.values
-        && typeof row.values === 'object' && Object.values(row.values).every(value => typeof value === 'string'))
-    }
+const statuses: CareerStatus[] = ['pending', 'revision', 'approved', 'graph-error', 'applied']
+
+/** 저장소 값이 화면에서 쓰는 구조와 다르면 조회 실패로 알린다. 저장된 원본은 고치거나 지우지 않는다. */
+class CareerStorageError extends Error {
+  constructor() {
+    super('저장된 경력 데이터의 형식이 올바르지 않습니다.')
+    this.name = 'CareerStorageError'
   }
-  return entries
+}
+
+type Stored = Record<string, unknown>
+const isObject = (value: unknown): value is Stored => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isString = (value: unknown): value is string => typeof value === 'string'
+const isSection = (value: unknown): value is Section => isString(value) && (groups as string[]).includes(value)
+type RowRef = CareerDraft['deletedRows'][number]
+const optional = (value: unknown, check: (value: unknown) => boolean) => value === undefined || check(value)
+const arrayOf = <T>(value: unknown, check: (item: unknown) => item is T): value is T[] => Array.isArray(value) && value.every(check)
+const isRowRef = (value: unknown): value is RowRef => isObject(value) && isSection(value.group) && isString(value.id)
+const isRowRefs = (value: unknown) => arrayOf(value, isRowRef)
+const isImportInfo = (value: unknown): value is NonNullable<CareerDraft['importInfo']> => isObject(value) && isString(value.name) && typeof value.size === 'number'
+const isIssue = (value: unknown): value is CareerImportIssue => isObject(value) && isSection(value.group)
+  && [value.entryId, value.field, value.message].every(isString)
+
+function isEntries(value: unknown): value is CareerEntries {
+  return isObject(value) && groups.every(group => optional(value[group], rows => Array.isArray(rows) && rows.every(row =>
+    isObject(row) && isString(row.id) && isObject(row.values) && Object.values(row.values).every(isString))))
+}
+
+function isSubmission(value: unknown): value is Submission {
+  if (!isObject(value) || !isString(value.id) || !(value.createdAt === null || isString(value.createdAt))) return false
+  const meta = optional(value.status, status => isString(status) && (statuses as string[]).includes(status))
+    && optional(value.note, isString) && optional(value.template, item => typeof item === 'boolean')
+    && optional(value.normalized, isEntries) && optional(value.deletedRows, isRowRefs)
+    && optional(value.importInfo, isImportInfo)
+  if (value.kind === 'direct') return meta && isEntries(value.entries)
+  return meta && value.kind === 'file' && isString(value.name) && typeof value.size === 'number' && optional(value.extracted, isEntries)
+}
+
+function toDraft(value: unknown): CareerDraft {
+  if (!isObject(value) || !isEntries(value.entries) || !optional(value.deletedRows, isRowRefs)
+    || !optional(value.revisionId, isString) || !optional(value.issues, issues => arrayOf(issues, isIssue))
+    || !optional(value.duplicateRows, isRowRefs) || !optional(value.importInfo, isImportInfo)) {
+    throw new CareerStorageError()
+  }
+  const { entries, deletedRows, revisionId, issues, duplicateRows, importInfo } = value
+  return {
+    entries, deletedRows: isRowRefs(deletedRows) ? deletedRows : [],
+    ...(isString(revisionId) ? { revisionId } : {}),
+    ...(arrayOf(issues, isIssue) ? { issues } : {}),
+    ...(isRowRefs(duplicateRows) ? { duplicateRows } : {}),
+    ...(isImportInfo(importInfo) ? { importInfo } : {}),
+  }
+}
+
+function readStored(userId: string): Stored {
+  const raw = localStorage.getItem(storageKey(userId))
+  if (raw === null) return {}
+  let stored: unknown
+  try { stored = JSON.parse(raw) } catch { throw new CareerStorageError() }
+  if (!isObject(stored)) throw new CareerStorageError()
+  return stored
 }
 
 export function readCareer(userId: string): CareerRecord {
-  const raw = localStorage.getItem(storageKey(userId))
-  const stored = JSON.parse(raw ?? '{}')
-  if (stored?.version === 1 && Array.isArray(stored.submissions)) {
-    return { entries: parseEntries(stored.entries), submissions: stored.submissions, registered: Object.hasOwn(stored, 'registered') ? parseEntries(stored.registered) : registeredEntries(stored.submissions) }
+  const stored = readStored(userId)
+  if (Object.hasOwn(stored, 'version')) {
+    const { version, entries, submissions, registered } = stored
+    if (version !== 1 || !isEntries(entries) || !arrayOf(submissions, isSubmission)
+      || !optional(registered, isEntries)) throw new CareerStorageError()
+    return { entries, submissions, registered: isEntries(registered) ? registered : registeredEntries(submissions) }
   }
-  const entries = parseEntries(stored)
-  const hasEntries = Object.values(entries).some(rows => rows.length)
+  // 버전 정보가 없는 이전 직접 입력 형식은 경력 항목 자체를 저장했다.
+  if (!isEntries(stored)) throw new CareerStorageError()
+  const entries = pickEntries(stored)
   return {
     entries, registered: {},
-    submissions: hasEntries ? [{ id: 'previous-direct', kind: 'direct', createdAt: null, entries }] : [],
+    submissions: hasCareerRows(entries) ? [{ id: 'previous-direct', kind: 'direct', createdAt: null, entries }] : [],
   }
 }
+
+const pickEntries = (entries: CareerEntries): CareerEntries =>
+  Object.fromEntries(groups.flatMap(group => entries[group] ? [[group, entries[group]]] : []))
 
 function registeredEntries(submissions: Submission[]): CareerEntries {
   const applied = submissions.find(item => statusOf(item) === 'applied')
-  return parseEntries(applied?.normalized ?? (applied ? submissionEntries(applied) : {}))
+  return pickEntries(applied?.normalized ?? (applied ? submissionEntries(applied) : {}))
 }
 
 function storeCareer(userId: string, entries: CareerEntries, submissions: Submission[], draft?: CareerDraft | null, registered?: CareerEntries) {
-  const previous = JSON.parse(localStorage.getItem(storageKey(userId)) ?? '{}')
+  const previous = readStored(userId)
   const nextDraft = draft === undefined ? previous.draft : draft
-  const nextRegistered = registered ?? (Object.hasOwn(previous, 'registered') ? parseEntries(previous.registered) : registeredEntries(previous.submissions ?? []))
+  const nextRegistered = registered ?? readCareer(userId).registered
   localStorage.setItem(storageKey(userId), JSON.stringify({ version: 1, entries, submissions, registered: nextRegistered, ...(nextDraft ? { draft: nextDraft } : {}) }))
 }
 
 export function readCareerDraft(userId: string): CareerDraft | null {
-  const stored = JSON.parse(localStorage.getItem(storageKey(userId)) ?? '{}')
-  return stored.draft ? { ...stored.draft, entries: parseEntries(stored.draft.entries), deletedRows: stored.draft.deletedRows ?? [] } : null
+  const { draft } = readStored(userId)
+  return draft === undefined || draft === null ? null : toDraft(draft)
 }
 
 export function saveCareerDraft(userId: string, draft: CareerDraft) {
@@ -85,7 +141,7 @@ function saveSubmission(userId: string, item: Submission, revisionId?: string) {
 }
 
 export function saveDirectCareer(userId: string, entries: CareerEntries, revisionId?: string) {
-  if (!revisionId && !Object.values(entries).some(rows => rows.length)) {
+  if (!revisionId && !hasCareerRows(entries)) {
     storeCareer(userId, entries, readCareer(userId).submissions)
     return
   }

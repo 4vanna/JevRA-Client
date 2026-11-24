@@ -4,7 +4,8 @@ import type { User } from '../types'
 import { groups, sections, type Field, type CareerEntries } from '../config/careerFields'
 import { careerTemplate, parseCareerTemplate, sameCareerRow } from '../domain/careerTemplate'
 import { getStandards } from './standards'
-import { statusOf, type CareerRecord, type CareerStatus, type Submission, type CareerDraft, type CareerImportResult, type CareerImportIssue } from '../domain/career'
+import { CareerSubmitError, CareerValidationError, trimDateFields, validateCareerEntries } from '../domain/careerValidation'
+import { deletionTargets, hasCareerRows, type CareerRecord, type CareerStatus, type DeletionTarget, type Submission, type CareerDraft, type CareerImportResult, type CareerImportIssue } from '../domain/career'
 
 export async function getCareer(userId: string): Promise<CareerRecord> {
   return structuredClone(local.readCareer(userId))
@@ -12,6 +13,16 @@ export async function getCareer(userId: string): Promise<CareerRecord> {
 
 export async function getSubmission(userId: string, id: string): Promise<Submission | null> {
   return (await getCareer(userId)).submissions.find(item => item.id === id) ?? null
+}
+
+/** 제출과 함께 삭제 요청 대상의 기존 경력 내용을 돌려준다. */
+export type SubmissionView = { submission: Submission; deletions: DeletionTarget[] }
+
+const submissionViews = (record: CareerRecord): SubmissionView[] =>
+  record.submissions.map(submission => ({ submission, deletions: deletionTargets(submission, record) }))
+
+export async function getSubmissionView(userId: string, id: string): Promise<SubmissionView | null> {
+  return submissionViews(await getCareer(userId)).find(view => view.submission.id === id) ?? null
 }
 
 export async function submitDirectCareer(userId: string, entries: CareerEntries, revisionId?: string): Promise<void> {
@@ -26,7 +37,7 @@ export async function updateSubmission(userId: string, id: string, status: Caree
   return structuredClone(local.transitionSubmission(userId, id, status, note))
 }
 
-export type QueueItem = { person: User; submission: Submission }
+export type QueueItem = SubmissionView & { person: User }
 
 export async function getManagerReports(): Promise<User[]> {
   return structuredClone(managerReports)
@@ -35,20 +46,21 @@ export async function getManagerReports(): Promise<User[]> {
 export async function getManagerQueue(): Promise<QueueItem[]> {
   const people = await getManagerReports()
   const queues = await Promise.all(people.map(async person =>
-    (await getCareer(person.id)).submissions.map(submission => ({ person, submission })),
+    submissionViews(await getCareer(person.id)).map(view => ({ person, ...view })),
   ))
   return queues.flat()
 }
 
+/** 제출 이력이 아닌 구성원별 현재 등록 경력의 프로젝트로 후보를 만든다. */
 export async function getAppliedCandidates() {
-  const queue = await getManagerQueue()
-  return queue.flatMap(({ person, submission }) => statusOf(submission) === 'applied'
-    ? (submission.normalized?.projects ?? []).map(({ id, values }) => ({
-      id: `${submission.id}-${id}`, name: person.name, project: values['프로젝트명'], company: values['고객사'],
-      skills: values['프로젝트 사용 기술'], role: values['수행 역할'],
-      period: [values['시작일'], values['종료일']].filter(Boolean).join('–') || '기간 없음',
-      status: '반영 완료', reference: '저장된 경력 · 프로젝트 수행이력',
-    })) : [])
+  const people = await getManagerReports()
+  const records = await Promise.all(people.map(async person => ({ person, record: await getCareer(person.id) })))
+  return records.flatMap(({ person, record }) => (record.registered?.projects ?? []).map(({ id, values }) => ({
+    id: `${person.id}:projects:${id}`, name: person.name, project: values['프로젝트명'], company: values['고객사'],
+    skills: values['프로젝트 사용 기술'], role: values['수행 역할'],
+    period: [values['시작일'], values['종료일']].filter(Boolean).join('–') || '기간 없음',
+    status: '반영 완료', reference: '저장된 경력 · 프로젝트 수행이력',
+  })))
 }
 
 export type { CareerDraft, CareerImportResult, CareerImportIssue } from '../domain/career'
@@ -109,28 +121,16 @@ export async function importCareerMarkdown(userId: string, file: { name: string;
 }
 
 export async function submitCareerTemplate(userId: string, draft: CareerDraft): Promise<void> {
-  if (draft.issues?.length) throw new Error('업로드한 내용의 확인 필요 항목을 확인해 주세요.')
+  if (draft.issues?.length) throw new CareerSubmitError('업로드한 내용의 확인 필요 항목을 확인해 주세요.')
   const record = await getCareer(userId)
   const registered = record.registered ?? {}
-  const { entries } = omitRegistered(populated(draft.entries), registered)
-  if ((entries.profile?.length ?? 0) > 1) throw new Error('프로필 요약은 한 행만 입력해 주세요.')
+  const entries = trimDateFields(omitRegistered(populated(draft.entries), registered).entries)
+  if ((entries.profile?.length ?? 0) > 1) throw new CareerSubmitError('프로필 요약은 한 행만 입력해 주세요.')
   const deletedRows = draft.deletedRows.filter(({ group, id }) => registered[group]?.some(row => row.id === id))
-  if (!Object.values(entries).some(rows => rows?.length) && !deletedRows.length) throw new Error('제출할 변경 사항을 입력해 주세요.')
-  for (const group of groups) {
-    const fields = sections[group].fields as Field[]
-    for (const row of entries[group] ?? []) {
-      if (group !== 'profile' && !row.values[fields[0].name]?.trim()) throw new Error(`${fields[0].name}을(를) 입력해 주세요.`)
-      const start = row.values['시작일']
-      const end = row.values['종료일']
-      for (const field of fields) {
-        const value = row.values[field.name]?.trim()
-        if (value && field.kind === 'date' && !(field.name === '종료일' && ['현재', '진행 중'].includes(value))
-          && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value)) {
-          throw new Error(`${field.name} 날짜를 확인해 주세요.`)
-        }
-      }
-      if (start && end && /^\d{4}-/.test(start) && /^\d{4}-/.test(end) && end < start) throw new Error('종료일은 시작일 이후여야 합니다.')
-    }
+  if (!hasCareerRows(entries) && !deletedRows.length) {
+    throw new CareerSubmitError(draft.deletedRows.length ? '선택한 삭제 대상이 이미 등록된 경력에 없어요. 화면을 새로 불러와 다시 확인해 주세요.' : '제출할 변경 사항을 입력해 주세요.')
   }
+  const invalid = validateCareerEntries(entries)
+  if (invalid) throw new CareerValidationError(invalid)
   local.saveTemplateSubmission(userId, { ...draft, entries, deletedRows })
 }

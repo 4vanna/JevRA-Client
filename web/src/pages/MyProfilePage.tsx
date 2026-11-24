@@ -5,10 +5,10 @@ import { useAuth } from '../contexts/AuthContext'
 import { profileFields, ROLE_LABEL } from '../domain/profile'
 import type { Prefill } from '../domain/profile'
 import { getProfile } from '../services/profile'
-import { getCareer, getSubmission } from '../services/career'
+import { getCareer, getSubmissionView, type SubmissionView } from '../services/career'
 import { useServiceQuery } from '../hooks/useServiceQuery'
-import { careerStatusLabels, statusOf, submissionEntries, submissionTitle, type CareerRecord, type Submission } from '../domain/career'
-import { SubmissionContent } from './career/SubmissionContent'
+import { careerStatusLabels, hasCareerRows, registeredSkillNames, statusOf, submissionEntries, submissionTitle, type CareerRecord } from '../domain/career'
+import { DeletionRequests, SubmissionContent } from './career/SubmissionContent'
 import styles from './MyProfilePage.module.css'
 
 const formatDate = (value: string | null) => value
@@ -38,10 +38,9 @@ function MyProfile({ career: loadedCareer, profileData, retry }: { career: Caree
   if (!user) return <Navigate to="/login" replace />
 
   const career = params.get('scenario') === 'history-error' ? null : loadedCareer
-  const entries = career?.entries ?? {}
   const submissions = career?.submissions ?? []
   const [[, team], ...profile] = profileFields(profileData)
-  const skills = entries.expertise?.map(entry => entry.values['보유 기술']).filter(Boolean) ?? []
+  const skills = registeredSkillNames(career?.registered)
 
   return (
     <div className={styles.page}>
@@ -64,7 +63,7 @@ function MyProfile({ career: loadedCareer, profileData, retry }: { career: Caree
             <p>{team} · {ROLE_LABEL[user.role]}</p>
           </div>
           <dl className={styles.attributes}>
-            {[...profile, ['보유 기술', [...new Set(skills)].join(' · ') || '–']].map(([label, value]) => (
+            {[...profile, ['보유 기술', skills.join(' · ') || '–']].map(([label, value]) => (
               <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
             ))}
           </dl>
@@ -111,7 +110,7 @@ export function SubmissionPage({ saved = false }: { saved?: boolean }) {
   const { id = '' } = useParams()
   const [params, setParams] = useSearchParams()
   const userId = user?.id ?? ''
-  const query = useServiceQuery(useCallback(() => getSubmission(userId, id), [userId, id]))
+  const query = useServiceQuery(useCallback(() => getSubmissionView(userId, id), [userId, id]))
   if (!user) return <Navigate to="/login" replace />
   if (query.loading) return <p role="status">불러오는 중…</p>
   if (query.error || params.get('scenario') === 'detail-error') return (
@@ -124,14 +123,18 @@ export function SubmissionPage({ saved = false }: { saved?: boolean }) {
     </div>
   )
   if (!query.data) return <Navigate to="/me" replace />
-  return <SubmissionDetail item={query.data} saved={saved} />
+  return <SubmissionDetail {...query.data} saved={saved} />
 }
 
-function SubmissionDetail({ item, saved }: { item: Submission; saved: boolean }) {
+function SubmissionDetail({ submission: item, deletions, saved }: SubmissionView & { saved: boolean }) {
   const original = submissionEntries(item)
-  const hasContent = Object.values(original).some(rows => rows.length)
+  const hasContent = hasCareerRows(original)
   const compare = saved && statusOf(item) === 'applied'
   const normalized = item.normalized ?? {}
+  const submitted = <>
+    {hasContent && <SubmissionContent entries={original} compare={compare ? normalized : undefined} />}
+    <DeletionRequests deletions={deletions} applied={statusOf(item) === 'applied'} />
+  </>
   return (
     <div className={styles.page}>
       <header>
@@ -143,16 +146,16 @@ function SubmissionDetail({ item, saved }: { item: Submission; saved: boolean })
         <div className={`${styles.columns} ${styles.comparison}`}>
           <section className={`card ${styles.detail}`}>
             <h2 className="section-title">내가 제출한 내용</h2>
-            {hasContent ? <SubmissionContent entries={original} compare={normalized} /> : <EmptyState>파일 원문은 보관하지 않습니다.</EmptyState>}
+            {hasContent || deletions.length ? submitted : <EmptyState>{item.kind === 'file' ? '파일 원문은 보관하지 않습니다.' : '제출된 경력 항목이 없습니다.'}</EmptyState>}
           </section>
           <section className={`card ${styles.detail}`}>
             <h2 className="section-title">최종 저장된 내용</h2>
-            {hasContent ? <SubmissionContent entries={normalized} compare={original} /> : <EmptyState>추출된 경력 항목이 없습니다.</EmptyState>}
+            {hasCareerRows(normalized) ? <SubmissionContent entries={normalized} compare={original} /> : <EmptyState>{item.kind === 'file' ? '추출된 경력 항목이 없습니다.' : '저장된 경력 항목이 없습니다.'}</EmptyState>}
           </section>
         </div>
       ) : (
         <section className={`card ${styles.detail}`}>
-          {hasContent ? <SubmissionContent entries={original} /> : item.kind === 'file' && (
+          {hasContent || deletions.length ? submitted : item.kind === 'file' && (
             <><h2 className="section-title">{item.name}</h2>
               <p className="muted">{(item.size / 1024).toFixed(1)} KB · 파일명과 제출 일시가 이 기기에 저장되었습니다.</p></>
           )}
