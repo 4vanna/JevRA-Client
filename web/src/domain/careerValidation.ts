@@ -27,9 +27,19 @@ export function validateCareerRow(group: Section, row: { id: string; values: Rec
   const error = (field: string, message: string) => ({ group, entryId: row.id, field, message })
   const [first] = fields
   if (group !== 'profile' && !value(first.name)) return error(first.name, `${sections[group].title}의 ${first.name}을(를) 입력해 주세요.`)
+  // 프로젝트 종료일은 필수이며, 진행 중인 프로젝트는 "현재" 대신 예정 종료일(미래 날짜 가능)을 적는다.
+  const projectEnd = (name: string) => group === 'projects' && name === '종료일'
   for (const { name, kind } of fields) {
+    if (kind !== 'date') continue
     const date = value(name)
-    if (kind !== 'date' || !date || (name === '종료일' && ongoing.includes(date))) continue
+    if (!date) {
+      if (projectEnd(name)) return error(name, '프로젝트 종료일을 입력해 주세요. 진행 중이면 예정 종료일을 적어 주세요.')
+      continue
+    }
+    if (name === '종료일' && ongoing.includes(date)) {
+      if (projectEnd(name)) return error(name, '진행 중인 프로젝트는 예정 종료일을 YYYY-MM-DD로 입력해 주세요.')
+      continue
+    }
     if (!isCalendarDate(date)) return error(name, `${name} 날짜를 YYYY-MM-DD 형식의 실제 날짜로 확인해 주세요.`)
   }
   const start = value('시작일')

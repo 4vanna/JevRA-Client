@@ -19,7 +19,8 @@ export type CareerEditor = {
 }
 
 const labels: Record<string, string> = { 프로젝트명: '프로젝트', '프로젝트 사용 기술': '보유기술 (활용 기술)', '주요성과 및 수행 내용': '주요성과' }
-const placeholder = (name: string, label: string, readOnly: boolean) => name.includes('경력') || name === '근속연수' ? 'N년 N개월'
+const placeholder = (group: Section, name: string, label: string, readOnly: boolean) => name.includes('경력') || name === '근속연수' ? 'N년 N개월'
+  : group === 'projects' && name === '종료일' ? 'YYYY-MM-DD (예정일 가능)'
   : name.includes('일') ? 'YYYY-MM-DD' : readOnly ? '표준에서 자동' : label
 
 export function CareerFieldInput({ editor, group, row, definition, readOnly }: {
@@ -39,7 +40,7 @@ export function CareerFieldInput({ editor, group, row, definition, readOnly }: {
     {kind === 'long' ? <textarea {...common} onChange={event => change(event.target.value)} />
       : choices ? <select {...common} onChange={event => change(event.target.value)}><option value="">선택</option>{value && !choices.includes(value) && <option value={value}>{value}</option>}{choices.map(choice => <option key={choice}>{choice}</option>)}</select>
       : <input {...common} readOnly={readOnly !== undefined} title={readOnly} list={category ? `${id}-options` : undefined}
-        placeholder={placeholder(name, label, readOnly !== undefined)} onChange={event => change(event.target.value)} />}
+        placeholder={placeholder(group, name, label, readOnly !== undefined)} onChange={event => change(event.target.value)} />}
     {category && <datalist id={`${id}-options`}>{(catalog[category] ?? []).map(([standardId, standardName]) => <option key={standardId} value={standardName} />)}</datalist>}
     {issue && <span className={styles.reviewHint}>{issue.message}<button type="button" onClick={() => confirm(group, row.id, name)}>확인 완료</button></span>}
   </label>
