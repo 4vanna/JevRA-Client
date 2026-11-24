@@ -15,18 +15,18 @@ type Item = { to: string; label: string; icon: string; end?: boolean; match?: (p
 // Figma 00-2 역할별 사이드바
 const NAV: Record<UserRole, Item[]> = {
   hr: [
-    { to: '/hr/graph',      label: '인재 관리', icon: graphIcon },
+    { to: '/hr/graph',      label: '인재 분석', icon: graphIcon },
     // 정규화 검토 등 대시보드 하위 화면에서도 '대시보드'를 현재 메뉴로 표시 (Figma 01-1)
     { to: '/hr',            label: '대시보드',  icon: homeIcon, match: p => p.startsWith('/hr') && !p.startsWith('/hr/graph') },
     { to: '/career/upload', label: '경력 입력', icon: entryIcon },
   ],
   pm: [
-    { to: '/pm/graph',      label: '인재 관리', icon: graphIcon },
+    { to: '/pm/graph',      label: '인재 분석', icon: graphIcon },
     { to: '/career/upload', label: '경력 입력', icon: entryIcon },
   ],
   employee: [{ to: '/career/upload', label: '경력 입력', icon: entryIcon }],
   manager: [
-    { to: '/pm/graph', label: '인재 관리', icon: graphIcon },
+    { to: '/pm/graph', label: '인재 분석', icon: graphIcon },
     { to: '/career/upload', label: '경력 입력', icon: entryIcon },
     { to: '/manager/review', label: '평가', icon: evaluationIcon, match: path => path.startsWith('/manager/') },
   ],

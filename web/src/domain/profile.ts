@@ -1,6 +1,6 @@
 import type { UserRole } from '../types'
 
-export const ROLE_LABEL: Record<UserRole, string> = { hr: 'HR', pm: 'PM', employee: '사원', manager: '상급자' }
+export const ROLE_LABEL: Record<UserRole, string> = { hr: 'HR', pm: 'PM', employee: '일반 구성원', manager: '팀장' }
 
 export type Prefill = { values: string[]; reason: string }
 

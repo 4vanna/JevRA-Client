@@ -196,7 +196,7 @@ function Processing({ person, id, submission }: { person: User; id: string; subm
   const complete = status === 'applied'
   const failed = status === 'graph-error'
   const stages = [
-    ['상급자 승인', '완료'],
+    ['팀장 승인', '완료'],
     ['백엔드 정규화', complete || failed ? '완료' : '요청됨 · 처리 중'],
     ['DB 저장', complete || failed ? '완료' : '정규화 완료 후 진행'],
     ['그래프 노드·관계 반영', complete ? '완료' : failed ? '실패 · 그래프 서버 연결 오류' : 'DB 저장 후 진행'],

@@ -9,8 +9,7 @@ import registerIcon from '../../assets/figma/register.svg'
 import standardsIcon from '../../assets/figma/standards.svg'
 import searchIcon from '../../assets/figma/user-search.svg'
 import menuIcon from '../../assets/figma/user-menu.svg'
-import alternateMenuIcon from '../../assets/figma/user-menu-alt.svg'
-import pmCheck from '../../assets/figma/pm-check.svg'
+import { ROLE_LABEL } from '../../domain/profile'
 import { Modal } from '../../components/Modal'
 import { getUsers, updateUser } from '../../services/users'
 import { UserActionModal, type UserAction } from './UserActionModal'
@@ -116,7 +115,7 @@ export function HrDashboardPage() {
             <table className="table">
               <colgroup><col /><col /><col /><col /><col /><col /></colgroup>
               <thead>
-                <tr><th>이름</th><th>팀</th><th>직무</th><th>직책</th><th>PM 권한</th><th aria-label="메뉴" /></tr>
+                <tr><th>이름</th><th>팀</th><th>직무</th><th>직책</th><th>역할</th><th aria-label="메뉴" /></tr>
               </thead>
               <tbody>
                 {shown.map(u => (
@@ -125,14 +124,14 @@ export function HrDashboardPage() {
                     <td>{u.team}</td>
                     <td>{u.job}</td>
                     <td>{u.title}</td>
-                    <td>{u.pm ? <img src={pmCheck} alt="있음" /> : '–'}</td>
+                    <td>{ROLE_LABEL[u.role]}</td>
                     <td className={styles.menuCell}>
-                      <button className={styles.kebab} aria-label={`${u.name} 메뉴`} aria-expanded={menuFor === u.id} onClick={() => setMenuFor(menuFor === u.id ? null : u.id)}><img src={u.pm ? alternateMenuIcon : menuIcon} alt="" /></button>
+                      <button className={styles.kebab} aria-label={`${u.name} 메뉴`} aria-expanded={menuFor === u.id} onClick={() => setMenuFor(menuFor === u.id ? null : u.id)}><img src={menuIcon} alt="" /></button>
                       {menuFor === u.id && (
                         <div className={styles.menu} onKeyDown={event => { if (event.key === 'Escape') setMenuFor(null) }}>
                           {([
                             ['team', '팀 수정'], ['job', '직무 수정'], ['title', '직책 수정'],
-                            ['permission', u.pm ? 'PM 권한 회수' : 'PM 권한 부여'], ['delete', '사용자 삭제'],
+                            ['role', '역할 변경'], ['delete', '사용자 삭제'],
                           ] as const).map(([action, label]) => (
                             <button key={action} onClick={() => { setMenuFor(null); setEditing({ id: u.id, action }) }}>{label}</button>
                           ))}
@@ -167,7 +166,8 @@ export function HrDashboardPage() {
       {editing && editedUser && directory && (
         <UserActionModal key={editing.action} action={editing.action} user={editedUser} choices={directory}
           onClose={() => setEditing(null)} onSave={async value => {
-            if (params.get('scenario') === 'team-save-error' && editing.action === 'team') {
+            if ((params.get('scenario') === 'team-save-error' && editing.action === 'team')
+              || (params.get('scenario') === 'role-save-error' && editing.action === 'role')) {
               setParams({}, { replace: true })
               throw new Error('Demo directory failure')
             }
