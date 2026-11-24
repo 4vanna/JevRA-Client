@@ -18,7 +18,7 @@ export function ReviewDetailPanel({ id, registeredId, onSaved }: { id: string; r
     return { item, standards, contexts }
   }, [id]))
   if (query.loading) return <p role="status">불러오는 중…</p>
-  if (query.error) return <RetryState title="묶음 상세를 불러오지 못했습니다." onRetry={query.refresh} />
+  if (query.error) return <RetryState title="검토 상세를 불러오지 못했습니다." onRetry={query.refresh} />
   if (!query.data?.item) return <div><EmptyState>검토 항목을 찾을 수 없습니다.</EmptyState><Link className="btn" to="/hr/review">정규화 검토 목록</Link></div>
   return <Detail data={query.data as DetailData} registeredId={registeredId} onSaved={() => { query.refresh(); onSaved() }} />
 }
@@ -63,7 +63,7 @@ function Detail({ data: { item, standards, contexts }, registeredId, onSaved }: 
     {searchOpen && <section aria-label="다른 표준 검색"><label className="label" htmlFor="standard-search">표준 ID 또는 명칭 검색</label><input id="standard-search" className="input" value={search} onChange={event => setSearch(event.target.value)} />
       <label className="label" htmlFor="final-standard">기존 표준 선택</label><select id="final-standard" className="input" value={standardId} disabled={saving} onChange={event => { setStandardId(event.target.value); setExclude(false) }}><option value="">표준 선택</option>{!matching.some(row => row[0] === standardId) && standardId && <option value={standardId}>{standardId} {selectedName}</option>}{matching.map(([id, name]) => <option key={id} value={id}>{id} {name}</option>)}</select>{!matching.length && <p className="small muted">검색된 표준이 없습니다.</p>}</section>}
     {registered && <p className="small">새로 등록한 표준: {registered[0]} {registered[1]} · 연결할 표준으로 선택되었습니다.</p>}
-    <p className="small muted">적용 범위: 같은 표기 {item.occurrenceCount}건 · 대상 {item.memberIds.join(', ') || '없음'}<br />선택 묶음 전체에 적용되며 원문과 출처를 보관합니다.</p>
+    <p className="small muted">적용 범위: 같은 원문 {item.occurrenceCount}건 · 대상 {item.memberIds.join(', ') || '없음'}<br />같은 원문 전체에 적용되며 원문과 출처를 보관합니다.</p>
     <label className="label" htmlFor="review-note">판정 메모{requiresReason ? ' (사유 필수)' : ' (선택)'}</label>
     <textarea id="review-note" className="input" value={note} disabled={saving} aria-required={requiresReason} onChange={event => setNote(event.target.value)} />
     <div className={styles.actions}><button className="btn" disabled={saving} aria-pressed={exclude} onClick={() => setExclude(!exclude)}>엔티티로 만들지 않음</button><Link className="btn" aria-disabled={saving} onClick={event => { if (saving) event.preventDefault() }} to={`/hr/standards/new?review=${encodeURIComponent(item.id)}`}>신규 표준으로 등록</Link><button className="btn" disabled={saving} aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>다른 표준 검색</button>

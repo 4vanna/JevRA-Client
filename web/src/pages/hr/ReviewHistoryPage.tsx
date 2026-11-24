@@ -27,7 +27,7 @@ export function ReviewHistoryPage() {
         <div className={styles.compare}><div className={styles.box}><span>변경 전</span><b>{before(selected)}</b></div><span>→</span><div className={styles.box}><span>변경 후</span><b>{after(selected)}</b></div></div>
         <dl className={styles.info}><dt>검토자</dt><dd>{selected.actor}</dd><dt>시각</dt><dd>{time(selected.at)}</dd><dt>적용 범위</dt><dd>{selected.scope ? `같은 표기 ${selected.scope.occurrenceCount}건 · 파일 ${new Set(selected.scope.sources.map(source => source.fileId)).size}개` : '이전 이력에 적용 범위가 기록되지 않았습니다.'}</dd>{selected.scope && <><dt>대상</dt><dd>{selected.scope.memberIds.join(', ') || '없음'}</dd></>}</dl>
         <div className={styles.box}><b>판정 메모</b><p className={styles.note}>{selected.note || '—'}</p></div>
-        <Link className="btn" to={`/hr/review?group=${encodeURIComponent(selected.reviewId)}`}>해당 묶음 보기</Link>
+        <Link className="btn" to={`/hr/review?group=${encodeURIComponent(selected.reviewId)}`}>해당 원문 보기</Link>
       </> : <EmptyState>목록에서 판정 이력을 선택해 주세요.</EmptyState>}</section>
     </div>
   </div>

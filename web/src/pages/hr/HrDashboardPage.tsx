@@ -83,7 +83,7 @@ export function HrDashboardPage() {
       <div className={styles.cards}>
         <button className={`${styles.task} ${styles.taskHot}`} onClick={() => navigate('/hr/review')}>
           <span className={styles.taskTitle}>정규화 검토 <span className={styles.arrow}><Icon name="arrow-right" /></span></span>
-          <span className={styles.pending}><strong>{pending.toLocaleString('ko-KR')}</strong><span>묶음 ({pendingOccurrences.toLocaleString('ko-KR')}건) 검토 대기</span></span>
+          <span className={styles.pending}><strong>{pending.toLocaleString('ko-KR')}</strong><span>개 검토 대기 · 발생 {pendingOccurrences.toLocaleString('ko-KR')}건</span></span>
           <img className={styles.taskIcon} src={reviewIcon} alt="" />
         </button>
         <button className={styles.task} onClick={() => navigate('/hr/standards/new')}>
