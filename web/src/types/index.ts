@@ -27,7 +27,7 @@ export interface FileItem {
   isMock?: boolean
 }
 
-export type ReviewStatus = 'pending' | 'approved' | 'rejected'
+export type ReviewStatus = 'pending' | 'approved' | 'modified' | 'excluded' | 'rejected'
 export type EntityType = 'company' | 'skill' | 'role' | 'project'
 export type ReviewReason = 'undecidable' | 'new'
 
@@ -61,6 +61,7 @@ export interface StandardCandidate {
   name: string
   score: number
   attrs: Record<string, unknown>
+  reason?: string
 }
 
 export interface SourceRow {
@@ -70,7 +71,11 @@ export interface SourceRow {
 }
 
 export interface ReviewHistory {
-  action: 'created' | 'approved' | 'rejected'
+  action: 'created' | 'approved' | 'modified' | 'registered' | 'excluded' | 'rejected'
+  id?: string
+  fromStandardName?: string
+  toStandardName?: string
+  scope?: Pick<ReviewItem, 'occurrenceCount' | 'memberIds' | 'sources'>
   actor: string
   at: string
   fromStandardId: string | null

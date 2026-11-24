@@ -15,6 +15,7 @@ export function confidenceBadge(r: Pick<ReviewItem, 'confidence' | 'status'>) {
 
 /** 표준 엔티티 표시: 검토 후 수정된 값 > AI 후보 > 신규 후보 */
 export function standardLabel(r: ReviewItem, nameOf?: (id: string) => string | undefined) {
+  if (r.status === 'excluded') return '엔티티로 만들지 않음'
   const id = r.correctedStandardId ?? r.standardId
   if (!id) return '신규 후보'
   const name = r.correctedStandardId ? nameOf?.(id) ?? '' : r.standardCandidate

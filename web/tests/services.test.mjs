@@ -207,3 +207,104 @@ test('screens and context do not depend on local storage adapters', () => {
   }
   for (const directory of ['pages', 'components', 'contexts']) inspect(path.join(root, directory))
 })
+
+// Review fixtures live only in this isolated test VM, never in product data.
+function seedReview(a, overrides = {}) {
+  const item = {
+    id: 'review-test', entityType: 'company', originalText: '검증용 표기', standardCandidate: '검증 표준 A',
+    confidence: .54, status: 'pending', standardId: 'A', reviewReason: 'undecidable', correctedStandardId: null,
+    occurrenceCount: 3, memberIds: ['test-member'],
+    sources: [1, 2, 3].map(line => ({ fileId: `test-file-${line}`, line, rowId: `row-${line}`, decisionId: `decision-${line}` })),
+    createdAt: '2026-11-01T00:00:00Z', reviewedAt: null, ...overrides,
+  }
+  const detail = { ...structuredClone(item), candidates: [{ standardId: 'A', name: '검증 표준 A', score: .54, attrs: {} }, { standardId: 'B', name: '검증 표준 B', score: .31, attrs: {} }],
+    reason: '검증 근거', context: { fileId: 'test-file-1', fileName: 'test.md', previousRow: null, row: { rowId: 'row-1', line: 1, cells: { 고객사: '검증용 원문' } }, nextRow: null }, history: [],
+  }
+  const mock = a.load('mock/index.ts')
+  mock.mockReviewItems.push(item)
+  mock.mockReviewDetails[item.id] = detail
+  return { item, detail }
+}
+const reviewInput = (standardId, note = '', decision = 'link') => ({ standardId, note, decision, actor: '검증 HR' })
+
+test('review decisions distinguish approval, modified connection, registration and exclusion with immutable scope', async () => {
+  const a = app()
+  seedReview(a)
+  await a.reviews.submitReview('review-test', reviewInput('A'))
+  assert.equal((await a.reviews.getReview('review-test')).status, 'approved')
+  await assert.rejects(a.reviews.submitReview('review-test', reviewInput('B', '  ')), /사유/)
+  await assert.rejects(a.reviews.submitReview('review-test', reviewInput(null, '', 'exclude')), /사유/)
+  await assert.rejects(a.reviews.submitReview('review-test', reviewInput('absent', '사유')), /표준/)
+  await a.reviews.submitReview('review-test', reviewInput('B', '다른 법인으로 수정'))
+  let detail = await a.reviews.getReview('review-test')
+  assert.equal(detail.status, 'modified')
+  assert.equal(detail.correctedStandardId, 'B')
+  assert.equal(detail.history.at(-1).fromStandardId, 'A')
+  assert.equal(detail.history.at(-1).action, 'modified')
+  assert.equal(detail.history.at(-1).actor, '검증 HR')
+  assert.deepEqual(detail.history.at(-1).scope.sources.map(source => source.decisionId), ['decision-1', 'decision-2', 'decision-3'])
+  detail.history.at(-1).scope.memberIds.push('view mutation')
+  assert.equal((await a.reviews.getReview('review-test')).history.at(-1).scope.memberIds.length, 1)
+  await a.reviews.submitReview('review-test', reviewInput(null, '의미 있는 엔티티가 아님', 'exclude'))
+  detail = await a.reviews.getReview('review-test')
+  assert.equal(detail.status, 'excluded')
+  assert.equal(detail.correctedStandardId, null)
+  assert.equal(detail.originalText, '검증용 표기')
+  assert.equal(detail.history.at(-1).toStandardId, null)
+  const standardId = await a.standards.createStandard('company', ['검증 신규', '검증 법인', '', ''])
+  await a.reviews.submitReview('review-test', reviewInput(standardId, '', 'register'))
+  detail = await a.reviews.getReview('review-test')
+  assert.equal(detail.history.at(-1).action, 'registered')
+  assert.equal(detail.history.at(-1).fromStandardId, null)
+  assert.equal(detail.history.at(-1).toStandardName, '검증 신규')
+  assert.equal((await a.reviews.getReviews()).filter(item => item.status === 'pending').length, 0)
+  assert.equal((await a.reviews.getReviewList())[0].correctedStandardName, '검증 신규')
+  const history = await a.reviews.getReviewHistory()
+  assert.equal(history.length, 4)
+  assert.equal(history.filter(entry => entry.action === 'modified').length, 1)
+  assert.equal(detail.history.length, 4) // Repeated reads never duplicate history.
+})
+
+test('saved review decisions replay after a fresh adapter load and preserve source contexts without invented content', async () => {
+  const a = app()
+  seedReview(a)
+  await a.reviews.submitReview('review-test', reviewInput('B', '수정 근거'))
+  const b = app()
+  for (const [key, value] of a.store) b.store.set(key, value)
+  seedReview(b)
+  const detail = await b.reviews.getReview('review-test')
+  assert.equal(detail.status, 'modified')
+  assert.equal(detail.correctedStandardId, 'B')
+  assert.equal(detail.history.length, 1)
+  assert.equal((await b.reviews.getReviewHistory())[0].scope.occurrenceCount, 3)
+  const contexts = await b.reviews.getReviewContexts('review-test')
+  assert.equal(contexts.length, 3)
+  assert.equal(contexts[0].row.cells.고객사, '검증용 원문')
+  assert.equal(contexts[1].row, null)
+  assert.equal(contexts[1].line, 2)
+  assert.equal((await b.reviews.getReview('review-test')).history.length, 1)
+})
+
+test('legacy rejected corrections migrate to modified connections; exclusion stays distinct; failed writes remain atomic', async () => {
+  const a = app()
+  const { detail } = seedReview(a, { status: 'rejected', correctedStandardId: 'B' })
+  detail.history.push({ action: 'rejected', actor: 'old-hr', at: '2026-11-01T00:00:00Z', fromStandardId: 'A', toStandardId: 'B', note: '이전 수정' })
+  assert.equal((await a.reviews.getReview('review-test')).status, 'modified')
+  assert.equal((await a.reviews.getReviewHistory())[0].action, 'modified')
+  a.store.set('jevra.hr.reviews', JSON.stringify([{ id: 'review-test', standardId: 'B', note: '이전 저장', at: '2026-11-02 12:00' }]))
+  assert.equal((await a.reviews.getReview('review-test')).history.at(-1).action, 'modified')
+  const prior = JSON.stringify(await a.reviews.getReview('review-test'))
+  const saved = a.store.get('jevra.hr.reviews')
+  a.failWrites()
+  await assert.rejects(a.reviews.submitReview('review-test', reviewInput(null, '제외 사유', 'exclude')), /Storage unavailable/)
+  assert.equal(JSON.stringify(await a.reviews.getReview('review-test')), prior)
+  assert.equal(a.store.get('jevra.hr.reviews'), saved)
+})
+
+test('review history orders legacy local timestamps and ISO timestamps by actual time', async () => {
+  const a = app()
+  const { detail } = seedReview(a)
+  detail.history.push({ action: 'approved', actor: 'hr', at: '2026-11-02T00:30:00Z', fromStandardId: 'A', toStandardId: 'A', note: '' })
+  a.store.set('jevra.hr.reviews', JSON.stringify([{ id: 'review-test', standardId: 'B', note: '이전 저장', at: '2026-11-02 23:00' }]))
+  assert.equal(JSON.stringify((await a.reviews.getReviewHistory()).map(entry => entry.at)), JSON.stringify(['2026-11-02 23:00', '2026-11-02T00:30:00Z']))
+})
