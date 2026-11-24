@@ -1,4 +1,5 @@
-import { HashRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+import { createHashRouter, createRoutesFromElements, Navigate, Outlet, Route, RouterProvider } from 'react-router-dom'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { Layout } from './components/Layout'
 import { LoginPage } from './pages/LoginPage'
@@ -8,10 +9,11 @@ import { ReviewDetailPage } from './pages/hr/ReviewDetailPage'
 import { StandardRegisterPage, StandardsListPage } from './pages/hr/StandardsPage'
 import { GraphPage } from './pages/hr/GraphPage'
 import { FileValidationPage, ExtractionPage } from './pages/career/FileProcessingPages'
-import { CareerUploadPage } from './pages/career/CareerUploadPage'
 import { ManagerPrefillPage, ManagerProcessingPage, ManagerReviewPage } from './pages/career/ManagerPages'
 import { MyProfilePage, SubmissionPage } from './pages/MyProfilePage'
 import type { UserRole } from './types'
+
+const CareerUploadPage = lazy(() => import('./pages/career/CareerUploadPage').then(module => ({ default: module.CareerUploadPage })))
 
 function RequireRole({ roles }: { roles: UserRole[] }) {
   const { user } = useAuth()
@@ -19,46 +21,44 @@ function RequireRole({ roles }: { roles: UserRole[] }) {
   return <Outlet />
 }
 
+const router = createHashRouter(createRoutesFromElements(
+  <>
+  <Route path="/login" element={<LoginPage />} />
+
+  <Route element={<Layout />}>
+    <Route path="/me" element={<MyProfilePage />} />
+    <Route path="/me/submissions/:id" element={<SubmissionPage />} />
+    <Route path="/me/submissions/:id/saved" element={<SubmissionPage saved />} />
+    <Route element={<RequireRole roles={['hr']} />}>
+      <Route path="/hr"            element={<HrDashboardPage />} />
+      <Route path="/hr/review"     element={<ReviewListPage />} />
+      <Route path="/hr/review/:id" element={<ReviewDetailPage />} />
+      <Route path="/hr/standards" element={<StandardsListPage />} />
+      <Route path="/hr/standards/new" element={<StandardRegisterPage />} />
+      <Route path="/hr/graph"      element={<GraphPage />} />
+    </Route>
+    <Route element={<RequireRole roles={['pm', 'manager']} />}>
+      <Route path="/pm/graph" element={<GraphPage />} />
+    </Route>
+    <Route element={<RequireRole roles={['hr', 'manager']} />}>
+      <Route path="/career/file-processing" element={<FileValidationPage />} />
+      <Route path="/career/extraction" element={<ExtractionPage />} />
+      <Route path="/career/normalization" element={<ReviewListPage readOnly />} />
+    </Route>
+    <Route element={<RequireRole roles={['manager']} />}>
+      <Route path="/manager/review" element={<ManagerReviewPage />} />
+      <Route path="/manager/prefill/:personId" element={<ManagerPrefillPage />} />
+      <Route path="/manager/processing/:personId/:id" element={<ManagerProcessingPage />} />
+    </Route>
+    <Route element={<RequireRole roles={['hr', 'pm', 'employee', 'manager']} />}>
+      <Route path="/career/upload" element={<Suspense fallback={<p role="status">경력 입력 정보를 불러오는 중…</p>}><CareerUploadPage /></Suspense>} />
+    </Route>
+  </Route>
+
+  <Route path="*" element={<Navigate to="/login" replace />} />
+  </>
+))
+
 export default function App() {
-  return (
-    <AuthProvider>
-      <HashRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-
-          <Route element={<Layout />}>
-            <Route path="/me" element={<MyProfilePage />} />
-            <Route path="/me/submissions/:id" element={<SubmissionPage />} />
-            <Route path="/me/submissions/:id/saved" element={<SubmissionPage saved />} />
-            <Route element={<RequireRole roles={['hr']} />}>
-              <Route path="/hr"            element={<HrDashboardPage />} />
-              <Route path="/hr/review"     element={<ReviewListPage />} />
-              <Route path="/hr/review/:id" element={<ReviewDetailPage />} />
-              <Route path="/hr/standards" element={<StandardsListPage />} />
-              <Route path="/hr/standards/new" element={<StandardRegisterPage />} />
-              <Route path="/hr/graph"      element={<GraphPage />} />
-            </Route>
-            <Route element={<RequireRole roles={['pm', 'manager']} />}>
-              <Route path="/pm/graph" element={<GraphPage />} />
-            </Route>
-            <Route element={<RequireRole roles={['hr', 'manager']} />}>
-              <Route path="/career/file-processing" element={<FileValidationPage />} />
-              <Route path="/career/extraction" element={<ExtractionPage />} />
-              <Route path="/career/normalization" element={<ReviewListPage readOnly />} />
-            </Route>
-            <Route element={<RequireRole roles={['manager']} />}>
-              <Route path="/manager/review" element={<ManagerReviewPage />} />
-              <Route path="/manager/prefill/:personId" element={<ManagerPrefillPage />} />
-              <Route path="/manager/processing/:personId/:id" element={<ManagerProcessingPage />} />
-            </Route>
-            <Route element={<RequireRole roles={['hr', 'pm', 'employee', 'manager']} />}>
-              <Route path="/career/upload" element={<CareerUploadPage />} />
-            </Route>
-          </Route>
-
-          <Route path="*" element={<Navigate to="/login" replace />} />
-        </Routes>
-      </HashRouter>
-    </AuthProvider>
-  )
+  return <AuthProvider><RouterProvider router={router} /></AuthProvider>
 }

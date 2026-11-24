@@ -1,7 +1,10 @@
-import type { CareerEntries } from '../config/careerFields'
+import type { CareerEntries, Section } from '../config/careerFields'
 
 export type CareerStatus = 'pending' | 'revision' | 'approved' | 'graph-error' | 'applied'
-type SubmissionMeta = { id: string; createdAt: string | null; status?: CareerStatus; note?: string; normalized?: CareerEntries }
+export type CareerDraft = { entries: CareerEntries; deletedRows: { group: Section; id: string }[]; revisionId?: string; issues?: CareerImportIssue[]; duplicateRows?: { group: Section; id: string }[]; importInfo?: { name: string; size: number } }
+export type CareerImportIssue = { group: Section; entryId: string; field: string; message: string }
+export type CareerImportResult = { entries: CareerEntries; issues: CareerImportIssue[]; duplicateRows: { group: Section; id: string }[]; importInfo: { name: string; size: number } }
+type SubmissionMeta = { template?: boolean; deletedRows?: CareerDraft['deletedRows']; importInfo?: CareerDraft['importInfo']; id: string; createdAt: string | null; status?: CareerStatus; note?: string; normalized?: CareerEntries }
 type DirectSubmission = SubmissionMeta & { kind: 'direct'; entries: CareerEntries }
 type FileSubmission = SubmissionMeta & { kind: 'file'; name: string; size: number; extracted?: CareerEntries }
 export type Submission = DirectSubmission | FileSubmission
@@ -14,4 +17,4 @@ export const submissionEntries = (item: Submission) => item.kind === 'direct' ? 
 export const submissionTitle = (item: Submission) => item.kind === 'file' ? item.name
   : item.entries.projects?.[0]?.values['프로젝트명'] || '경력 직접 입력'
 
-export type CareerRecord = { entries: CareerEntries; submissions: Submission[] }
+export type CareerRecord = { entries: CareerEntries; submissions: Submission[]; registered?: CareerEntries }
