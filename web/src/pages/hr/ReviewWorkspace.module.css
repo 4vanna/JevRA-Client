@@ -37,6 +37,5 @@
 .info dt { color: var(--mute); }
 .info dd { margin: 0; overflow-wrap: anywhere; }
 .note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.error { color: var(--bad); margin: 0; font-size: 12px; }
 @media (max-width: 1200px) { .reviewGrid { grid-template-columns: minmax(380px, .9fr) minmax(0, 1.1fr); } .historyGrid { grid-template-columns: minmax(0, 1fr) 320px; } }
 @media (max-width: 960px) { .reviewGrid, .historyGrid { grid-template-columns: 1fr; min-height: 0; } .panel { min-height: 260px; } }

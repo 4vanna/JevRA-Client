@@ -8,14 +8,9 @@ import { ENTITY_LABEL } from './reviewLabels'
 import { REVIEW_STATUS } from '../../domain/reviews'
 import type { EntityType } from '../../types'
 import { ReviewDetailPanel } from './ReviewDetailPage'
-import { ReviewResultsPage } from './ReviewResultsPage'
 import styles from './ReviewWorkspace.module.css'
 
-export function ReviewListPage({ readOnly = false }: { readOnly?: boolean }) {
-  return readOnly ? <ReviewResultsPage readOnly /> : <ReviewWorkspace />
-}
-
-function ReviewWorkspace() {
+export function ReviewListPage() {
   const { id } = useParams()
   const [params, setParams] = useSearchParams()
   const [type, setType] = useState<EntityType | ''>('')

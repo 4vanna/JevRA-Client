@@ -1,6 +1,6 @@
 import { mockReviewDetails, mockReviewItems } from './index'
 import { readRows } from './standards'
-import { normalizeReview, reviewAction, type ReviewInput } from '../domain/reviews'
+import { currentStandardId, normalizeReview, reviewAction, reviewStatus, standardName, type ReviewInput } from '../domain/reviews'
 import type { ReviewHistory } from '../types'
 
 const key = 'jevra.hr.reviews'
@@ -19,7 +19,7 @@ function apply({ id, entry }: Change) {
   if (!detail || !item) return
   if (detail.history.some(row => entry.id ? row.id === entry.id : row.at === entry.at && row.toStandardId === entry.toStandardId)) return
   for (const row of [item, detail]) {
-    row.status = entry.action === 'excluded' ? 'excluded' : entry.action === 'modified' ? 'modified' : 'approved'
+    row.status = reviewStatus(entry.action)
     row.correctedStandardId = entry.toStandardId
     row.reviewedAt = entry.at
   }
@@ -53,10 +53,8 @@ export function saveReview(id: string, input: ReviewInput) {
     ?? detail.candidates.find(row => row.standardId === input.standardId))
   if (input.decision !== 'exclude' && !target) throw new Error('연결할 표준을 찾을 수 없습니다.')
   if (input.decision === 'register' && !standards.some(row => row[0] === input.standardId)) throw new Error('등록된 표준을 찾을 수 없습니다.')
-  const from = detail.status === 'excluded' ? null : detail.correctedStandardId ?? detail.standardId
-  const name = (standardId: string | null) => standards.find(row => row[0] === standardId)?.[1]
-    ?? detail.candidates.find(row => row.standardId === standardId)?.name
-    ?? (standardId === detail.standardId ? detail.standardCandidate : undefined)
+  const from = currentStandardId(detail)
+  const name = (standardId: string | null) => standardName(detail, standards, standardId)
   const entry: ReviewHistory = {
     id: crypto.randomUUID(), action, actor: input.actor.trim(), at: new Date().toISOString(),
     fromStandardId: from, toStandardId: input.standardId,

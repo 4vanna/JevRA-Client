@@ -1,8 +1,8 @@
 import { mockReviewItems, mockReviewDetails, loadMember } from '../mock'
 import { restoreReviews, saveReview } from '../mock/reviews'
 import { readRows } from '../mock/standards'
-import { normalizeReview, type ReviewInput } from '../domain/reviews'
-import type { ReviewDetail, ReviewHistory, ReviewItem, SourceRow } from '../types'
+import { normalizeReview, standardName, type ReviewInput } from '../domain/reviews'
+import type { EntityType, ReviewDetail, ReviewHistory, ReviewItem, SourceRow } from '../types'
 
 export async function getReviews(): Promise<ReviewItem[]> {
   restoreReviews()
@@ -15,15 +15,16 @@ export async function getReview(id: string): Promise<ReviewDetail | null> {
 }
 
 export async function getReviewList() {
+  const standards = new Map<EntityType, string[][]>()
+  const rowsOf = (type: EntityType) => standards.get(type) ?? standards.set(type, readRows(type)).get(type)!
   return (await getReviews()).map(item => ({
     ...item,
-    correctedStandardName: mockReviewDetails[item.id]?.candidates.find(c => c.standardId === item.correctedStandardId)?.name
-      ?? readRows(item.entityType).find(row => row[0] === item.correctedStandardId)?.[1],
+    correctedStandardName: standardName({ ...item, candidates: mockReviewDetails[item.id]?.candidates }, rowsOf(item.entityType), item.correctedStandardId),
   }))
 }
 
-export async function submitReview(id: string, input: ReviewInput | string, note = ''): Promise<void> {
-  saveReview(id, typeof input === 'string' ? { decision: 'link', standardId: input, note, actor: 'hr' } : input)
+export async function submitReview(id: string, input: ReviewInput): Promise<void> {
+  saveReview(id, input)
 }
 
 export interface ReviewHistoryEntry extends ReviewHistory {
@@ -35,17 +36,17 @@ export interface ReviewHistoryEntry extends ReviewHistory {
 
 export async function getReviewHistory(): Promise<ReviewHistoryEntry[]> {
   restoreReviews()
-  return Object.values(mockReviewDetails).flatMap(detail => normalizeReview(detail).history
-    .filter(entry => entry.action !== 'created')
-    .map((entry, index) => {
-      const name = (id: string | null) => readRows(detail.entityType).find(row => row[0] === id)?.[1]
-        ?? detail.candidates.find(row => row.standardId === id)?.name
-      return { ...entry, key: `${detail.id}:${entry.id ?? index}`, reviewId: detail.id,
+  return Object.values(mockReviewDetails).flatMap(detail => {
+    const standards = readRows(detail.entityType)
+    const name = (id: string | null) => standardName(detail, standards, id)
+    return normalizeReview(detail).history
+      .filter(entry => entry.action !== 'created')
+      .map((entry, index) => ({ ...entry, key: `${detail.id}:${entry.id ?? index}`, reviewId: detail.id,
         originalText: detail.originalText, entityType: detail.entityType,
         fromStandardName: entry.fromStandardName ?? name(entry.fromStandardId),
         toStandardName: entry.toStandardName ?? name(entry.toStandardId),
-      }
-    })).reverse().sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+      }))
+  }).reverse().sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
 }
 
 export interface ReviewContext {

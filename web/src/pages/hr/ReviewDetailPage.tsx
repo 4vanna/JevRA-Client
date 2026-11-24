@@ -4,9 +4,9 @@ import { getReview, getReviewContexts, submitReview } from '../../services/revie
 import { getStandards } from '../../services/standards'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 import { useAuth } from '../../contexts/AuthContext'
-import { EmptyState, RetryState } from '../../components/Feedback'
+import { EmptyState, FieldError, RetryState } from '../../components/Feedback'
 import { ENTITY_LABEL } from './reviewLabels'
-import { REVIEW_STATUS } from '../../domain/reviews'
+import { currentStandardId, REVIEW_STATUS, standardName } from '../../domain/reviews'
 import type { ReviewDecision } from '../../domain/reviews'
 import type { ReviewDetail, SourceRow } from '../../types'
 import styles from './ReviewWorkspace.module.css'
@@ -29,29 +29,26 @@ function rowText(row: SourceRow | null) { return row ? Object.entries(row.cells)
 function Detail({ data: { item, standards, contexts }, registeredId, onSaved }: { data: DetailData; registeredId: string | null; onSaved: () => void }) {
   const { user } = useAuth()
   const registered = standards.find(row => row[0] === registeredId)
-  const [standardId, setStandardId] = useState(registered?.[0] ?? (item.status === 'excluded' ? '' : item.correctedStandardId ?? item.standardId ?? item.candidates[0]?.standardId ?? ''))
+  const [standardId, setStandardId] = useState(registered?.[0] ?? (item.status === 'excluded' ? '' : currentStandardId(item) ?? item.candidates[0]?.standardId ?? ''))
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [message, setMessage] = useState('')
   const [showAll, setShowAll] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [exclude, setExclude] = useState(false)
-  const [registrationApplied, setRegistrationApplied] = useState(false)
   const candidates = [...item.candidates].sort((a, b) => b.score - a.score).slice(0, 10)
   const matching = standards.filter(row => row.some(value => value.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())))
-  const current = item.status === 'excluded' ? null : item.correctedStandardId ?? item.standardId
-  const changed = standardId !== current
-  const newlyRegistered = Boolean(registered && standardId === registeredId && !registrationApplied)
+  const changed = standardId !== currentStandardId(item)
+  const newlyRegistered = Boolean(registered && standardId === registeredId)
   const requiresReason = exclude || (changed && !newlyRegistered)
-  const selectedName = standards.find(row => row[0] === standardId)?.[1] ?? candidates.find(candidate => candidate.standardId === standardId)?.name
+  const selectedName = standardName(item, standards, standardId)
   async function save(decision: ReviewDecision) {
     if (saving) return
-    setSaving(true); setError(''); setMessage('')
+    setSaving(true); setError('')
     try {
       await submitReview(item.id, { decision, standardId: decision === 'exclude' ? null : standardId, note, actor: user?.name ?? '' })
-      setRegistrationApplied(true); setMessage('판정 결과를 저장했습니다.'); onSaved()
+      onSaved()
     } catch (error) { setError(error instanceof Error ? error.message : '판정 결과를 저장하지 못했습니다.') }
     finally { setSaving(false) }
   }
@@ -72,7 +69,7 @@ function Detail({ data: { item, standards, contexts }, registeredId, onSaved }: 
     <div className={styles.actions}><button className="btn" disabled={saving} aria-pressed={exclude} onClick={() => setExclude(!exclude)}>엔티티로 만들지 않음</button><Link className="btn" aria-disabled={saving} onClick={event => { if (saving) event.preventDefault() }} to={`/hr/standards/new?review=${encodeURIComponent(item.id)}`}>신규 표준으로 등록</Link><button className="btn" disabled={saving} aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>다른 표준 검색</button>
       <button className="btn btn-primary" disabled={saving || (!exclude && !standardId) || (requiresReason && !note.trim())} onClick={() => void save(exclude ? 'exclude' : newlyRegistered ? 'register' : 'link')}>{saving ? '저장 중…' : exclude ? `만들지 않음 · ${item.occurrenceCount}건 저장` : `${standardId || '표준'}에 연결 · ${item.occurrenceCount}건`}</button></div>
     {exclude && <p className="small muted">표준 엔티티를 만들거나 연결하지 않고 원문을 보관합니다.</p>}
-    {error && <p role="alert" className={styles.error}>{error}</p>}{message && <p role="status">{message}</p>}
+    <FieldError>{error}</FieldError>
     {item.reviewedAt && <p className="small muted">최근 판정: {new Date(item.reviewedAt).toLocaleString('ko-KR')} · <Link to="/hr/review/history">판정 이력 보기</Link></p>}
   </>
 }

@@ -5,6 +5,7 @@ import { Layout } from './components/Layout'
 import { LoginPage } from './pages/LoginPage'
 import { HrDashboardPage } from './pages/hr/HrDashboardPage'
 import { ReviewListPage } from './pages/hr/ReviewListPage'
+import { ReviewResultsPage } from './pages/hr/ReviewResultsPage'
 import { ReviewHistoryPage } from './pages/hr/ReviewHistoryPage'
 import { StandardRegisterPage, StandardsListPage } from './pages/hr/StandardsPage'
 import { GraphPage } from './pages/hr/GraphPage'
@@ -44,7 +45,7 @@ const router = createHashRouter(createRoutesFromElements(
     <Route element={<RequireRole roles={['hr', 'manager']} />}>
       <Route path="/career/file-processing" element={<FileValidationPage />} />
       <Route path="/career/extraction" element={<ExtractionPage />} />
-      <Route path="/career/normalization" element={<ReviewListPage readOnly />} />
+      <Route path="/career/normalization" element={<ReviewResultsPage />} />
     </Route>
     <Route element={<RequireRole roles={['manager']} />}>
       <Route path="/manager/review" element={<ManagerReviewPage />} />

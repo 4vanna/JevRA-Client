@@ -21,6 +21,22 @@ export function normalizeReview<T extends ReviewItem>(item: T): T {
   return copy
 }
 
+/** 현재 연결된 표준 ID. ‘만들지 않음’ 판정이면 없음 */
+export function currentStandardId(item: Pick<ReviewItem, 'status' | 'correctedStandardId' | 'standardId'>) {
+  return item.status === 'excluded' ? null : item.correctedStandardId ?? item.standardId
+}
+
+export function reviewStatus(action: ReviewHistory['action']): ReviewItem['status'] {
+  return action === 'excluded' ? 'excluded' : action === 'modified' ? 'modified' : 'approved'
+}
+
+/** 표준명: 표준 목록 > 후보 > 1순위 후보명 */
+export function standardName(item: Pick<ReviewItem, 'standardId' | 'standardCandidate'> & { candidates?: ReviewDetail['candidates'] }, standards: string[][], id: string | null) {
+  if (!id) return undefined
+  return standards.find(row => row[0] === id)?.[1] ?? item.candidates?.find(row => row.standardId === id)?.name
+    ?? (id === item.standardId ? item.standardCandidate : undefined)
+}
+
 export function reviewAction(item: ReviewItem, input: ReviewInput): ReviewHistory['action'] {
   if (!['link', 'register', 'exclude'].includes(input.decision)) throw new Error('잘못된 판정입니다.')
   if (!input.actor.trim()) throw new Error('검토자가 필요합니다.')
@@ -31,7 +47,7 @@ export function reviewAction(item: ReviewItem, input: ReviewInput): ReviewHistor
   }
   if (!input.standardId) throw new Error('연결할 표준을 선택해 주세요.')
   if (input.decision === 'register') return 'registered'
-  const previous = item.status === 'excluded' ? null : item.correctedStandardId ?? item.standardId
+  const previous = currentStandardId(item)
   const changed = input.standardId !== previous
   if (changed && !input.note.trim()) throw new Error('표준을 수정하는 사유를 입력해 주세요.')
   return changed ? 'modified' : 'approved'

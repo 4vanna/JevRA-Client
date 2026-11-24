@@ -169,7 +169,7 @@ test('service failures reject and do not report successful writes', async () => 
   await assert.rejects(a.standards.createStandard('company', ['테스트 회사', '법인', '', '']), /Storage unavailable/)
   await assert.rejects(a.profile.updateProfile('employee', ['팀'], ''), /Storage unavailable/)
   assert.equal((await a.career.getCareer('employee')).submissions.length, 0)
-  await assert.rejects(a.reviews.submitReview('missing', 'S1', ''), /Missing review/)
+  await assert.rejects(a.reviews.submitReview('missing', { decision: 'link', standardId: 'S1', note: '', actor: 'hr' }), /Missing review/)
 })
 
 test('superseded or unmounted query tasks cannot overwrite the current result; errors are observable', async () => {
