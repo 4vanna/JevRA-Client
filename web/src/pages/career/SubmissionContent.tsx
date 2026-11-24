@@ -1,4 +1,4 @@
-import { groups, sections, type CareerEntries } from './careerFields'
+import { groups, sections, type CareerEntries } from '../../config/careerFields'
 import styles from './SubmissionContent.module.css'
 
 export function SubmissionContent({ entries, compare }: { entries: CareerEntries; compare?: CareerEntries }) {

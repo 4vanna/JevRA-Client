@@ -1,10 +1,14 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { EmptyState, FieldError, Toast } from '../../components/Feedback'
-import { managerReports } from '../../mock/accounts'
-import { profileFields, readPrefill, savePrefill } from '../../mock/profile'
-import { readRows } from '../../mock/standards'
-import { careerStatusLabels, readCareer, statusOf, submissionEntries, submissionTitle, transitionSubmission } from './careerRecords'
+import { EmptyState, FieldError, RetryState, Toast } from '../../components/Feedback'
+import { getManagerReports, getManagerQueue, getSubmission, updateSubmission, type QueueItem } from '../../services/career'
+import { profileFields } from '../../domain/profile'
+import { getProfile, updateProfile } from '../../services/profile'
+import { getStandards } from '../../services/standards'
+import { careerStatusLabels, statusOf, submissionEntries, submissionTitle, type Submission } from '../../domain/career'
+import type { Prefill } from '../../domain/profile'
+import type { User } from '../../types'
+import { useServiceQuery } from '../../hooks/useServiceQuery'
 import { SubmissionContent } from './SubmissionContent'
 import styles from './Workflow.module.css'
 
@@ -12,13 +16,11 @@ const link = `btn ${styles.link}`
 
 export function ManagerReviewPage() {
   const [params, setParams] = useSearchParams()
-  const [checked, setChecked] = useState<QueueItem['submission'] | null>(null)
-  let queue
-  try {
-    queue = managerReports.flatMap(person => readCareer(person.id).submissions.map(submission => ({ person, submission: checked?.id === submission.id ? checked : submission })))
-  } catch {
-    return <div className="card"><FieldError>팀원 제출 목록을 불러오지 못했습니다.</FieldError></div>
-  }
+  const [checked, setChecked] = useState<Record<string, Submission>>({})
+  const query = useServiceQuery(getManagerQueue)
+  if (query.loading) return <p role="status">불러오는 중…</p>
+  if (!query.data) return <RetryState title="팀원 제출 목록을 불러오지 못했습니다." onRetry={query.refresh} />
+  const queue = query.data.map(row => ({ ...row, submission: checked[row.submission.id] ?? row.submission }))
   const chosen = queue.find(({ submission }) => submission.id === params.get('id')) ?? queue[0]
   return (
     <div className={styles.page}>
@@ -39,18 +41,18 @@ export function ManagerReviewPage() {
             </button>
           ))}
         </section>
-        {chosen && <ReviewPanel key={chosen.submission.id} {...chosen} onChecked={setChecked} />}
+        {chosen && <ReviewPanel key={chosen.submission.id} {...chosen}
+          onChecked={submission => setChecked(current => ({ ...current, [submission.id]: submission }))} />}
       </div>
     </div>
   )
 }
 
-type QueueItem = { person: typeof managerReports[number]; submission: ReturnType<typeof readCareer>['submissions'][number] }
-
 function ReviewPanel({ person, submission, onChecked }: QueueItem & { onChecked: (submission: QueueItem['submission']) => void }) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const current = submission
+  const [saving, setSaving] = useState(false)
   const [note, setNote] = useState(submission.note ?? '')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState(false)
@@ -58,12 +60,14 @@ function ReviewPanel({ person, submission, onChecked }: QueueItem & { onChecked:
   const status = statusOf(current)
   const entries = submissionEntries(current)
 
-  function review(approve: boolean) {
+  async function review(approve: boolean) {
     const trimmed = note.trim()
     if (!approve && !trimmed) {
       setError('보완 요청 시 검토 의견을 입력해 주세요.')
       return
     }
+    if (saving) return
+    setSaving(true)
     try {
       if (approve && params.get('scenario') === 'approval-error') {
         const next = new URLSearchParams(params)
@@ -71,14 +75,14 @@ function ReviewPanel({ person, submission, onChecked }: QueueItem & { onChecked:
         setParams(next, { replace: true })
         throw new Error('Demo approval failure')
       }
-      const next = transitionSubmission(person.id, current.id, approve ? 'approved' : 'revision', trimmed)
+      const next = await updateSubmission(person.id, current.id, approve ? 'approved' : 'revision', trimmed)
       onChecked(next)
       setError('')
       if (approve) navigate(`/manager/processing/${person.id}/${current.id}`, { state: { approved: true } })
       else setNotice(true)
     } catch {
       setFailure(approve ? '승인 내역을 저장하지 못했습니다.' : '보완 요청을 보내지 못했습니다.')
-    }
+    } finally { setSaving(false) }
   }
 
   return (
@@ -100,8 +104,8 @@ function ReviewPanel({ person, submission, onChecked }: QueueItem & { onChecked:
       <div className={styles.actions}>
         <Link className={link} to={`/manager/prefill/${person.id}?id=${current.id}`}>사전 입력 관리</Link>
         {status === 'pending' && <>
-          <button className="btn" type="button" onClick={() => review(false)}>보완 요청</button>
-          <button className="btn btn-primary" type="button" onClick={() => review(true)}>확인 및 승인</button>
+          <button className="btn" type="button" disabled={saving} onClick={() => review(false)}>보완 요청</button>
+          <button className="btn btn-primary" type="button" disabled={saving} onClick={() => review(true)}>확인 및 승인</button>
         </>}
         {status !== 'pending' && status !== 'revision' &&
           <Link className={link} to={`/manager/processing/${person.id}/${current.id}`}>승인 후 처리 상태</Link>}
@@ -113,28 +117,38 @@ function ReviewPanel({ person, submission, onChecked }: QueueItem & { onChecked:
 }
 
 export function ManagerPrefillPage() {
-  const { personId } = useParams()
-  const person = managerReports.find(item => item.id === personId)
-  return person ? <PrefillForm key={person.id} person={person} /> : <Navigate to="/manager/review" replace />
+  const { personId = '' } = useParams()
+  const query = useServiceQuery(useCallback(async () => {
+    const [people, profile, teams, jobs, grades] = await Promise.all([
+      getManagerReports(), getProfile(personId), getStandards('team'), getStandards('job'), getStandards('grade'),
+    ])
+    return { person: people.find(person => person.id === personId), profile,
+      choices: [teams, jobs, grades].map(rows => rows.map(row => row[1])).concat([['Lv.1', 'Lv.2', 'Lv.3', 'Lv.4', 'Lv.5']]) }
+  }, [personId]))
+  if (query.loading) return <p role="status">불러오는 중…</p>
+  if (!query.data) return <RetryState title="사전 입력 정보를 불러오지 못했습니다." onRetry={query.refresh} />
+  const { person, profile, choices } = query.data
+  return person ? <PrefillForm key={person.id} person={person} original={profile} choices={choices} /> : <Navigate to="/manager/review" replace />
 }
 
-function PrefillForm({ person }: { person: typeof managerReports[number] }) {
+function PrefillForm({ person, original, choices }: { person: User; original: Prefill | null; choices: string[][] }) {
   const [params] = useSearchParams()
   const navigate = useNavigate()
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const fields = profileFields(person.role, person.id)
-  const original = readPrefill(person.id)
-  const choices = [readRows('team').map(row => row[1]), readRows('job').map(row => row[1]), readRows('grade').map(row => row[1]), ['Lv.1', 'Lv.2', 'Lv.3', 'Lv.4', 'Lv.5']]
+  const fields = profileFields(original)
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
+    if (saving) return
+    setSaving(true)
     try {
-      savePrefill(person.id, fields.map(([name]) => String(form.get(name))), String(form.get('reason')).trim())
+      await updateProfile(person.id, fields.map(([name]) => String(form.get(name))), String(form.get('reason')).trim())
       navigate(`/manager/review?id=${encodeURIComponent(params.get('id') ?? '')}`)
     } catch {
       setError('사전 입력을 저장하지 못했습니다.')
-    }
+    } finally { setSaving(false) }
   }
 
   return (
@@ -151,25 +165,30 @@ function PrefillForm({ person }: { person: typeof managerReports[number] }) {
         ))}
         <label className={styles.field}>레벨 부여 사유<textarea className="input" name="reason" defaultValue={original?.reason} placeholder="팀 검토 의견을 입력하세요." /></label>
         <FieldError>{error}</FieldError>
-        <button type="submit" className="btn btn-primary">저장 후 제출 검토</button>
+        <button type="submit" className="btn btn-primary" disabled={saving}>저장 후 제출 검토</button>
       </form>
     </div>
   )
 }
 
 export function ManagerProcessingPage() {
-  const { personId, id } = useParams()
-  const person = managerReports.find(item => item.id === personId)
-  return person && id ? <Processing key={id} person={person} id={id} /> : <Navigate to="/manager/review" replace />
+  const { personId = '', id = '' } = useParams()
+  const query = useServiceQuery(useCallback(async () => {
+    const [people, submission] = await Promise.all([getManagerReports(), getSubmission(personId, id)])
+    return { person: people.find(person => person.id === personId), submission }
+  }, [personId, id]))
+  if (query.loading) return <p role="status">불러오는 중…</p>
+  if (!query.data) return <RetryState title="처리 상태를 불러오지 못했습니다." onRetry={query.refresh} />
+  const { person, submission } = query.data
+  return person && submission ? <Processing key={`${personId}-${id}`} person={person} id={id} submission={submission} /> : <Navigate to="/manager/review" replace />
 }
 
-function Processing({ person, id }: { person: typeof managerReports[number]; id: string }) {
+function Processing({ person, id, submission }: { person: User; id: string; submission: Submission }) {
   const location = useLocation()
   const [params, setParams] = useSearchParams()
   const [notice, setNotice] = useState<'approved' | 'applied' | null>(location.state?.approved ? 'approved' : null)
-  const [current, setCurrent] = useState(() => {
-    try { return readCareer(person.id).submissions.find(item => item.id === id) } catch { return undefined }
-  })
+  const [current, setCurrent] = useState(submission)
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   if (!current) return <FieldError>처리 상태를 불러오지 못했습니다.</FieldError>
   const status = statusOf(current)
@@ -183,16 +202,18 @@ function Processing({ person, id }: { person: typeof managerReports[number]; id:
     ['그래프 노드·관계 반영', complete ? '완료' : failed ? '실패 · 그래프 서버 연결 오류' : 'DB 저장 후 진행'],
   ]
 
-  function finish() {
+  async function finish() {
+    if (saving) return
+    setSaving(true)
     try {
-      const next = transitionSubmission(person.id, id, params.get('scenario') === 'graph-error' && !failed ? 'graph-error' : 'applied')
+      const next = await updateSubmission(person.id, id, params.get('scenario') === 'graph-error' && !failed ? 'graph-error' : 'applied')
       setCurrent(next)
       setError('')
       setParams({}, { replace: true, state: null })
       if (statusOf(next) === 'applied') setNotice('applied')
     } catch {
       setError('처리 결과를 저장하지 못했습니다. 다시 시도해 주세요.')
-    }
+    } finally { setSaving(false) }
   }
 
   return (
@@ -209,12 +230,14 @@ function Processing({ person, id }: { person: typeof managerReports[number]; id:
           ))}
         </dl>
         <FieldError>{error}</FieldError>
-        {!complete && <button className="btn" onClick={finish}>{failed ? '다시 시도' : '반영 완료 상태 보기'}</button>}
-        {!complete && !failed && <button className={`btn ${styles.retry}`} onClick={() => {
+        {!complete && <button className="btn" disabled={saving} onClick={finish}>{failed ? '다시 시도' : '반영 완료 상태 보기'}</button>}
+        {!complete && !failed && <button className={`btn ${styles.retry}`} disabled={saving} onClick={async () => {
+          if (saving) return
+          setSaving(true)
           try {
-            setCurrent(transitionSubmission(person.id, id, 'graph-error'))
+            setCurrent(await updateSubmission(person.id, id, 'graph-error'))
             setNotice(null)
-          } catch { setError('처리 결과를 저장하지 못했습니다.') }
+          } catch { setError('처리 결과를 저장하지 못했습니다.') } finally { setSaving(false) }
         }}>반영 실패 예시 보기</button>}
       </section>
       {notice && <Toast ok title={notice === 'approved' ? '제출을 승인했어요' : '그래프에 반영됐어요'}

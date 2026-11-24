@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { FieldError, Toast } from '../../components/Feedback'
-import { readRows } from '../../mock/standards'
-import { groups, sections, type CareerEntries, type Field, type Section } from './careerFields'
-import { loadCareer, saveDirectCareer } from './careerRecords'
+import { FieldError, RetryState, Toast } from '../../components/Feedback'
+import { getStandards } from '../../services/standards'
+import { useServiceQuery } from '../../hooks/useServiceQuery'
+import { groups, sections, type CareerEntries, type Field, type Section } from '../../config/careerFields'
+import { getCareer, submitDirectCareer } from '../../services/career'
+import type { CareerRecord } from '../../domain/career'
 import styles from './CareerDirectForm.module.css'
 
 const emptyProject = { id: 'first-project', values: {} }
@@ -11,7 +13,8 @@ const emptyProject = { id: 'first-project', values: {} }
 function CareerField({ field, id, value, update }: {
   field: Field; id: string; value: string; update: (value: string) => void
 }) {
-  const options = field.category ? readRows(field.category).map(row => row[1]) : field.choices
+  const query = useServiceQuery(useCallback(() => field.category ? getStandards(field.category) : Promise.resolve([]), [field.category]))
+  const options = field.category ? query.data?.map(row => row[1]) : field.choices
   return (
     <label className={field.kind === 'long' ? styles.full : undefined}>
       {field.name}
@@ -27,10 +30,16 @@ function CareerField({ field, id, value, update }: {
 }
 
 export function CareerDirectForm({ userId, revisionId }: { userId: string; revisionId?: string }) {
+  const query = useServiceQuery(useCallback(() => getCareer(userId), [userId]))
+  if (query.loading) return <p role="status">불러오는 중…</p>
+  if (!query.data) return <RetryState title="경력 내용을 불러오지 못했습니다." onRetry={query.refresh} />
+  return <DirectForm key={`${userId}-${revisionId}`} userId={userId} revisionId={revisionId} record={query.data} />
+}
+
+function DirectForm({ userId, revisionId, record }: { userId: string; revisionId?: string; record: CareerRecord }) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [entries, setEntries] = useState<CareerEntries>(() => {
-    const record = loadCareer(userId)
     const revision = record.submissions.find(item => item.id === revisionId)
     const saved = revision?.kind === 'direct' ? revision.entries : record.entries
     return {
@@ -41,6 +50,7 @@ export function CareerDirectForm({ userId, revisionId }: { userId: string; revis
   })
   const [collapsed, setCollapsed] = useState<string[]>([])
   const [issue, setIssue] = useState<{ message: string; group?: Section; id?: string } | null>(null)
+  const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [saveError, setSaveError] = useState(false)
   const [activeGroup, setActiveGroup] = useState<Section>('projects')
@@ -101,7 +111,7 @@ export function CareerDirectForm({ userId, revisionId }: { userId: string; revis
     setEntries(current => ({ ...current, [group]: [...(current[group] ?? []), { id: crypto.randomUUID(), values: {} }] }))
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data: CareerEntries = {}
     let hasValues = false
@@ -125,8 +135,10 @@ export function CareerDirectForm({ userId, revisionId }: { userId: string; revis
       }
     }
     // Allow clearing a previously submitted record by removing all its entries.
+    if (saving) return
+    setSaving(true)
     try {
-      if (!hasValues && (revisionId || !Object.values(loadCareer(userId).entries).some(rows => rows.length))) {
+      if (!hasValues && (revisionId || !Object.values((await getCareer(userId)).entries).some(rows => rows.length))) {
         setIssue({ message: '제출할 경력 항목을 하나 이상 입력해 주세요.' })
         return
       }
@@ -136,7 +148,7 @@ export function CareerDirectForm({ userId, revisionId }: { userId: string; revis
         setParams(next, { replace: true })
         throw new Error('Demo submission failure')
       }
-      saveDirectCareer(userId, data, revisionId)
+      await submitDirectCareer(userId, data, revisionId)
       if (revisionId) {
         navigate('/me', { replace: true, state: { revised: true } })
         return
@@ -145,7 +157,7 @@ export function CareerDirectForm({ userId, revisionId }: { userId: string; revis
       setSaved(true)
     } catch {
       setSaveError(true)
-    }
+    } finally { setSaving(false) }
   }
 
   return (
@@ -203,7 +215,7 @@ export function CareerDirectForm({ userId, revisionId }: { userId: string; revis
       </div>
       <footer className={styles.submit}>
         {!issue?.group && <FieldError>{issue?.message}</FieldError>}
-        <button type="submit" className="btn btn-primary">제출</button>
+        <button type="submit" className="btn btn-primary" disabled={saving}>제출</button>
       </footer>
       {saveError && <Toast title="경력 내용을 저장하지 못했습니다." detail="입력한 내용은 유지됩니다." onClose={() => setSaveError(false)} />}
       {saved && <Toast title="경력 입력 내용을 이 기기에 저장했습니다." ok onClose={() => setSaved(false)} />}

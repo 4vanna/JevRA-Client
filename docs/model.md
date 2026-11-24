@@ -1,373 +1,119 @@
-# JevRa-Client 데이터 모델
+# JevRA 데이터 구조 및 프론트 반영 점검
 
-> BE 연동 전까지는 `web/src/mock/`의 샘플 데이터를 사용합니다.
-> - `web/src/mock/index.ts`: 화면에서 import하는 진입점 (`mockFiles`, `mockReviewItems`, `mockReviewDetails`, `mockGraph`, `loadMember`)
-> - `web/src/mock/sample/*.json`: AI팀이 가상 프로필(V001~V200)과 정규화 정답지로 만든 샘플. 파일별 상세 설명은 `web/src/mock/sample/README.md`
->
-> 타입 정의는 `web/src/types/index.ts`에 있습니다. 실제 API 연동 시 `web/src/api/`에 엔드포인트 함수를 추가하세요.
-> 필드 이름은 BE API 명세가 확정되면 바뀔 수 있습니다.
+점검일: 2026-11-23. 제품 요구사항과 데이터 설계의 기준은 사용자가 지정한 아래 두 문서뿐이다. 다른 Confluence 문서는 최신 기준으로 사용하지 않았다. 로컬 코드는 현재 구현 상태를 확인하는 용도로 비교했다.
 
----
+- [요구사항정의서 v3.0](https://jevra.atlassian.net/wiki/spaces/4/pages/5701637)
+- [데이터 정리 v3.0](https://jevra.atlassian.net/wiki/spaces/4/pages/12058626/v+3.0)
 
-## User / 사용자
+이 문서는 확정 API 명세가 아니라 두 문서와 현재 구현 사이의 차이 기록이다. `web/src/types/index.ts`는 기존 화면용 타입이며 새 데이터 계약으로 간주하면 안 된다. AI가 생성 중인 실제 데이터나 다른 저장소의 산출물은 검증하지 않았다.
 
-```ts
-type UserRole = 'hr' | 'pm' | 'employee' | 'manager'
+## 우선 반영할 사항
 
-interface User {
-  id: string
-  name: string
-  role: UserRole
-}
-```
-
-| 역할 | 접근 가능 화면 |
-|---|---|
-| `hr` | 대시보드, 정규화 검토, 인재 그래프, 경력 입력 |
-| `pm` | 인재 그래프, 경력 입력 (인재 검색·추천은 추후 구현) |
-| `employee` | 경력 입력, 내 기록 조회 (추후 구현) |
-| `manager` | 팀원 조회, 성과 평가 (추후 구현) |
-
----
-
-## 공통
-
-```ts
-interface ListResponse<T> {
-  items: T[]
-  total: number
-}
-
-type EntityType = 'company' | 'skill' | 'role' | 'project'   // 고객사 · 기술 · 수행역할 · 프로젝트
-```
-
-- 목록 응답은 `ListResponse` 모양입니다. 페이지네이션은 BE와 합의 후 추가합니다.
-- 샘플 데이터에는 `isMock: true`가 붙어 있습니다. 확신도·후보·판정 근거 등은 규칙으로 만든 가짜 값입니다.
-
----
-
-## FileItem / 경력 파일
-
-```ts
-type FileStatus = 'processing' | 'done' | 'error'
-
-interface FileItem {
-  id: string                         // 파일 ID (예: V023)
-  name: string                       // 원본 파일명
-  uploadedAt: string                 // "YYYY-MM-DD HH:mm"
-  status: FileStatus
-  memberId: string                   // 직원 ID
-  projectRowCount: number | null     // 프로젝트 이력 행 수 (done일 때만)
-  decisionCount: number | null       // 정규화 판정 수
-  pendingReviewCount: number | null  // HR 검토 대기 수
-  excludedCount: number | null       // 정규화 제외 수
-  errorMessage: string | null        // error일 때 화면에 띄울 문장
-}
-```
-
-**사용 화면:** HR 대시보드 (`/hr`)
-**샘플:** `mock/sample/files.json`
-**BE 엔드포인트 예정:** `GET /api/files`
-
----
-
-## MemberResult / 1인 정규화 결과
-
-파일 하나(직원 한 명)의 프로필 정보와 프로젝트 이력 행, 행 안의 값마다 내린 정규화 판정입니다.
-칸마다 처리 수준이 다릅니다.
-
-| 처리 | 칸 |
-|---|---|
-| 그대로 (표준 목록에서 고르는 닫힌값) | 직무·직무등급·스킬셋·스킬셋 수준, 팀, 도메인, 보유기술 표의 분류·기술·숙련도, 자격 구분, 전문가활동 사내/대외·유형, 포상 수여 주체 |
-| 전처리만 (형식 정리) | 날짜, 경력 기간, 주요성과, 핵심역량, 직무·스킬셋 설명, 레벨사유, 전문가활동명·설명, 포상명·사유 |
-| 정규화 판정 (`decisions`) | 프로젝트·고객사·수행역할·보유기술 (프로젝트 행), 자격명·발급기관 (자격증) |
-| 저장 안 함 | 고객커버범위, 수행업무 및 조직 맥락. 직무 표준 정의·스킬셋 표준 역할 범위는 표준 목록에서 ID로 찾습니다 |
-
-닫힌값의 ID는 표준 목록과 이름이 같을 때 붙고, 없으면 `null`입니다.
-
-```ts
-type DecisionStatus = 'auto' | 'excluded' | 'pending' | 'approved' | 'rejected'
-type DecisionMethod = 'rule' | 'jev' | 'hr'
-type ReviewReason = 'undecidable' | 'new'
-
-interface MemberResult {
-  memberId: string
-  fileId: string
-  fileName: string
-  summary: {
-    totalYears: number | null        // 전체 경력 (년)
-    tenureYears: number | null       // 근속연수 (년)
-    projectRowCount: number
-    decisionCount: number
-    statusCounts: Partial<Record<DecisionStatus, number>>
-  }
-  profile: MemberProfile
-  rows: MemberRow[]
-}
-
-interface MemberRow {
-  rowId: string                      // "파일ID:줄번호"
-  line: number                       // 원본 Markdown 줄 번호
-  cells: Record<string, string>      // 원본 표 칸 그대로 (프로젝트·도메인·고객사·수행역할·주요성과·고객커버범위·보유기술·시작일·종료일)
-  periodGroup: string                // 최근 5년 / 5~10년 전 / 10년 이전
-  startDate: string | null           // "YYYY-MM"
-  endDate: string | null             // "YYYY-MM", 진행 중이면 null
-  domainId: string | null            // 도메인 표준 ID (D01~D10). 해당없음·빈칸이면 null
-  domainName: string | null          // 도메인 이름 (예: 공공, 통신)
-  achievements: string | null        // 주요성과 원문 (<br> 포함)
-  decisions: Decision[]
-}
-
-type DecisionEntityType = EntityType | 'certificate' | 'issuer'   // + 자격명 · 발급기관
-
-interface Decision {
-  id: string
-  entityType: DecisionEntityType
-  field: 'project' | 'client' | 'role' | 'skills' | 'cert_name' | 'cert_issuer'   // 원본 칸
-  fragmentIndex: number              // 한 칸에 값이 여러 개일 때 순서
-  originalText: string               // 원본 표현
-  standardId: string | null          // 연결된 표준 ID (P0001 · C01 · S001 · R01 · CE001 · CI01)
-  standardName: string | null        // 표준 공식명
-  status: DecisionStatus
-  reviewReason: ReviewReason | null  // pending일 때 사유
-  method: DecisionMethod
-  confidence: number                 // 0.0 ~ 1.0
-  candidateIds: string[]             // 비교한 표준 후보
-  reason: string                     // 판정 근거 문장
-  reviewId: string | null            // 검토 항목이 있으면 ReviewItem.id
-}
-```
-
-| status | 뜻 | 그래프 반영 |
+| 우선순위 | 발견 사항 | 수정 대상과 필요한 작업 |
 |---|---|---|
-| `auto` | AI가 표준 엔티티에 자동 연결 | O |
-| `excluded` | 그 칸의 대상이 아님 (기술 칸의 업무 서술, 역할 칸의 직책 등) | X |
-| `pending` | HR 검토 대기 | X |
-| `approved` | HR이 AI 제안을 승인 | O |
-| `rejected` | HR이 AI 제안을 거절하고 다른 표준으로 수정 (`standardId`는 수정된 값) | O |
+| P0 | 데이터 문서의 관계형 구조와 기존 원본 행·판정 중심 모델이 다름 | `types/index.ts`, API 협의안. DB 테이블, AI 추출 결과, 화면 응답을 구분하고 변환 계약 확정 |
+| P0 | 다중값과 원문 출처를 현재 직접 입력 폼이 문자열 하나로 저장 | `config/careerFields.ts`, `CareerDirectForm.tsx`, `SubmissionContent.tsx`, `services/career.ts`. 고객사·도메인·역할·기술 및 역할 상세·기술 버전·병합 이력을 구조화 |
+| P0 | 수행업무 출처와 실제 수행·협업·언급·추정의 구분이 없음 | 발령 업무와 프로젝트 참여에 원문 위치·근거·판정 상태를 연결. PMS/SELF_A/SELF_B/PEER/NONE 출처와 AI/HR 처리 방식을 별개로 보존 |
+| P0 | 팀장과 PM이 동일한 로컬 검색 경로를 공유 | `App.tsx`, `GraphPage.tsx`, 인증·조회 API. 팀장 소속 범위와 PM 허용 정보를 서버에서 제한하고 모든 답변·그래프·근거에 동일 적용 |
+| P1 | 역할이 기존 그래프 타입에서 노드로 표현되지 않음 | `NodeType`, `GraphRelation`과 그래프 응답. FR-03.01의 역할 노드 및 사용·수행 관계 반영 필요 |
+| P1 | 자연어 입력은 로컬 문자열 일부 일치 검색 | `GraphPage.tsx`. FR-04의 대화 상태, 보완 질문, 조건 유지·변경, 분석 응답과 그래프 선택 연동 필요 |
+| P1 | HR 분석·팀장 분석·상위 10명 추천 모델과 화면이 없음 | FR-05·06의 집계·비교·가용 여부·추천 조건·미충족/미확인 근거를 위한 응답과 UI 추가 |
+| P1 | 저장 성공과 정규화·DB·그래프 반영을 목업이 직접 전환 | `ManagerPages.tsx`, `services/career.ts`, `mock/career.ts`. 실제 비동기 작업 상태, 실패 단계, 재시도, 처리 이력 연동 |
+| P1 | Markdown 파일 내용·원문을 저장하지 않고 이름·크기만 보관 | `CareerUploadPage.tsx`, `services/career.ts`, `mock/career.ts`. FR-01.01~02에 맞게 원본 업로드·보관·상태·원문 위치 연결 |
+| P2 | 문서가 오래된 샘플과 미구현 화면 상태를 설명 | README, API 협의안, 이 문서, 샘플 README를 현재 빈 데이터 상태와 구분 |
 
-| method | 뜻 |
-|---|---|
-| `rule` | 표기가 같거나 규칙으로 결정 |
-| `jev` | AI(Jev) 판정 |
-| `hr` | HR 검토로 확정 |
+P0/P1/P2는 이번 점검에서 제안한 작업 순서이며 원본 요구사항의 Must/Should를 변경하는 의미가 아니다.
 
-### MemberProfile / 프로필 정보
+## 데이터 문서와 현재 타입 비교
 
-프로필 파일에서 프로젝트 수행이력 외의 섹션입니다. 섹션이 비어 있으면 빈 배열입니다. 날짜는 "YYYY-MM-DD"입니다.
+데이터 v3.0은 Markdown의 항목과 테이블 관계를 정리한 자료다. 그 자체가 프론트에 그대로 반환되는 JSON 응답 계약은 아니다. 아래 구조를 보존할 DTO와 변환 계층이 필요하다.
 
-```ts
-interface MemberProfile {
-  jobs: MemberJob[]                  // 직무 및 스킬셋 (경력 요약 표 + 직무 및 스킬셋 표를 합침)
-  assignments: MemberAssignment[]    // 입사 후 발령/이동 이력 (최신순)
-  coreCompetencies: { rowId: string; text: string }[]   // 핵심역량 문장
-  skills: MemberSkill[]              // 보유기술 표 (프로젝트 행의 보유기술 칸과 별개)
-  certificates: MemberCertificate[]  // 자격증
-  activities: MemberActivity[]       // 전문가활동
-  awards: MemberAward[]              // 포상
-}
-
-interface MemberJob {
-  sourceRowIds: string[]             // [경력 요약 표 행, 직무 및 스킬셋 표 행]
-  jobId: string | null;      jobName: string        // 직무 (J01~)
-  gradeId: string | null;    gradeName: string      // 직무등급 (G1~)
-  skillsetId: string | null; skillsetName: string   // 스킬셋 (SS01~)
-  skillsetLevel: number | null       // 스킬셋 수준 1~5
-  jobExperienceText: string | null   // 직무별 경력 원문 (예: "14년 0개월")
-  jobExperienceMonths: number | null
-  grantedOn: string | null           // 스킬셋 부여일
-  descriptions: string[]             // 설명 (줄 단위)
-  levelReasons: string[]             // 레벨사유 (줄 단위)
-}
-
-interface MemberAssignment {
-  rowId: string
-  teamId: string | null; teamName: string
-  startDate: string | null; endDate: string | null   // 현재 팀이면 endDate null
-  isCurrent: boolean
-}
-
-interface MemberSkill {
-  rowId: string
-  categoryId: string | null; categoryName: string   // 기술 분류 (TC01~)
-  name: string
-  proficiencyId: string | null; proficiency: string  // 숙련도 상·중·하 (PF1~)
-}
-
-interface MemberCertificate {
-  rowId: string
-  name: string                       // 자격명
-  categoryId: string | null; category: string        // 구분 (국가인증·Vendor인증 등, CT1~)
-  issuer: string                     // 발급기관
-  obtainedOn: string | null          // 취득일
-  decisions: Decision[]              // 자격명 · 발급기관 정규화 판정
-}
-
-interface MemberActivity {
-  rowId: string
-  name: string                       // 활동명
-  scopeId: string | null; scope: string              // 사내·사외 (ES1~)
-  categoryId: string | null; category: string        // 강의·기술자문 등 (EA1~)
-  startDate: string | null; endDate: string | null
-  description: string | null
-}
-
-interface MemberAward {
-  rowId: string
-  name: string                       // 포상명
-  issuer: string | null              // 수여 주체
-  awardedOn: string | null           // 수상일
-  reason: string | null              // 포상 사유
-}
-```
-
-**사용 화면:** 1인 정규화 결과 (화면 미구현)
-**샘플:** `mock/sample/members/V###.json` (8명). 파일이 커서 `loadMember(memberId)`로 필요할 때만 읽습니다.
-**BE 엔드포인트 예정:** `GET /api/files/:id/normalization`
-
----
-
-## ReviewItem / 정규화 검토 항목
-
-같은 유형 + 같은 표기(대소문자·공백 무시)로 나온 검토 대상을 한 항목으로 묶습니다.
-
-```ts
-type ReviewStatus = 'pending' | 'approved' | 'rejected'
-
-interface ReviewItem {
-  id: string
-  entityType: EntityType
-  originalText: string               // 원본 경력 파일의 표현
-  standardCandidate: string          // AI가 제안한 표준 엔티티 이름. new면 ""
-  confidence: number                 // 0.0 ~ 1.0
-  status: ReviewStatus
-  standardId: string | null          // standardCandidate의 표준 ID. new면 null
-  reviewReason: ReviewReason         // undecidable: 후보 중 하나로 못 고름 · new: 표준 목록에 없음
-  correctedStandardId: string | null // rejected일 때 HR이 고른 표준 ID
-  occurrenceCount: number            // 같은 표현이 나온 횟수
-  memberIds: string[]                // 이 표현이 나온 직원
-  sources: SourceRef[]               // 나온 위치 전부
-  createdAt: string
-  reviewedAt: string | null
-}
-
-interface SourceRef {
-  fileId: string
-  line: number
-  rowId: string
-  decisionId: string                 // Decision.id
-}
-```
-
-### ReviewDetail / 검토 상세
-
-`ReviewItem`의 모든 필드에 아래가 추가됩니다.
-
-```ts
-interface ReviewDetail extends ReviewItem {
-  candidates: StandardCandidate[]    // 표준 후보 비교 (점수 높은 순)
-  reason: string                     // 판정 근거 문장
-  context: {                         // 첫 번째 발생 위치의 원문 앞뒤 행
-    fileId: string
-    fileName: string
-    previousRow: SourceRow | null
-    row: SourceRow
-    nextRow: SourceRow | null
-  }
-  history: ReviewHistory[]           // 오래된 순
-}
-
-interface StandardCandidate {
-  standardId: string
-  name: string
-  score: number
-  attrs: Record<string, unknown>     // 프로젝트: businessType·stage·domainId·domainName·projectYear·contractStart·contractEnd·clients
-                                     // 고객사: legalName·groupName / 기술: kind / 역할: 없음
-}
-
-interface SourceRow {
-  rowId: string
-  line: number
-  cells: Record<string, string>
-}
-
-interface ReviewHistory {
-  action: 'created' | 'approved' | 'rejected'
-  actor: string                      // 'jev' 또는 HR 사용자 ID
-  at: string
-  fromStandardId: string | null
-  toStandardId: string | null
-  note: string
-}
-```
-
-**사용 화면:** HR 대시보드 검토 목록, 검토 상세 (`/hr`, `/hr/review/:id`)
-**샘플:** `mock/sample/reviews.json`, `mock/sample/review-details.json` (검토 ID → 상세)
-**BE 엔드포인트 예정:** `GET /api/reviews`, `GET /api/reviews/:id`, `PATCH /api/reviews/:id`
-
----
-
-## GraphData / 인재 관계 그래프
-
-확정된 판정(`auto`·`approved`·`rejected`)만 그래프에 들어갑니다. 역할은 노드가 아니라 `참여` 관계의 속성입니다.
-
-```ts
-type NodeType = 'employee' | 'project' | 'company' | 'skill'
-type GraphRelation = '참여' | '보유' | '수행 대상' | '함께 일함'
-
-interface GraphNode {
-  id: string                         // 직원은 V###, 나머지는 표준 ID
-  type: NodeType
-  label: string
-  standardId?: string
-  domainId?: string | null           // 프로젝트 노드만. 표준 프로젝트의 도메인
-  domainName?: string | null
-}
-
-interface GraphEdge {
-  id: string
-  source: string                     // GraphNode.id
-  target: string                     // GraphNode.id
-  relation: GraphRelation
-  // 관계별 속성 (아래 표)
-  roles?: string[]
-  startDate?: string | null
-  endDate?: string | null
-  sourceRowIds?: string[]
-  origin?: 'jev' | 'hr'
-  directed?: boolean
-  projectIds?: string[]
-  totalOverlapMonths?: number
-}
-
-interface GraphData {
-  nodes: GraphNode[]
-  edges: GraphEdge[]
-}
-```
-
-| relation | 방향 | 속성 |
+| 데이터 v3.0 구조 | 현재 구현 | 필요한 변경 |
 |---|---|---|
-| `참여` | 직원 → 프로젝트 | roles, startDate, endDate, sourceRowIds, origin |
-| `수행 대상` | 프로젝트 → 고객사 | origin |
-| `보유` | 직원 → 기술 | sourceRowIds |
-| `함께 일함` | 직원 ↔ 직원 (`directed: false`) | projectIds, totalOverlapMonths |
+| `member.member_id` | `User.id`, `memberId`, `fileId`, `rowId`를 사용하고 예전 샘플은 서로 비슷한 ID 사용 | 계정·구성원·파일·원본 행 식별자를 분리하고 연결 명시. P04 예시는 고정 길이 검증 규칙으로 단정하지 않음 |
+| `profile_career` | `MemberResult.summary.totalYears/tenureYears` | 숫자 경력과 표시 단위를 구분하고 소수 정밀도·빈 값 확정 |
+| `profile_job`, `member_job` | `MemberProfile.jobs`로 합쳐짐. 직접 입력은 `expertise` 그룹 | 요약 직무와 상세 직무의 대응키·병합 규칙 필요. 부여일·정의·범위·설명·레벨사유 보존 |
+| `assignment`, `assignment_item` | `MemberAssignment`에 업무 항목이 없음. 폼은 발령 기간·업무를 자유 문자열로 저장 | 시작/종료일·현재 여부와 업무 항목 배열, 출처·출처 사유·항목명·역할 설명 분리 |
+| `project`, `project_domain`, `project_client` | `MemberRow`는 도메인 ID/이름 한 쌍. 폼의 도메인·고객사는 각각 문자열 | 프로젝트별 복수 도메인·고객사 지원. 기간 그룹·성과·참여 기간 보존 |
+| `project_role` | 판정 fragment와 폼의 수행 역할 문자열 | 여러 역할과 역할별 `detail` 보존 |
+| `project_merged` | 전용 필드 없음 | 병합 프로젝트 이름과 공유된 역할·기술·성과의 귀속 규칙 필요 |
+| `project_skill` | 기술 판정은 있으나 기술 버전 전용 필드 없음 | 기술과 버전을 각각 저장·표시 |
+| `core_competency` | 결과 타입에 문장 배열이 있지만 폼에서는 전문성 행에 묶임 | 독립 항목과 원문 위치를 연결. 그래프 노드와 프로필 표시 구분 |
+| `member_skill` | 타입은 기술 분류·이름·숙련도를 표시. 폼은 초급/중급/고급 | 데이터 문서의 상/중/하에 맞춰 코드·표시값 합의. 분류·기술·숙련도를 별도 필드로 보존 |
+| `certification` | `MemberCertificate`와 직접 입력 필드 있음 | 국가/국제/Vendor/기타 구분 선택 및 원문·취득일 대응 확정 |
+| `expert_activity` | 폼이 구분·유형 및 기간을 각각 합친 문자열로 저장 | 사내/대외와 강의/기술자문/기타를 분리. 시작/종료일 분리 |
+| `award` | 포상명·수여 주체·수상일·사유 필드 있음 | 문서 필드와 API 키 대응 및 nullable 정의 |
 
-**사용 화면:** 그래프 (`/hr/graph`)
-**샘플:** `mock/sample/graph.json` (노드 462 · 연결선 1,174)
-**BE 엔드포인트 예정:** `GET /api/graph`
+기존 타입은 자격명·발급기관을 판정 대상으로 가정하지만, 두 기준 문서만으로는 해당 정규화 계약이 충분히 확정되지 않는다. 기존 가정을 새 계약에 그대로 옮기지 않는다.
 
----
+## 요구사항 대비 구현 상태
 
-## 화면-데이터 매핑
+| 요구사항 | 코드에서 확인된 현재 상태 | 남은 작업 |
+|---|---|---|
+| FR-01 전처리·정규화 | 입력 폼·파일 메타데이터 저장 UI. 실제 파일 전송·파싱·마스킹·서버 판정 없음 | 원본 저장, 표준 연결, 수행/협업 구분, 근거와 확신도, 재처리 |
+| FR-02 검토·관리 | 검토 목록·상세·후보·등록·로컬 이력 UI. 샘플 삭제 후 빈 상태 | 서버 검토 저장, 기존 표준 전체 검색, 상위 10개 후보, 관계·그래프·별칭 반영. 후보 UI는 배열 전체를 렌더하므로 10개 제한은 API 계약에서 정할 것 |
+| FR-03 그래프 | 기존 화면은 고정 SVG 구성. 이번에 가짜 그래프를 제거하고 빈 상태 표시 | 실제 노드/관계 렌더링, 선택 상세, 원문 근거, 답변과 같은 결과를 참조하는 강조 |
+| FR-04 질의 | 로컬 제출 이력에 대한 일부 문자열 검색. 대화·분석 API 없음 | 해석/분기·보완 질문·조건 보존·요청당 재검색·미확인/대안 응답 |
+| FR-05 분석·비교 | 요구되는 집계·교육·채용·팀원 가용·평균 비교 화면과 계약 없음 | 데이터 정의, 비교 집단·계산식·기준일 확정 후 응답과 시각화 구현 |
+| FR-06 추천 | 요구조건 편집·조건 충족률·상위 10명·유사 경험 비교 미구현 | 역할/기술/기간/인원/필수·우대 조건, 근거·미충족 조건, 가용 여부 연동 |
+| NFR-01 정확성·추적 | 일부 원본 행/판정/검토 이력 타입만 존재 | 관계 근거·계산 기준·기준일·미확인 사유와 모델/Gold 평가 결과 관리 |
+| NFR-02 보안·권한 | 역할별 프론트 경로 제한. 인증은 목업, 저장은 localStorage | 실제 인증/서버 인가·팀 범위, 감사 이력. OS 보안 저장소·PII 마스킹·캡처 방지·잠금은 각각 미구현 |
 
-| 경로 | 역할 | 사용 데이터 | 현재 상태 |
-|---|---|---|---|
-| `/login` | 전체 | — | 목업 계정(`hr`, `pm`)으로 로그인 |
-| `/hr` | HR | UserRow[] (`mockUsers`), ReviewItem[] (대기 건수) | Mock — 사용자 목록은 `mock/index.ts`의 가상 인물 |
-| `/hr/review` | HR | ReviewItem[] | Mock (샘플 JSON) |
-| `/hr/review/:id` | HR | ReviewDetail | Mock (샘플 JSON), 검토 저장은 메모리에만 반영 (`saveReview`) |
-| `/hr/graph` | HR | GraphData | Mock (샘플 JSON, 그래프 미구현) |
-| `/pm/graph` | PM | GraphData | Mock (그래프 미구현) |
-| `/career/upload` | HR·PM | — | 파일 선택·검증만, 제출은 Mock (BE 예정: `POST /api/files`) |
-| (미정) | HR | MemberResult | 화면 미구현, 샘플 있음 |
+직원 직접 입력·마이페이지·상급자 승인·HR 사용자 관리 화면은 코드에 있지만 두 기준 문서에서는 세부 흐름이 충분히 정의되지 않았다. 기존 화면이 있다는 이유만으로 새 요구사항의 확정 범위라고 판단하지 않는다.
+
+## 기준 문서에서 보완할 사항
+
+1. **요구사항 건수**: 상단은 세부 59건/Must 55/Should 4로 표시하지만 본문 ID는 63건이다. 본문의 Should 표기를 세면 8건으로, 나머지 55건이 Must다. NFR-02.07~10 추가를 포함해 상단 집계를 다시 맞춰야 한다.
+2. **입력 구조와 분석용 데이터의 연결**: 데이터 v3.0의 경력 이력만으로 요청 기간 가용 여부, 미래 인력 수요, 전환 선례, 조직 접근 범위를 충분히 계산하기 어렵다. FR-05·06에 필요한 추가 데이터의 소유 시스템·갱신 주기·기준 시점을 정의해야 한다. 이는 요구사항에서 도출한 점검 의견이며 새 테이블이 확정됐다는 뜻은 아니다.
+3. **평균·가용·충족률 계산**: 요구사항에서 미확정으로 남긴 비교 집단·판단 규칙·계산식을 확정해야 한다. 데이터 부재를 불가능으로 바꾸지 않고 미확인으로 구분한다.
+4. **저장·표시 범위**: 데이터 v3.0에는 생성 참고, 전처리/판정, 저장 제외 설명이 섞여 있다. `coverage`, 표준 정의/범위, 업무 맥락 등은 원문 보존·구조화 저장·그래프 반영·화면 표시 여부를 항목별로 분리해 명시할 필요가 있다. 색상만으로 저장 계약을 판단하지 않는다.
+5. **현재와 미래 날짜**: 발령의 미래 종료일과 `is_current`, 종료일 null의 의미, 프로젝트 기간 그룹 산정 기준일을 정의해야 한다. 진행 중과 미입력의 null을 구별할지도 합의한다.
+6. **원문 근거와 판정**: 업무 출처 꼬리표, 직접 수행/협업/언급/추정, 자동/HR 판정은 서로 다른 축이다. 근거 위치·확신도·수정 전후·담당자·시각과 연결하는 계약이 필요하다.
+7. **그래프 계약**: 요구사항의 역할 노드와 데이터 문서의 수행 역할 목록을 어떤 관계로 연결할지, 프로젝트별 기술 사용과 직원 보유 기술을 어떻게 나눌지 확정해야 한다.
+8. **역할 매핑**: 요구사항의 HR·팀장·영업/PM·관리자와 코드의 hr·manager·pm·employee가 다르다. 관리자와 영업의 역할 코드 및 조회 권한을 명시해야 한다.
+
+Confluence 원문은 수정하지 않았다. 위 항목은 두 문서를 관리하는 담당자가 검토할 수정 목록이다.
+
+## 실행 환경 점검
+
+| 항목 | 코드/로컬에서 확인한 내용 | 반영 사항 |
+|---|---|---|
+| 런타임 | 로컬 Node 26.7.0, npm 11.19.0. Docker는 Node 26 Alpine | major는 일치. package.json에 engines/packageManager가 없어 설치 환경 고정은 보완 가능 |
+| 프론트 | React 19, TypeScript 6, Vite 8, React Router 7, Electron 45 (`web/package.json`) | 버전 교체는 이번 범위에서 수행하지 않음 |
+| 의존성 | package-lock.json 존재 | 재현 설치는 npm ci 사용 |
+| 개발 | dev는 Vite와 Electron 플러그인을 함께 실행 | --host 옵션만으로 Electron이 빠지지 않음. README의 브라우저 전용 설명 정정 |
+| 배포 | Docker는 웹 번들만 Nginx로 제공 | 데스크톱 배포·OS 보안 기능 검증과 구분 필요 |
+| API 환경 | 비동기 서비스 계층 분리 완료. 현재는 로컬 어댑터 사용. 서버 URL·실제 인증 설정 없음 | 서버 연결 시 서비스 구현 교체 및 환경변수·응답 변환·상태 조회 구현 |
+| CI | 현재 workflow는 Jira 이슈 연동 | PR 타입검사·lint·build 자동 검증 workflow는 별도 보완 대상 |
+
+## 이번 변경 범위와 샘플 재생성 조건
+
+기존 구성원 8명의 결과 JSON, 파일/검토/그래프 JSON, 가상 사용자 목록, 기본 제출·추출·검색 후보·분포·계획·추천값 및 표준 예제 행을 삭제했다. 화면은 빈 데이터로 실행된다. 기술 검증용 네 역할 로그인 계정과 폼의 정의·선택지/입력 예시 문구는 유지한다.
+
+이전 localStorage의 목업 사용자·검토·제출·사전 입력·표준 추가분은 앱을 다음 실행할 때 출처별로 1회 삭제한다. 이 저장소에는 사용자가 직접 시험 입력한 목업 이력도 포함된다. 앱과 브라우저 출처마다 별도로 실행되며, 현재 열린 모든 저장소가 이미 삭제됐다는 뜻은 아니다. 초기화 이후 새로 입력한 값은 재실행해도 유지한다.
+
+새 샘플 생성 전에는 아래를 먼저 확정한다.
+
+- 관계형 원본과 화면 DTO의 필드 대응·다중값·ID·nullable·날짜 규칙
+- 표준 항목/판정 유형, 검토 상태와 실제 반려 의미, 그래프에 반영할 확정 상태
+- 원문 위치와 관계별 근거, 병합 프로젝트의 귀속, 역할·기술 버전
+- 요구사항 7개 상황을 검증할 입력과 기대 결과, 가용/불가/미확인 및 권한 제한 사례
+- 상위 10개 후보/추천, 근거 부족·처리 실패·원문 누락·조건 변경과 빈 데이터 사례
+
+현재 화면용 타입은 삭제 후 빌드를 유지하기 위해 남겨 두었다. 새 DTO와 분석 기능 구현은 이번 점검에서 완료한 것으로 표시하지 않는다.
+
+## 데이터 호출 계층 분리 후 상태
+
+`pages/`, `components/`, `contexts/`에서 목업 모듈 및 localStorage 직접 접근을 제거했다. 서비스 함수는 Promise를 반환하고, 실제 HTTP 엔드포인트는 아직 만들지 않았다.
+
+- `services/`: 인증·사용자·경력·프로필·표준·검토·파일 조회/저장. 백엔드 연결 시 교체할 경계
+- `mock/`: 현재 로컬 저장·기존 상태 전환·테스트 인증 구현. 기존 데이터 초기화 정책 유지
+- `domain/`: 경력/사용자/프로필 타입과 순수 표시 함수
+- `config/`: 기존 입력 항목과 표준 열 정의. 화면 필드/데이터 구조는 재설계하지 않음
+- `hooks/useServiceQuery.ts`: 비동기 조회 및 이전 요청 결과 무시, 재조회 처리
+
+저장 작업은 완료를 기다린 뒤 성공 표시·이동을 한다. 조회 실패 시 재조회할 수 있고, 조회 조건이 바뀌면 이전 결과를 현재 결과로 표시하지 않는다. 화면 로딩에는 기존 스타일의 텍스트를 사용하며 최종 와이어프레임의 로딩/에러 디자인을 확정한 것은 아니다.
+
+서버 명세를 받으면 서비스별 함수 인자/반환값과 화면 타입을 명세에 맞춰 조정하고 구현을 교체한다. 현재 함수명·로컬 상태값·문자열 배열은 기존 동작을 보존하기 위한 것이며 서버 DTO 계약이 아니다. 팀원 범위·권한·문자열 검색·정규화와 그래프 반영은 여전히 로컬 목업 동작이다.
+
+`npm test`로 서비스 경계를 거친 제출/보완/승인/반영, 표준·프로필·파일 저장, 저장 실패, 이전 조회 무시, 화면의 목업 의존 차단을 검증한다. 실제 서버·브라우저/Electron 통합 검증은 별도로 필요하다.

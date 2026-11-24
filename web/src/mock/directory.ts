@@ -1,3 +1,4 @@
+import './resetLegacySamples'
 import { mockUsers, type UserRow } from './index'
 
 const key = 'jevra.hr.directory'

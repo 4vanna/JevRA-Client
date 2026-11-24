@@ -1,9 +1,13 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { EmptyState, RetryState, Toast } from '../components/Feedback'
 import { useAuth } from '../contexts/AuthContext'
-import { profileFields, ROLE_LABEL } from '../mock/profile'
-import { careerStatusLabels, readCareer, statusOf, submissionEntries, submissionTitle } from './career/careerRecords'
+import { profileFields, ROLE_LABEL } from '../domain/profile'
+import type { Prefill } from '../domain/profile'
+import { getProfile } from '../services/profile'
+import { getCareer, getSubmission } from '../services/career'
+import { useServiceQuery } from '../hooks/useServiceQuery'
+import { careerStatusLabels, statusOf, submissionEntries, submissionTitle, type CareerRecord, type Submission } from '../domain/career'
 import { SubmissionContent } from './career/SubmissionContent'
 import styles from './MyProfilePage.module.css'
 
@@ -12,28 +16,44 @@ const formatDate = (value: string | null) => value
   : '저장 일시 없음'
 
 export function MyProfilePage() {
+  const { user } = useAuth()
+  const userId = user?.id ?? ''
+  const query = useServiceQuery(useCallback(async () => {
+    const [career, profile] = await Promise.all([getCareer(userId), getProfile(userId)])
+    return { career, profile }
+  }, [userId]))
+  if (!user) return <Navigate to="/login" replace />
+  if (query.loading) return <p role="status">불러오는 중…</p>
+  return <MyProfile career={query.data?.career ?? null} profileData={query.data?.profile ?? null} retry={query.refresh} />
+}
+
+function MyProfile({ career: loadedCareer, profileData, retry }: { career: CareerRecord | null; profileData: Prefill | null; retry: () => void }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const [logoutError, setLogoutError] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
   const [revised, setRevised] = useState(Boolean(location.state?.revised))
   const [params, setParams] = useSearchParams()
   if (!user) return <Navigate to="/login" replace />
 
-  let career
-  try {
-    if (params.get('scenario') === 'history-error') throw new Error('Demo history failure')
-    career = readCareer(user.id)
-  } catch { career = null }
+  const career = params.get('scenario') === 'history-error' ? null : loadedCareer
   const entries = career?.entries ?? {}
   const submissions = career?.submissions ?? []
-  const [[, team], ...profile] = profileFields(user.role, user.id)
+  const [[, team], ...profile] = profileFields(profileData)
   const skills = entries.expertise?.map(entry => entry.values['보유 기술']).filter(Boolean) ?? []
 
   return (
     <div className={styles.page}>
       <header className={styles.header}>
         <h1 className="page-title">마이페이지</h1>
-        <button type="button" className="btn" onClick={() => { logout(); navigate('/login', { replace: true }) }}>로그아웃</button>
+        <button type="button" className="btn" disabled={loggingOut} onClick={async () => {
+          if (loggingOut) return
+          setLoggingOut(true)
+          try { await logout(); navigate('/login', { replace: true }) }
+          catch { setLogoutError(true) }
+          finally { setLoggingOut(false) }
+        }}>로그아웃</button>
       </header>
       <div className={styles.columns}>
         <section className={`card ${styles.profile}`}>
@@ -53,7 +73,7 @@ export function MyProfilePage() {
           <h2 className="section-title">경력 제출 현황</h2>
           {!career ? (
             <div className={styles.retry}><RetryState title="경력 제출 현황 조회에 실패했습니다."
-              onRetry={() => setParams({}, { replace: true })} /></div>
+              onRetry={() => { setParams({}, { replace: true }); retry() }} /></div>
           ) : submissions.length ? (
             <ul className={styles.submissions}>
               {submissions.map(item => {
@@ -79,6 +99,7 @@ export function MyProfilePage() {
           ) : <EmptyState>저장된 경력 제출 내역이 없습니다.</EmptyState>}
         </section>
       </div>
+      {logoutError && <Toast title="로그아웃하지 못했습니다." onClose={() => setLogoutError(false)} />}
       {revised && <Toast title="보완 내용을 제출했어요" detail="경력 제출 현황에서 승인 상태를 확인할 수 있어요." ok
         onClose={() => { setRevised(false); navigate('/me', { replace: true, state: null }) }} />}
     </div>
@@ -87,26 +108,26 @@ export function MyProfilePage() {
 
 export function SubmissionPage({ saved = false }: { saved?: boolean }) {
   const { user } = useAuth()
-  const { id } = useParams()
+  const { id = '' } = useParams()
   const [params, setParams] = useSearchParams()
+  const userId = user?.id ?? ''
+  const query = useServiceQuery(useCallback(() => getSubmission(userId, id), [userId, id]))
   if (!user) return <Navigate to="/login" replace />
-  let item
-  try {
-    if (params.get('scenario') === 'detail-error') throw new Error('Demo detail failure')
-    item = readCareer(user.id).submissions.find(submission => submission.id === id)
-  } catch {
-    return (
-      <div className={styles.page}>
-        <h1 className="page-title">제출 내용 보기</h1>
-        <section className={`card ${styles.retry}`}>
-          <RetryState title="경력 제출 내용 조회에 실패했습니다." onRetry={() => setParams({}, { replace: true })} />
-        </section>
-        <Link className={`btn ${styles.link} ${styles.back}`} to="/me">← 마이페이지</Link>
-      </div>
-    )
-  }
-  if (!item) return <Navigate to="/me" replace />
+  if (query.loading) return <p role="status">불러오는 중…</p>
+  if (query.error || params.get('scenario') === 'detail-error') return (
+    <div className={styles.page}>
+      <h1 className="page-title">제출 내용 보기</h1>
+      <section className={`card ${styles.retry}`}>
+        <RetryState title="경력 제출 내용 조회에 실패했습니다." onRetry={() => { setParams({}, { replace: true }); query.refresh() }} />
+      </section>
+      <Link className={`btn ${styles.link} ${styles.back}`} to="/me">← 마이페이지</Link>
+    </div>
+  )
+  if (!query.data) return <Navigate to="/me" replace />
+  return <SubmissionDetail item={query.data} saved={saved} />
+}
 
+function SubmissionDetail({ item, saved }: { item: Submission; saved: boolean }) {
   const original = submissionEntries(item)
   const hasContent = Object.values(original).some(rows => rows.length)
   const compare = saved && statusOf(item) === 'applied'

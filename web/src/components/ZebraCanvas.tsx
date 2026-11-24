@@ -157,7 +157,7 @@ export const ZebraCanvas = forwardRef<ZebraHandle, { className?: string }>(
         ref={canvasRef}
         className={className}
         role="img"
-        aria-label="사내 인재 14,289명의 점이 직무군별로 모여 있다가 얼룩말 모양으로 이어지는 애니메이션"
+        aria-label="점이 모여 얼룩말 모양으로 이어지는 장식 애니메이션"
       />
     )
   },

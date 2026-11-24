@@ -1,14 +1,10 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { readRows } from '../../mock/standards'
-import { mockReviewDetails, mockReviewItems } from '../../mock'
-import { EmptyState, Toast } from '../../components/Feedback'
+import { getReviewList } from '../../services/reviews'
+import { useServiceQuery } from '../../hooks/useServiceQuery'
+import { EmptyState, RetryState, Toast } from '../../components/Feedback'
 import { Icon } from '../../components/Icon'
 import { ENTITY_LABEL, confidenceBadge, standardLabel } from './reviewLabels'
-
-const nameOf = (reviewId: string) => (id: string) =>
-  mockReviewDetails[reviewId]?.candidates.find(c => c.standardId === id)?.name
-  ?? (mockReviewDetails[reviewId] && readRows(mockReviewDetails[reviewId].entityType).find(row => row[0] === id)?.[1])
 
 // Figma 01-1 정규화 검토
 export function ReviewListPage({ readOnly = false }: { readOnly?: boolean }) {
@@ -16,8 +12,10 @@ export function ReviewListPage({ readOnly = false }: { readOnly?: boolean }) {
   const location = useLocation()
   const [reviewed, setReviewed] = useState(Boolean(location.state?.reviewed))
   const [query, setQuery] = useState('')
+  const reviews = useServiceQuery(getReviewList)
+  const allItems = reviews.data ?? []
   const q = query.trim().toUpperCase()
-  const items = q ? mockReviewItems.filter(r => r.memberIds.some(m => m.includes(q))) : mockReviewItems
+  const items = q ? allItems.filter(r => r.memberIds.some(m => m.includes(q))) : allItems
 
   return (
     <div>
@@ -39,7 +37,7 @@ export function ReviewListPage({ readOnly = false }: { readOnly?: boolean }) {
           />
         </div>
 
-        {items.length === 0 ? <EmptyState /> : (
+        {reviews.loading ? <p role="status">불러오는 중…</p> : reviews.error ? <RetryState title="정규화 결과를 불러오지 못했습니다." onRetry={reviews.refresh} /> : items.length === 0 ? <EmptyState /> : (
           <table className="table">
             <thead>
               <tr><th>행</th><th>사용자 ID</th><th>유형</th><th>원문 표기</th><th>표준 엔티티</th><th>Jev 확신도</th><th>상태</th><th aria-label="이동" /></tr>
@@ -59,7 +57,7 @@ export function ReviewListPage({ readOnly = false }: { readOnly?: boolean }) {
                     <td>{r.memberIds[0]}</td>
                     <td>{ENTITY_LABEL[r.entityType]}</td>
                     <td>{r.originalText}</td>
-                    <td>{standardLabel(r, nameOf(r.id))}</td>
+                    <td>{standardLabel(r, () => r.correctedStandardName)}</td>
                     <td><span className={badge.className}>{badge.text}</span></td>
                     <td><span className={`dot ${pending ? '' : 'dot-done'}`}>{pending ? '검토 대기' : '검토 완료'}</span></td>
                     <td style={{ textAlign: 'right' }}>{canOpen && <Icon name="arrow-right" />}</td>

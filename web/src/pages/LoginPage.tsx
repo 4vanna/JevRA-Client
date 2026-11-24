@@ -16,28 +16,31 @@ export function LoginPage() {
   const [id, setId] = useState('')
   const [pw, setPw] = useState('')
   const [errors, setErrors] = useState<{ id?: string; pw?: string; auth?: string }>({})
+  const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const connectionFailure = '로그인 서버 연결에 실패했습니다.'
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     const next = {
       id: id.trim() ? undefined : '사번 또는 이메일을 입력해 주세요.',
       pw: pw ? undefined : '비밀번호를 입력해 주세요.',
     }
     if (next.id || next.pw) return setErrors(next)
+    if (saving) return
+    setSaving(true)
     try {
       if (params.get('scenario') === 'connection-error') {
         setParams({}, { replace: true })
         throw new Error('Demo connection failure')
       }
-      const user = login(id, pw)
+      const user = await login(id, pw)
       if (!user) return setErrors({ auth: '사번 또는 비밀번호가 일치하지 않습니다.' })
       navigate(HOME[user.role])
     } catch {
       setErrors({})
       setToast(connectionFailure)
-    }
+    } finally { setSaving(false) }
   }
 
   return (
@@ -83,7 +86,7 @@ export function LoginPage() {
               />
               <FieldError>{errors.pw ?? errors.auth}</FieldError>
             </div>
-            <button className={`${styles.btn} ${styles.pri}`}>로그인</button>
+            <button disabled={saving} className={`${styles.btn} ${styles.pri}`}>로그인</button>
             <div className={styles.or}>또는</div>
             <button type="button" className={`${styles.btn} ${styles.sec}`} onClick={() => setToast(connectionFailure)}>
               사내 SSO로 계속

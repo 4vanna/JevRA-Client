@@ -1,4 +1,4 @@
-import type { Category } from '../../mock/standards'
+import type { Category } from './standards'
 
 export type Field = { name: string; kind?: 'date' | 'long'; category?: Category; choices?: string[] }
 export const sections = {
