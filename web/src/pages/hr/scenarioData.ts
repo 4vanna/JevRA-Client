@@ -135,13 +135,3 @@ export const QUERY = [
 export const FUNNEL = ['J10 참여 이력 8명', 'Java 사용 기록 5명', '개발 직무 · Specialist 이상 2명']
 export const RULE = '처리 기준: Jev 확신도 0.90 이상 자동 반영 · 0.80–0.90 재검토 · 0.80 미만 HR 확인'
 
-// 그래프에서 노드를 누르면: 사람·경력 기록 → 해당 추천 카드 선택, 기술·프로젝트 → 근거 블록
-export const personOf = (id: string) => PEOPLE.find(p => id === p.id || id === `C-${p.id}`)?.id
-export function nodeBlocks(id: string): Block[] | null {
-  if (id === 'J10') return [{ h: `프로젝트 · J10 ${PROJECT.name}`, rows: [`${PROJECT.client} · ${PROJECT.domain} · ${PROJECT.period}`, `참여 기록 기반 후보 ${PEOPLE.length}명 근거 경로 표시`, '사람·경력 기록 노드 선택 시 해당 경로만 강조'] }]
-  if (!TECHS.includes(id)) return null
-  return [{ h: `기술 · ${id} 근거 경로`, rows: PEOPLE.map(p => {
-    const level = p.techs.find(([t]) => t === id)?.[1]
-    return `${p.name}(${p.id}) ${p.rank ? `추천 ${p.rank}` : '제외'} — 프로젝트 사용 ${p.used.includes(id) ? 'O' : 'X'} · 보유 ${level ? `O (${level})` : 'X'}`
-  }) }]
-}
