@@ -120,6 +120,7 @@ textarea.input { height: auto; min-height: 72px; padding: 8px 12px; resize: vert
   --workspace-top-space: 34px;  /* 데스크톱 공통값(0)을 덮어씀: 신호등 버튼 줄이 상단 바 */
   --topbar-toggle-left: 84px;  /* 신호등 버튼(x 12–64) 오른쪽, 20px 띄움 */
 }
+:root[data-desktop="mac"][data-fullscreen] #root { --topbar-toggle-left: 12px; }  /* 전체화면: 신호등 버튼 없음 */
 :root[data-desktop="mac"] .window-bar {
   position: absolute;
   inset: 0 auto auto 0;

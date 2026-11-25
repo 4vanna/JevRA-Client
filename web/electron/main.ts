@@ -28,6 +28,13 @@ function createWindow() {
     },
   })
 
+  // macOS 전체화면에선 신호등 버튼이 사라지므로 사이드바 토글을 왼쪽으로 (index.css data-fullscreen)
+  const markFullscreen = () => win.webContents.executeJavaScript(
+    `document.documentElement.toggleAttribute('data-fullscreen', ${win.isFullScreen()})`).catch(() => {})
+  win.on('enter-full-screen', markFullscreen)
+  win.on('leave-full-screen', markFullscreen)
+  win.webContents.on('did-finish-load', markFullscreen)
+
   if (DEV_URL) {
     win.loadURL(DEV_URL)
   } else {
