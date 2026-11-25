@@ -145,3 +145,27 @@
 
 .cv .field + .std { margin-top: 8px; }
 .cv .field b { display: inline; }
+
+/* 연차별 스킬셋 수준 산점도 */
+.bot:has(.lvChart) { max-width: 100%; }
+.lvChart { margin: 4px 0 0; }
+.lvChart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.lvGrid { stroke: var(--line); stroke-width: 1; }
+.lvBand { fill: rgb(48 51 47 / .06); }
+.lvTickY, .lvTickX, .lvAxis { fill: var(--mute); font-size: 10px; font-variant-numeric: tabular-nums; }
+.lvTickY { text-anchor: end; dominant-baseline: middle; }
+.lvTickX { text-anchor: middle; }
+.lvAxis { text-anchor: end; }
+.lvDot { fill: #9aa09a; fill-opacity: .7; stroke: var(--card); stroke-width: 1; cursor: default; transition: r 120ms ease; }
+.lvDot:hover { fill-opacity: 1; }
+.lvMean { fill: none; stroke: #30332f; stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.lvMe { fill: #dc2626; stroke: var(--card); stroke-width: 2; }
+.lvChart figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 6px; font-size: 11px; color: var(--mute); }
+.lvChart figcaption span { display: inline-flex; align-items: center; gap: 5px; }
+.lvKeyDot, .lvKeyMe { width: 8px; height: 8px; border-radius: 50%; background: #9aa09a; }
+.lvKeyMe { background: #dc2626; }
+.lvKeyMean { width: 14px; border-top: 2px dashed #30332f; }
+.lvTip { margin-left: auto; color: var(--ink); font-variant-numeric: tabular-nums; }
+.lvVerdict { margin: 0 0 6px !important; font-weight: 700; font-size: 13px; }
+.lvVerdict[data-tone='low'] { color: #b91c1c; }
+.lvVerdict[data-tone='high'] { color: #1a7f37; }

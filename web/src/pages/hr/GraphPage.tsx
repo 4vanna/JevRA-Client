@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from '
 import styles from './GraphPage.module.css'
 import { Blocks, RecCard, ScenarioAnswer } from './GraphScenario'
 import { isScenario, PEOPLE, SCENARIO_Q, scenarioGraph, type Block } from './scenarioData'
+import { LevelAnswer } from './SkillLevel'
+import { isLevelQuestion, LEVEL_Q, levelAnswer, type LevelResult } from './skillLevelData'
 
 /* 인재 그래프 + 챗봇 (발표 시연용 시안)
    그래프: final_front/talent.html 2D 그래프를 public/graph 에 두고 iframe 으로 띄움. 질문 → postMessage 로 그래프 검색 → 결과 요약을 답변으로.
@@ -9,9 +11,9 @@ import { isScenario, PEOPLE, SCENARIO_Q, scenarioGraph, type Block } from './sce
    ponytail: 블록 내용은 그래프 검색 결과로 만든 템플릿. 실제 Jev·추천 API 붙일 때 reply() 만 교체 */
 
 type Summary = { type: 'search'; q: string; total: number; mags: { label: string; kind: string; via?: string; deg: number }[]; groups: Record<string, string[]> }
-type Message = { role: 'user' | 'bot'; text?: string; tag?: string; blocks?: Block[]; chips?: string[]; scenario?: boolean }
+type Message = { role: 'user' | 'bot'; text?: string; tag?: string; blocks?: Block[]; chips?: string[]; scenario?: boolean; level?: LevelResult }
 
-const SUGGESTIONS = [SCENARIO_Q, 'k8s 경험 있는 사람', 'SKT 프로젝트', 'Python LangChain', '제1금융 도메인']
+const SUGGESTIONS = [SCENARIO_Q, LEVEL_Q, 'k8s 경험 있는 사람', 'SKT 프로젝트', 'Python LangChain', '제1금융 도메인']
 const HELLO: Message = {
   role: 'bot', tag: 'JevRA',
   blocks: [{ h: '인재 그래프 질의', rows: ['자연어 조건 → Jev 정규화(기술·고객사·도메인·직무 표준 항목) → 그래프 근거 경로 탐색', '자유 표기도 표준 항목으로 변환 (예: k8s → Kubernetes, SKT → SK텔레콤)'] }],
@@ -69,6 +71,16 @@ export function GraphPage() {
     setInput('')
     setWaiting(true)
     setSel(null)
+    if (isLevelQuestion(q)) { // 연차별 스킬셋 수준 비교 (목업): 채팅 안 산점도 + 동일 연차대 통계. 그래프는 그대로
+      const r = levelAnswer(q)
+      setTimeout(() => {
+        setMessages(list => [...list, 'missing' in r
+          ? { role: 'bot', tag: 'Jev 질의 해석', blocks: [{ h: 'Jev 정규화', rows: [`'${r.missing}' → 일치 구성원 없음`] }], chips: [LEVEL_Q] }
+          : { role: 'bot', tag: 'Jev 스킬셋 비교', level: r }])
+        setWaiting(false)
+      }, 900)
+      return
+    }
     if (isScenario(q)) { // 발표용 고정 시나리오: 그래프에 근거 줄기를 펼치고 준비된 답변
       setTimeout(() => {
         frame.current?.contentWindow?.postMessage({ type: 'scenario', ...scenarioGraph }, '*')
@@ -124,7 +136,7 @@ export function GraphPage() {
           {messages.map((m, i) => (
             <div key={i} className={m.role === 'user' ? styles.user : styles.bot}>
               {m.tag && <span className={styles.tag}>{m.tag}</span>}
-              {m.scenario ? <ScenarioAnswer sel={sel} onSelect={select} onExpand={expand} /> : m.blocks && <Blocks blocks={m.blocks} />}
+              {m.scenario ? <ScenarioAnswer sel={sel} onSelect={select} onExpand={expand} /> : m.level ? <LevelAnswer r={m.level} /> : m.blocks && <Blocks blocks={m.blocks} />}
               {m.text && <p className={m.role === 'bot' ? styles.note : undefined}>{m.text}</p>}
               {m.chips && i === messages.length - 1 && (
                 <div className={styles.chips}>{m.chips.map(c => <button key={c} onClick={() => ask(c)}>{c}</button>)}</div>
