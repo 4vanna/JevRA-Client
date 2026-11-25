@@ -33,7 +33,6 @@ export function ReviewListPage() {
   const visible = items.slice((currentPage - 1) * 10, currentPage * 10)
   const selected = params.get('group') ?? id ?? visible[0]?.id ?? ''
   const files = result.data?.files ?? []
-  function select(group: string) { setParams({ group }) }
   return <div className={styles.page}>
     <header className="page-head"><div><h1 className="page-title">정규화 검토</h1>
       <p className="page-sub">같은 원문은 한 번에 판정해요.</p></div>
@@ -50,7 +49,7 @@ export function ReviewListPage() {
         <div className={styles.filters}><label>검토 상태 <select value={status} onChange={event => { setStatus(event.target.value); setPage(1) }}><option value="all">전체</option><option value="pending">검토 대기</option><option value="done">검토 완료</option></select></label></div>
         {result.loading ? <p role="status">불러오는 중…</p> : result.error ? <RetryState title="검토 목록을 불러오지 못했습니다." onRetry={result.refresh} /> : !items.length ? <EmptyState>검토 대상이 없습니다.</EmptyState> : <div className={styles.tableWrap}><table className={`table ${styles.table}`}>
           <thead><tr><th>원문 표기</th><th>유형</th><th>발생</th><th>1순위 후보</th><th>확신도</th></tr></thead><tbody>{visible.map(item => <tr key={item.id} className={selected === item.id ? styles.selected : ''}>
-            <td><button className={styles.rowButton} aria-pressed={selected === item.id} onClick={() => select(item.id)}>{item.originalText}</button><small>{REVIEW_STATUS[item.status]}</small></td><td>{ENTITY_LABEL[item.entityType]}</td><td>{item.occurrenceCount}건</td><td>{item.standardId ? `${item.standardId} ${item.standardCandidate}` : '— 신규 후보'}</td><td><span className={`badge ${item.confidence < .6 ? 'badge-human' : 'badge-recheck'}`}>{item.confidence.toFixed(2)}</span></td>
+            <td><Link className={styles.rowLink} to={`?group=${encodeURIComponent(item.id)}`} aria-current={selected === item.id ? 'true' : undefined}>{item.originalText}</Link><small>{REVIEW_STATUS[item.status]}</small></td><td>{ENTITY_LABEL[item.entityType]}</td><td>{item.occurrenceCount}건</td><td>{item.standardId ? `${item.standardId} ${item.standardCandidate}` : '— 신규 후보'}</td><td><span className={`badge ${item.confidence < .6 ? 'badge-human' : 'badge-recheck'}`}>{item.confidence.toFixed(2)}</span></td>
           </tr>)}</tbody></table></div>}
         <footer className={styles.pagination}><label>정렬 <select value={sort} onChange={event => { setSort(event.target.value); setPage(1) }}><option value="count">발생 건수 많은 순</option><option value="confidence">확신도 낮은 순</option><option value="recent">최신순</option></select></label><span>{currentPage} / {pages} 페이지</span><button className="btn" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>이전</button><button className="btn" disabled={currentPage >= pages} onClick={() => setPage(currentPage + 1)}>다음</button></footer>
       </section>

@@ -18,6 +18,8 @@
 .table th { white-space: nowrap; }
 .selected td { background: #fff6d6; }
 .rowButton { border: 0; background: none; padding: 0; text-align: left; font-weight: 600; }
+.rowLink { color: inherit; font-weight: 600; text-decoration: none; }
+.rowLink:hover, .rowLink:focus-visible { text-decoration: underline; }
 .table small { display: block; color: var(--mute); font-size: 10px; }
 .pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--mute); font-size: 11px; }
 .pagination .btn { height: 26px; padding: 0 6px; font-size: 11px; }

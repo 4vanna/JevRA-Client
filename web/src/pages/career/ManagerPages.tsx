@@ -5,11 +5,11 @@ import { getManagerReports, getManagerQueue, getSubmission, updateSubmission, ty
 import { profileFields } from '../../domain/profile'
 import { getProfile, updateProfile } from '../../services/profile'
 import { getStandards } from '../../services/standards'
-import { careerStatusLabels, statusOf, submissionEntries, submissionTitle, type Submission } from '../../domain/career'
+import { careerStatusLabels, hasCareerRows, statusOf, submissionEntries, submissionTitle, type Submission } from '../../domain/career'
 import type { Prefill } from '../../domain/profile'
 import type { User } from '../../types'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
-import { SubmissionContent } from './SubmissionContent'
+import { DeletionRequests, SubmissionContent } from './SubmissionContent'
 import styles from './Workflow.module.css'
 
 const link = `btn ${styles.link}`
@@ -48,7 +48,7 @@ export function ManagerReviewPage() {
   )
 }
 
-function ReviewPanel({ person, submission, onChecked }: QueueItem & { onChecked: (submission: QueueItem['submission']) => void }) {
+function ReviewPanel({ person, submission, deletions, onChecked }: QueueItem & { onChecked: (submission: QueueItem['submission']) => void }) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const current = submission
@@ -59,6 +59,7 @@ function ReviewPanel({ person, submission, onChecked }: QueueItem & { onChecked:
   const [failure, setFailure] = useState('')
   const status = statusOf(current)
   const entries = submissionEntries(current)
+  const hasEntries = hasCareerRows(entries)
 
   async function review(approve: boolean) {
     const trimmed = note.trim()
@@ -90,9 +91,10 @@ function ReviewPanel({ person, submission, onChecked }: QueueItem & { onChecked:
       <div className={styles.row}><h2 className="section-title">{person.name} · 제출 내용</h2><span className="badge">{careerStatusLabels[status]}</span></div>
       <p className="page-sub">{current.kind === 'direct' ? '직접 입력' : '파일 제출'} · {submissionTitle(current)}</p>
       <div className={styles.reviewBody}>
-        {Object.values(entries).some(rows => rows.length)
-          ? <SubmissionContent entries={entries} />
-          : <EmptyState>파일 제출 내역만 저장되어 있습니다. 추출된 경력 항목이 없습니다.</EmptyState>}
+        {hasEntries && <SubmissionContent entries={entries} />}
+        <DeletionRequests deletions={deletions} applied={status === 'applied'} />
+        {!hasEntries && !deletions.length && <EmptyState>{current.kind === 'file'
+          ? '파일 제출 내역만 저장되어 있습니다. 추출된 경력 항목이 없습니다.' : '제출된 경력 항목이 없습니다.'}</EmptyState>}
         {status === 'pending' ? (
           <label className={styles.field}>검토 의견
             <textarea className="input" placeholder="보완 요청 시 의견을 입력하세요." value={note}

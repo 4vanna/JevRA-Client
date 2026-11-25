@@ -30,7 +30,7 @@ export function ReviewResultsPage() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <h2 className="section-title">정규화 결과</h2>
           <input
-            className="input" style={{ width: 240, height: 32 }} placeholder="사용자 ID 검색"
+            className="input" style={{ width: 240, height: 32 }} aria-label="사용자 ID 검색" placeholder="사용자 ID 검색"
             value={query} onChange={e => setQuery(e.target.value)}
           />
         </div>

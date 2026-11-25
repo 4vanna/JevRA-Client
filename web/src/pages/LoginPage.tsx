@@ -1,10 +1,13 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { FieldError, Toast } from '../components/Feedback'
-import { ZebraCanvas, type ZebraHandle } from '../components/ZebraCanvas'
+import type { ZebraHandle } from '../components/ZebraCanvas'
 import logo from '../assets/logo.png'
 import styles from './LoginPage.module.css'
+
+// 좌표 데이터가 커서 로그인 화면에서만 따로 내려받는다. 불러오는 동안에도 로그인 폼은 바로 쓸 수 있다.
+const ZebraCanvas = lazy(() => import('../components/ZebraCanvas').then(module => ({ default: module.ZebraCanvas })))
 
 const HOME = { hr: '/hr', pm: '/pm/graph', employee: '/me', manager: '/manager/review' } as const
 
@@ -54,7 +57,7 @@ export function LoginPage() {
         >
           <span aria-hidden="true" />
         </button>
-        <ZebraCanvas ref={zebra} className={styles.canvas} />
+        <Suspense fallback={null}><ZebraCanvas ref={zebra} className={styles.canvas} /></Suspense>
       </section>
 
       <main className={styles.form}>
