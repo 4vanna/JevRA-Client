@@ -3,8 +3,29 @@
   grid-template-columns: var(--workspace-sidebar-width) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   height: calc(100dvh - var(--window-bar-height));
-  padding: var(--workspace-top-space) var(--panel-space) var(--panel-space) 0;
+  padding: var(--workspace-top-space) var(--workspace-edge) var(--workspace-edge) 0;
 }
+/* 사이드바 접힘: 칸 폭을 0으로 줄이며 사이드바는 왼쪽으로 밀려 사라지고, 왼쪽에 오른쪽과 같은 여백 */
+.root { transition: grid-template-columns 220ms ease, padding-left 220ms ease; }
+.closed { grid-template-columns: 0px minmax(0, 1fr); padding-left: var(--workspace-edge); }
+.sidebar { width: var(--workspace-sidebar-width); transition: transform 220ms ease, opacity 160ms ease, visibility 0s 0s; }
+.closed .sidebar { transform: translateX(-100%); opacity: 0; visibility: hidden; transition: transform 220ms ease, opacity 160ms ease, visibility 0s 220ms; }
+@media (prefers-reduced-motion: reduce) { .root, .sidebar, .closed .sidebar { transition: none; } }
+
+/* 상단 바: 창 끌기 영역. 높이는 작업 화면 위 여백(신호등 버튼 줄)과 같음. Windows 는 제목 표시줄(36px) 위에 겹침 */
+.topbar {
+  position: fixed; z-index: 2; inset: 0 0 auto 0;
+  height: max(var(--workspace-top-space), var(--window-bar-height));
+  display: flex; align-items: center; padding-left: var(--topbar-toggle-left);
+  -webkit-app-region: drag;
+}
+.toggle {
+  -webkit-app-region: no-drag;
+  display: grid; place-items: center; width: 28px; height: 24px; padding: 0;
+  border: 0; border-radius: 6px; background: none; color: var(--mute); cursor: pointer;
+}
+.toggle:hover { background: var(--auto); color: var(--ink); }
+.toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 
 .sidebar {
   padding-top: var(--workspace-sidebar-top);
@@ -12,7 +33,7 @@
   display: flex; flex-direction: column; align-items: center;
 }
 
-.logo { width: 32px; height: 48px; flex-shrink: 0; object-fit: contain; margin-bottom: 26px; }
+.logo { width: 32px; height: 48px; flex-shrink: 0; object-fit: contain; margin-bottom: 16px; }
 
 .nav { flex: 1; display: flex; flex-direction: column; gap: 10px; }
 
@@ -35,14 +56,10 @@
 
 .main {
   overflow: auto;
-  padding: 24px 31px 23px;
+  padding: 12px;  /* 흰 패널 안쪽 여백: 상하좌우 같게 */
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--panel-radius);
-}
-
-@media (max-width: 720px) {
-  .main { padding-inline: 12px; }
 }
 
 .navLink, .avatar { transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease; }
