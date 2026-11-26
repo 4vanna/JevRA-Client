@@ -2,17 +2,7 @@ import { useState } from 'react'
 import { sections, type CareerEntries, type Section } from '../../config/careerFields'
 import { templateGroups } from '../../domain/careerTemplate'
 import styles from './GraphPage.module.css'
-import { careerOf, EXCLUDED, FUNNEL, holds, PEOPLE, PROJECT, QUERY, RULE, type Block } from './scenarioData'
-
-/* Jev 결과 블록: 제목 + 행 목록 (일반 검색·노드 선택 답변) */
-export function Blocks({ blocks }: { blocks: Block[] }) {
-  return blocks.map(b => (
-    <section className={styles.block} key={b.h}>
-      <h4>{b.h}</h4>
-      {b.rows.map(r => <p key={r}>{r}</p>)}
-    </section>
-  ))
-}
+import { careerOf, EXCLUDED, FUNNEL, holds, PEOPLE, PROJECT, QUERY, RULE } from './scenarioData'
 
 /* 경력 입력 페이지에서 저장한 이력(template.md 섹션 구조)을 이력서처럼 그림. 섹션 이름·순서는 경력 입력과 같은 sections 정의를 씀 */
 const period = (s?: string, e?: string) => [s, e].filter(Boolean).join(' – ')

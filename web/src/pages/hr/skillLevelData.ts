@@ -1,60 +1,46 @@
-import { PEOPLE } from './scenarioData'
+/* 직무별 경력에 따른 스킬셋 수준 비교 (발표 시연용 목업): 질문 내용과 상관없이 김도윤 · Software Architect 결과를 보여줌
+   모집단: 그래프 데이터(public/graph/graph-data.js) 구성원 중 SS10 Software Architect 직무 이력 43건 + 김도윤
+   ponytail: 실제로는 (구성원, 스킬셋) 해석 + 스킬셋별 (직무별 경력, 스킬셋 수준) 조회 API 로 LEVEL 교체 */
 
-/* 연차별 스킬셋 수준 비교 (목업): "김도윤의 현재 Java 스킬셋 수준이 평균에 비해 어때?"
-   ponytail: 모집단은 시드 고정 난수로 만든 가짜 데이터 + 시나리오 인물. 실제로는 Java 보유 구성원의 (직무 경력, 스킬셋 수준) 조회 API 로 교체 */
+export const LEVEL_Q = '김도윤의 현재 Software Architect 스킬셋 수준이 평균에 비해 어때?'
 
-export const LEVEL_Q = '김도윤의 현재 Java 스킬셋 수준이 평균에 비해 어때?'
-export const isLevelQuestion = (q: string) => /java|자바/i.test(q) && /평균/.test(q) && /스킬셋|수준|레벨/.test(q)
+export type Holder = { id: string; name?: string; years: number; level: number; grade: string }
 
-export type Holder = { id: string; name?: string; years: number; level: number }
-export type LevelResult = {
-  skill: string; target: Holder; holders: Holder[]
-  band: { from: number; to: number; n: number; mean: number; sd: number; median: number; below: number }
-  z: number; overall: { n: number; mean: number }
-}
-
-// 시드 고정 난수 (새로고침해도 같은 점)
-function rng(seed: number) {
-  return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32 }
-}
-const r = rng(42)
-const clampLv = (v: number) => Math.min(5, Math.max(1, Math.round(v)))
-// 연차가 쌓일수록 수준이 오르되 사람마다 편차가 있는 분포
-const HOLDERS: Holder[] = [
-  ...Array.from({ length: 84 }, (_, i) => {
-    const years = Math.round((1 + r() * 21) * 10) / 10
-    return { id: `V${String(i + 101).padStart(3, '0')}`, years, level: clampLv(0.7 + years / 5 + (r() + r() - 1) * 1.6) }
-  }),
-  ...PEOPLE.filter(p => p.techs.some(([t]) => t === 'Java')).map(p => ({ id: p.id, name: p.name, years: p.years, level: p.level })),
+// [사번, 직무별 경력(년), 스킬셋 수준, 직무등급]
+const ROWS: [string, number, number, string][] = [
+  ['P001', 23.1, 4, 'Pro'], ['P002', 19.4, 4, 'Pro'], ['P004', 3, 2, 'Pro'], ['P007', 9.5, 2, 'Specialist'], ['P012', 3.8, 3, 'Pro'],
+  ['P016', 2.6, 3, 'Pro'], ['P019', 9.2, 3, 'Pro'], ['P020', 3.2, 3, 'Associate'], ['P021', 9, 3, 'Specialist'], ['P037', 4.8, 3, 'Associate'],
+  ['P039', 6.8, 1, 'Pro'], ['P041', 10.6, 2, 'Pro'], ['P050', 3.1, 2, 'Pro'], ['P053', 8.3, 1, 'Pro'], ['P056', 6.3, 3, 'Specialist'],
+  ['P059', 4.7, 3, 'Associate'], ['P060', 6.5, 3, 'Specialist'], ['P065', 20.9, 3, 'Expert'], ['P066', 6.1, 2, 'Specialist'], ['P071', 9.3, 3, 'Pro'],
+  ['P084', 12.7, 1, 'Pro'], ['P087', 4.6, 3, 'Associate'], ['P092', 18.8, 3, 'Expert'], ['P095', 8.1, 3, 'Pro'], ['P098', 2.8, 3, 'Pro'],
+  ['P116', 14.2, 3, 'Pro'], ['P118', 8.3, 3, 'Specialist'], ['P119', 4.3, 2, 'Associate'], ['P123', 6.4, 2, 'Expert'], ['P127', 10.8, 3, 'Specialist'],
+  ['P137', 6.1, 2, 'Pro'], ['P138', 2.8, 3, 'Associate'], ['P140', 6, 3, 'Pro'], ['P143', 13, 2, 'Expert'], ['P146', 6.8, 1, 'Pro'],
+  ['P154', 16.6, 3, 'Pro'], ['P160', 15.7, 2, 'Pro'], ['P170', 3.4, 2, 'Pro'], ['P172', 16.4, 3, 'Specialist'], ['P178', 3.9, 2, 'Pro'],
+  ['P179', 9.3, 2, 'Specialist'], ['P187', 5.5, 2, 'Pro'], ['P194', 1.8, 1, 'Pro'],
 ]
+// 추천 시나리오의 김도윤과 같은 값: Architect · Expert · Software Architect Lv.2 · 직무별 경력 12년 0개월
+const target: Holder = { id: 'P60', name: '김도윤', years: 12, level: 2, grade: 'Expert' }
+const holders: Holder[] = [...ROWS.map(([id, years, level, grade]) => ({ id, years, level, grade })), target]
 
 const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
-const sdev = (xs: number[]) => { const m = avg(xs); return Math.sqrt(avg(xs.map(x => (x - m) ** 2))) }
-const med = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2 }
+const from = Math.floor(target.years) - 2, to = Math.floor(target.years) + 2  // 비교 연차대: 직무별 경력 ±2년
+const peers = holders.filter(h => h.years >= from && h.years < to + 1).map(h => h.level)
+const mean = avg(peers), sd = Math.sqrt(avg(peers.map(l => (l - mean) ** 2)))
+const sorted = [...peers].sort((a, b) => a - b), k = sorted.length >> 1
 
-/** 연차대: 대상 연차 ±2년 */
-export const bandOf = (years: number) => ({ from: Math.max(0, Math.floor(years) - 2), to: Math.floor(years) + 2 })
-
-export function levelAnswer(q: string): LevelResult | { missing: string } {
-  const name = q.trim().match(/^(\S+?)(?:님)?(?:의|\s)/)?.[1] ?? ''
-  const target = HOLDERS.find(h => h.name === name || h.id.toLowerCase() === name.toLowerCase())
-  if (!target) return { missing: name }
-  const { from, to } = bandOf(target.years)
-  const peers = HOLDERS.filter(h => h.years >= from && h.years < to + 1).map(h => h.level)
-  const mean = avg(peers), sd = sdev(peers)
-  return {
-    skill: 'Java', target, holders: HOLDERS,
-    band: { from, to, n: peers.length, mean, sd, median: med(peers), below: peers.filter(l => l < target.level).length + peers.filter(l => l === target.level).length / 2 },
-    z: sd ? (target.level - mean) / sd : 0,
-    overall: { n: HOLDERS.length, mean: avg(HOLDERS.map(h => h.level)) },
-  }
+export const LEVEL = {
+  skillset: { id: 'SS10', name: 'Software Architect', job: 'Architect' }, target, holders,
+  band: { from, to, n: peers.length, mean, sd, median: sorted.length % 2 ? sorted[k] : (sorted[k - 1] + sorted[k]) / 2,
+    below: peers.filter(l => l < target.level).length + peers.filter(l => l === target.level).length / 2 },
+  z: (target.level - mean) / sd, overall: { n: holders.length, mean: avg(holders.map(h => h.level)) },
 }
+export type LevelResult = typeof LEVEL
 
 /** 연차별 평균 곡선: 각 연차 ±2년 이웃의 평균 (이웃 3명 이상인 연차만) */
-export function meanCurve(holders: Holder[]) {
-  const max = Math.ceil(Math.max(...holders.map(h => h.years)))
+export function meanCurve(hs: Holder[]) {
+  const max = Math.ceil(Math.max(...hs.map(h => h.years)))
   return Array.from({ length: max + 1 }, (_, x) => {
-    const ls = holders.filter(h => Math.abs(h.years - x) <= 2).map(h => h.level)
+    const ls = hs.filter(h => Math.abs(h.years - x) <= 2).map(h => h.level)
     return ls.length >= 3 ? { x, y: avg(ls) } : null
   }).filter(p => p !== null)
 }

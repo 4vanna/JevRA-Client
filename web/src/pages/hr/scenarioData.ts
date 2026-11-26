@@ -5,7 +5,6 @@ import type { CareerEntries } from '../../config/careerFields'
    이름은 예시, 적합도는 임의값. 실제 추천 API 붙으면 응답으로 교체 */
 
 export const SCENARIO_Q = '현대차 커넥티드카 프로젝트 한 시니어 Java 개발자 추천해줘'
-export const isScenario = (q: string) => /커넥티드\s?카/.test(q) && /java|자바/i.test(q)
 
 export const PROJECT = { id: 'J10', name: '현대차 커넥티드카 서비스 플랫폼 구축', client: '현대자동차(주)', domain: '제조 대외', period: '2021.09–2023.02' }
 export const TECHS = ['Java', 'Kafka', 'Kubernetes', 'AWS']
@@ -28,12 +27,12 @@ export type Judgment = { kind: string; raw: string; std: string; conf: number; r
 
 const P10: Project = { name: '커넥티드 카 플랫폼 구축', client: '현대차', domain: '제조 대외', role: '', start: '2021-09-01', end: '2023-02-28', techs: '', perf: '' }
 export const PEOPLE: Person[] = [
-  { id: 'P60', name: '김도윤', rank: 1, score: 94, grade: 'Expert', job: 'Architecture', skillset: 'Application Architecting', level: 2,
+  { id: 'P60', name: '김도윤', rank: 1, score: 94, grade: 'Expert', job: 'Architect', skillset: 'Software Architect', level: 2,
     years: 15, tenure: 10.8, jobCareer: '12년 0개월', grantDate: '2025-07-20',
     raw: '커넥티드 카 플랫폼 구축', role: '아키텍트; 표준 프레임워크 설계', conf: .97, route: '자동 반영', client: ['현대차', .94], techRaw: 'Java, kafka', used: ['Java', 'Kafka'],
     techs: [['Java', '상'], ['Kafka', '중'], ['AWS', '중'], ['Spring Boot', '하'], ['Kubernetes', '하']],
-    core: 'Architecture 분야 15.0년 경력을 바탕으로 Application Architecting 및 Spring Boot, Kafka, AWS 기반 시스템 설계·구축 역량을 보유하고 있습니다.',
-    desc: 'Application Architecting 관련 개발/설계/리딩 역량. 대형 차세대 사업에서 Application Architecting 경험을 보유.',
+    core: 'Architect 분야 15.0년 경력을 바탕으로 Software Architect 및 Spring Boot, Kafka, AWS 기반 시스템 설계·구축 역량을 보유하고 있습니다.',
+    desc: 'Software Architect 관련 개발/설계/리딩 역량. 대형 차세대 사업에서 Software Architect 경험을 보유.',
     projects: [
       { ...P10, role: '아키텍트; 표준 프레임워크 설계', techs: 'Java, Kafka', perf: 'Kafka 기반 CI/CD 파이프라인 고도화 및 확산' },
       { name: '신한 마이데이터', client: '(주)신한은행', domain: '제1금융 / Global', role: 'TA, AA', start: '2022-06-01', end: '2023-05-31', techs: 'AWS', perf: 'Kafka 기반 데이터 파이프라인 설계·구축' },
@@ -45,12 +44,12 @@ export const PEOPLE: Person[] = [
       { kind: '고객사', raw: '현대차', std: '현대자동차(주)', conf: .94, route: '자동 반영' },
     ],
     std: [['도메인', 'D05', '제조 대외'], ['기술', 'S001', 'Java'], ['기술', '', 'Kafka'], ['직무등급', 'G4', 'Expert']] },
-  { id: 'P11', name: '이서준', rank: 2, score: 81, grade: 'Specialist', job: 'Architecture', skillset: 'Application Architecting', level: 1,
+  { id: 'P11', name: '이서준', rank: 2, score: 81, grade: 'Specialist', job: 'Architect', skillset: 'Software Architect', level: 1,
     years: 8.1, tenure: 6.3, jobCareer: '6년 5개월', grantDate: '2025-09-17',
     raw: '커넥티드 카 플랫폼 구축', role: 'AA', conf: .94, route: '자동 반영', client: ['현대차', .94], techRaw: '쿠버네티스, aws, Kafka, java', used: ['Kubernetes', 'AWS', 'Kafka', 'Java'],
     techs: [['Kubernetes', '상'], ['AWS', '상'], ['Java', '중'], ['Kafka', '중'], ['Spring Boot', '하']],
-    core: 'Architecture 분야 8.1년 경력을 바탕으로 Application Architecting 및 Kafka, Java, Kubernetes 기반 시스템 설계·구축 역량을 보유하고 있습니다.',
-    desc: 'Application Architecting 관련 개발/설계/리딩 역량. 대형 차세대 사업에서 Application Architecting 경험을 보유.',
+    core: 'Architect 분야 8.1년 경력을 바탕으로 Software Architect 및 Kafka, Java, Kubernetes 기반 시스템 설계·구축 역량을 보유하고 있습니다.',
+    desc: 'Software Architect 관련 개발/설계/리딩 역량. 대형 차세대 사업에서 Software Architect 경험을 보유.',
     projects: [
       { ...P10, role: 'AA', techs: 'Kubernetes, AWS, Kafka, Java', perf: 'Kafka 기반 화면 프레임워크 운영 이관 완료', cov: '2개 이상 시스템간' },
       { name: '신한은행 MyData 플랫폼', client: '(주)신한은행', domain: '제1금융', role: 'AA', start: '2022-06-01', end: '2023-05-31', techs: 'Java', perf: 'Java 기반 API 서버 구현 및 안정화' },
@@ -62,12 +61,12 @@ export const PEOPLE: Person[] = [
       { kind: '고객사', raw: '현대차', std: '현대자동차(주)', conf: .94, route: '자동 반영' },
     ],
     std: [['도메인', 'D05', '제조 대외'], ['역할', 'R06', 'AA'], ['기술', 'S001', 'Java'], ['기술', 'S285', 'Kubernetes'], ['직무등급', 'G3', 'Specialist']] },
-  { id: 'P19', name: '박지훈', rank: 0, score: 0, grade: 'Master', job: 'Cloud', skillset: 'Cloud Native Development', level: 3,
+  { id: 'P19', name: '박지훈', rank: 0, score: 0, grade: 'Master', job: 'Cloud/Infra Engineering', skillset: 'Cloud Engineering', level: 3,
     years: 20.7, tenure: 16.8, jobCareer: '16년 10개월', grantDate: '2025-11-08',
     raw: 'CCS 플랫폼', role: 'Infra 구축', conf: .86, route: '재검토', client: ['현대자동차(주)', .88], techRaw: 'java / 쿠버네티스', used: ['Java', 'Kubernetes'],
     techs: [['AWS', '상'], ['Kubernetes', '상'], ['Terraform', '중'], ['Azure', '하']],
-    core: 'Cloud 분야 20.7년 경력을 바탕으로 Cloud Native Development 및 AWS, Kubernetes, Azure 기반 시스템 설계·구축 역량을 보유하고 있습니다.',
-    desc: 'Cloud Native Development 관련 개발/설계/리딩 역량. 다수 프로젝트에서 Cloud Native Development 경험을 보유.',
+    core: 'Cloud/Infra Engineering 분야 20.7년 경력을 바탕으로 Cloud Engineering 및 AWS, Kubernetes, Azure 기반 시스템 설계·구축 역량을 보유하고 있습니다.',
+    desc: 'Cloud Engineering 관련 개발/설계/리딩 역량. 다수 프로젝트에서 Cloud Engineering 경험을 보유.',
     projects: [
       { ...P10, name: 'CCS 플랫폼', client: '현대자동차(주)', role: 'Infra 구축', techs: 'Java, Kubernetes', perf: 'Kubernetes 기반 RAG 검색 서비스 고도화 및 확산', cov: '2개 이상 시스템간' },
       { name: 'OSS Cloud Migration', client: '에스케이텔레콤(주)', domain: '통신', role: 'TA', start: '2023-05-01', end: '2024-04-30', techs: 'Terraform, Linux, Kubernetes, Docker', perf: 'Kubernetes 기반 API 서버 운영 이관 완료' },
@@ -83,7 +82,7 @@ export const PEOPLE: Person[] = [
 export const holds = (p: Person) => p.techs.map(([t]) => t).filter(t => TECHS.includes(t))
 export const EXCLUDED = [
   'P19 박지훈 · Master 20.7년 — Java 사용 O · 보유 X · 역할 Infra 구축 · 프로젝트명 "CCS 플랫폼" 재검토(0.86)',
-  'P28 최민서 · P22 정하은 — Java 사용 O · 직무 Solution Sales (개발 직무 조건 불일치)',
+  'P28 최민서 · P22 정하은 — Java 사용 O · 직무 Domain Expert (개발 직무 조건 불일치)',
 ]
 
 /* 경력 입력 페이지와 같은 구조(CareerEntries = template.md 섹션)로 저장된 이력. 추천 카드의 펼친 이력이 이 데이터를 그림 */
@@ -122,16 +121,16 @@ export const scenarioGraph = {
   }),
 }
 
-// Jev 답변 형식: 제목 + 행 목록 블록
-export type Block = { h: string; rows: string[] }
-
 // 질의 해석: [조건, 질의 원문, 표준 항목, 확신도 또는 판정 방식]
 export const QUERY = [
   ['프로젝트', '"현대차 커넥티드카 프로젝트"', `J10 ${PROJECT.name}`, '확신도 0.95'],
-  ['기술', '"Java"', 'S001 Java', '표준명 일치'],
-  ['등급', '"시니어"', 'G3 Specialist 이상', '규칙'],
-  ['직무', '"개발자"', '개발·아키텍처 직무', '규칙'],
+  ['기술', '"Java"', 'S001 Java', '확신도 0.99'],
+  ['등급', '"시니어"', 'G3 Specialist 이상', '확신도 0.92'],
+  ['직무', '"개발자"', '개발·아키텍처 직무', '확신도 0.91'],
 ]
 export const FUNNEL = ['J10 참여 이력 8명', 'Java 사용 기록 5명', '개발 직무 · Specialist 이상 2명']
 export const RULE = '처리 기준: Jev 확신도 0.90 이상 자동 반영 · 0.80–0.90 재검토 · 0.80 미만 HR 확인'
 
+
+/* 재질의 (목업): 고정 질문이 아니면 모두 이 답 */
+export const REQUERY_A = '어떤 분을 찾으시나요? 기억나는 이름이나 사원번호를 말씀해 주세요.'

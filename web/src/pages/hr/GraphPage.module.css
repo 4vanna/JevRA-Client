@@ -40,13 +40,17 @@
 .user, .bot { max-width: 88%; }
 .user { align-self: flex-end; padding: 8px 12px; border-radius: 14px 14px 4px 14px; background: var(--primary); color: #fff; }
 .bot { align-self: flex-start; padding: 10px 12px; border-radius: 14px 14px 14px 4px; background: var(--auto); }
-.typing { color: var(--mute); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.chips button {
-  padding: 4px 10px; border: 1px solid var(--line); border-radius: 99px; background: var(--card);
-  font: inherit; font-size: 12px; cursor: pointer;
-}
-.chips button:hover { border-color: var(--primary); }
+/* 첫 화면: 가운데 인사 한 줄 */
+.empty { margin: auto 0; padding: 24px 8px; text-align: center; }
+.empty strong { display: block; font-size: 17px; }
+.empty p { margin-top: 6px !important; color: var(--mute); font-size: 13px; }
+/* 답변 작성 중: 점 세 개 */
+.typing { display: flex; gap: 4px; padding: 12px 14px; }
+.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--mute); animation: dot 1.2s infinite ease-in-out; }
+.typing i:nth-child(2) { animation-delay: .15s; }
+.typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes dot { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .typing i { animation: none; opacity: .6; } }
 
 .composer { display: flex; align-items: flex-end; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
 .composer textarea {
@@ -83,9 +87,8 @@
 
 /* Jev 결과 블록 */
 .bot:has(.block) { max-width: 100%; }
-.tag { display: inline-block; margin-bottom: 6px; padding: 1px 8px; border-radius: 99px; background: #30332f; color: #fff; font-size: 11px; font-weight: 600; }
 .block { padding: 8px 0; border-top: 1px solid var(--line); font-size: 12px; line-height: 19px; }
-.tag + .block, .answer > .block:first-child { border-top: 0; padding-top: 2px; }
+.bot > .block:first-child, .answer > .block:first-child { border-top: 0; padding-top: 2px; }
 .block h4 { margin: 0 0 4px; font-size: 11px; font-weight: 700; color: var(--mute); letter-spacing: .02em; }
 .block p { margin: 0; }
 .kv { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 18px; }
@@ -95,6 +98,7 @@
 .block .rec { margin-top: 8px; }
 .perf { margin-top: 6px !important; color: var(--mute); }
 .note, .rule { margin-top: 6px !important; font-size: 11px; color: var(--mute); }
+.lead { margin-bottom: 8px !important; line-height: 1.6; }
 
 /* 추천 카드 (이력서형): 접힌 상태 = 핵심 요약, 펼치면 Jev 정규화 근거 + 경력 입력 이력 */
 .rec .recHead { align-items: center; gap: 10px; }
@@ -169,3 +173,4 @@
 .lvVerdict { margin: 0 0 6px !important; font-weight: 700; font-size: 13px; }
 .lvVerdict[data-tone='low'] { color: #b91c1c; }
 .lvVerdict[data-tone='high'] { color: #1a7f37; }
+
