@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { FieldError, Toast } from '../components/Feedback'
+import { Icon } from '../components/Icon'
 import type { HorseHandle } from '../components/HorseCanvas'
 import logo from '../assets/logo.png'
 import styles from './LoginPage.module.css'
@@ -55,7 +56,7 @@ export function LoginPage() {
           aria-label="애니메이션 다시 재생"
           onClick={() => horse.current?.replay()}
         >
-          <span aria-hidden="true" />
+          <Icon name="rotate-right" size={18} />
         </button>
         <Suspense fallback={null}><HorseCanvas ref={horse} className={styles.canvas} /></Suspense>
       </section>
@@ -100,8 +101,6 @@ export function LoginPage() {
         <footer className={styles.foot}>
           <span>© 2026 JevRA</span>
           <div className={styles.credits}>
-            <span>말 3D 모델 · three.js 예제 (RO.ME)</span>
-            <span>줄무늬 · Pearson Scott Foresman (퍼블릭 도메인)</span>
             <span>아이콘 · Flaticon UIcons</span>
           </div>
         </footer>

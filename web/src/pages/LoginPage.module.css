@@ -11,12 +11,9 @@
 .replay {
   position: absolute; right: 16px; top: 16px; z-index: 2;
   display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
-  background: #fff; border: 1px solid var(--line); border-radius: 50%; color: var(--ink);
+  background: none; border: 0; color: var(--ink); opacity: .55; cursor: pointer;
 }
-.replay:hover { border-color: var(--ink); }
-.replay span {
-  margin-left: 2px; border-block: 5px solid transparent; border-left: 8px solid currentColor;
-}
+.replay:hover { opacity: 1; }
 
 .form {
   display: flex;
