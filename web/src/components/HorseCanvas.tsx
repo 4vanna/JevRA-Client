@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import horseUrl from '../assets/models/Horse.glb?inline'
 import { STRIPE_MASK } from './zebraStripes'
 
-/* 로그인 모션: 직무군별 인재 점 → 말 모양으로 모인 뒤, 원형 마장을 달리듯 원 궤도를 돈다. JEV-70
+/* 로그인 모션: 직무군별 인재 점 → 말 모양으로 모인 뒤, 그 자리에서 계속 질주한다. JEV-70
    motion_template/zebra-motion.js 의 군집 → 형성 연출을 유지하고, 목표 모양을 3D 말 모델 표면 점으로 바꿨다. */
 
 const FAMILIES = [
@@ -19,10 +19,12 @@ const FAMILIES = [
 const INK = '11,11,11'
 const N = 16000 // 말 표면에 뿌릴 점 개수
 const START = 1.5, FLIGHT = 1.7
-// 달리기 시작(모든 점 도착 후), 궤도 각속도 rad/s, 궤도 반지름·카메라 거리(말 길이 대비), 내려다보는 기울기, 달릴 때 축소 비율
-const RUN_AT = START + FLIGHT + 1.6, OMEGA = .4, ORBIT = .75, CAM = 1.6, TILT = .3, SHRINK = 0
+// 달리기 시작(모든 점 도착 후), 카메라 거리(말 길이 대비), 내려다보는 기울기
+const RUN_AT = START + FLIGHT + 1.6, CAM = 1.6, TILT = .3
 // 얼룩말 무늬: 목·머리·다리·꼬리의 말 길이당 줄 수, 다리가 시작되는 높이(로컬 y, 아래가 +), 흰 바탕에 남길 점 비율
 const STRIPES = 42, LEG_Y = .07, WHITE_KEEP = .06
+// 클릭 흩어짐: 영향 반경(px), 최대 밀려나는 거리(px), 최대가 되는 시점(초) — 이후 천천히 제자리로 돌아온다
+const BURST_R = 240, BURST_PUSH = 130, BURST_PEAK = .18
 
 function rng(s: number) { return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646 } }
 const ease = (t: number) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
@@ -159,6 +161,7 @@ function mountHorse(canvas: HTMLCanvasElement, { mesh, mixer }: Awaited<ReturnTy
   let W = 0, H = 0, dpr = 1, ox = 0, oy = 0, unit = 1
   const sx = new Float32Array(n), sy = new Float32Array(n), cx = new Float32Array(n), cy = new Float32Array(n), sc = new Float32Array(n), al = new Uint8Array(n)
   let mouse: [number, number] | null = null
+  let burst: [number, number, number] | null = null // 클릭 x, y, 시각(초)
 
   function layout() {
     dpr = Math.min(2, window.devicePixelRatio || 1); W = canvas.clientWidth; H = canvas.clientHeight
@@ -172,27 +175,31 @@ function mountHorse(canvas: HTMLCanvasElement, { mesh, mixer }: Awaited<ReturnTy
   }
   const onMove = (e: PointerEvent) => { const b = canvas.getBoundingClientRect(); mouse = [e.clientX - b.left, e.clientY - b.top] }
   const onLeave = () => { mouse = null }
+  const onDown = (e: PointerEvent) => { const b = canvas.getBoundingClientRect(); burst = [e.clientX - b.left, e.clientY - b.top, performance.now() / 1000] }
   layout()
   window.addEventListener('resize', layout)
   canvas.addEventListener('pointermove', onMove)
   canvas.addEventListener('pointerleave', onLeave)
+  canvas.addEventListener('pointerdown', onDown)
 
   const progress = (t: number, i: number) => ease(clamp((t - START - dl[i]) / FLIGHT, 0, 1)) // 0 군집 → 1 말
   let last = 0
 
   function frame(t: number) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H)
-    // 달리기: 궤도 속도·질주 동작·원근을 1초에 걸쳐 서서히 올려 형성 → 달리기가 끊기지 않게
+    // 달리기: 질주 동작·원근을 1초에 걸쳐 서서히 올려 형성 → 달리기가 끊기지 않게
     const u = Math.max(0, t - RUN_AT), k = u < 1 ? u * u * (3 - 2 * u) : 1
-    const th = OMEGA * u * u / (u + 1.5), cos = Math.cos(th), sin = Math.sin(th)
-    const cy0 = oy, S = unit * (1 - SHRINK * k), R = Math.min(ORBIT * unit, W * .42) * k, F = CAM * unit, orbX = R * sin, orbZ = R * (1 - cos)
+    const S = unit, F = CAM * unit
     if (k > 0) { mixer.update(Math.max(0, t - last) * k); pose(); sample() }
     last = t
+    // 클릭 후 a초: (a/peak)·e^(1-a/peak) → 빠르게 튀어 나갔다가 천천히 돌아온다. 점마다 세기를 달리해 흩뿌린 느낌을 낸다
+    const age = burst ? performance.now() / 1000 - burst[2] : 0
+    if (burst && age > BURST_PEAK * 12) burst = null
+    const bAmp = burst && !reduce ? BURST_PUSH * (age / BURST_PEAK) * Math.exp(1 - age / BURST_PEAK) : 0
     for (let i = 0; i < n; i++) {
       const e = progress(t, i)
-      const X = lx[i] * S, Y = ly[i] * S, Z = lz[i] * S * k
-      const rx = X * cos - Z * sin + orbX, rz = X * sin + Z * cos + orbZ, s3 = F / (F + rz)
-      const tx = ox + rx * s3, ty = cy0 + (Y - rz * TILT * k) * s3
+      const X = lx[i] * S, Y = ly[i] * S, Z = lz[i] * S * k, s3 = F / (F + Z)
+      const tx = ox + X * s3, ty = oy + (Y - Z * TILT * k) * s3
       sc[i] = s3
       const ax = sx[i] + Math.sin(t * .7 + ph[i]) * 2.2 * (1 - e), ay = sy[i] + Math.cos(t * .6 + ph[i]) * 2.2 * (1 - e)
       const dx = tx - ax, dy = ty - ay, dd = Math.hypot(dx, dy) || 1
@@ -200,6 +207,7 @@ function mountHorse(canvas: HTMLCanvasElement, { mesh, mixer }: Awaited<ReturnTy
       let x = ax + dx * e - dy / dd * bow, y = ay + dy * e + dx / dd * bow
       x += Math.sin(t * 1.4 + ph[i]) * .45 * e * (1 - k); y += Math.cos(t * 1.2 + ph[i]) * .45 * e * (1 - k)
       if (mouse) { const mx = x - mouse[0], my = y - mouse[1], d = Math.hypot(mx, my); if (d < 90) { const f = (1 - d / 90) ** 2 * 14; x += mx / (d || 1) * f; y += my / (d || 1) * f } }
+      if (bAmp) { const bx = x - burst![0], by = y - burst![1], d = Math.hypot(bx, by); if (d < BURST_R) { const f = (1 - d / BURST_R) ** 2 * bAmp * (.4 + 1.2 * (ph[i] / 6.283)); x += bx / (d || 1) * f; y += by / (d || 1) * f } }
       cx[i] = x; cy[i] = y
     }
     const hubA = clamp(1 - (t - START + .2) / .7, 0, 1)
@@ -242,6 +250,7 @@ function mountHorse(canvas: HTMLCanvasElement, { mesh, mixer }: Awaited<ReturnTy
       window.removeEventListener('resize', layout)
       canvas.removeEventListener('pointermove', onMove)
       canvas.removeEventListener('pointerleave', onLeave)
+      canvas.removeEventListener('pointerdown', onDown)
     },
   }
 }
@@ -266,7 +275,7 @@ export const HorseCanvas = forwardRef<HorseHandle, { className?: string }>(
         ref={canvasRef}
         className={className}
         role="img"
-        aria-label="점이 모여 얼룩말 무늬의 말 모양으로 이어진 뒤 원을 그리며 달리는 장식 애니메이션"
+        aria-label="점이 모여 얼룩말 무늬의 말 모양으로 이어진 뒤 제자리에서 달리는 장식 애니메이션"
       />
     )
   },
