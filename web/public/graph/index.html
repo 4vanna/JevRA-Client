@@ -296,20 +296,65 @@ function initGraph() {
     .force('collide', d3.forceCollide())
     .force('link', d3.forceLink([]))
     .force('radial', d3.forceRadial(Math.min(w, h) / 2 - 20))
-    .force('spin', () => {
-      // 회전 속도는 목표값으로 서서히: 검색·선택·시나리오 중엔 천천히 멈추고, 해제하면 다시 천천히 돎
-      G.spinV = (G.spinV ?? SPIN) + ((G.paused || !G.idle ? 0 : SPIN) - (G.spinV ?? SPIN)) * .03;
-      if (G.spinV < SPIN * .002) return;
-      const c = Math.cos(G.spinV), s = Math.sin(G.spinV);
-      for (const n of nodes) {
-        if (n === G.drag || (!G.idle && n.level < 3)) continue;  // 고른 노드는 회전에서 빼서 흔들리지 않게 (배경만 서서히 멈춤)
-        if (n.fx != null) [n.fx, n.fy] = [n.fx * c - n.fy * s, n.fx * s + n.fy * c];
-        else [n.x, n.y] = [n.x * c - n.y * s, n.x * s + n.y * c];
+    .force('dust', alpha => {
+      const a = Math.max(alpha, .3);  // 힘의 세기(alpha)는 .3 아래로 안 떨어뜨림: 시뮬레이션이 식어도 가는 도중 멈추지 않고 끝까지 감
+      if (G.idle) {  // 선택 해제 후 1.5초: 대기 화면을 떠날 때 저장한 자리(saveHome)로 끌어당김 (그동안 회전한 만큼 돌려서). 그 뒤엔 원래 물리 그대로
+        if (performance.now() > (G.homeT || 0)) return;
+        const t = (G.rot || 0) - G.homeRot, cs = Math.cos(t), sn = Math.sin(t);
+        for (const n of G.nodes) {
+          if (!n.home || n === G.drag) continue;
+          const [hx, hy] = n.home;
+          n.vx += (hx * cs - hy * sn - n.x) * .12; n.vy += (hx * sn + hy * cs - n.y) * .12;
+        }
+        return;
+      }
+      // 검색·시나리오 중 철가루(G.dust): 전체 노드 계산 대신 여기서 (철가루 × 고른 노드)만 계산
+      // - 고른 노드 이름표 바깥 끝(edge) + 60px 띠로 끌어당기는 스프링
+      // - edge 안쪽에 있는 동안만 고른 노드에게 바깥쪽으로 밀림 (옆·안쪽 방향은 버림: 노드 사이에 뭉치거나 고리 안쪽에 갇히지 않게)
+      const sf = sim.force('charge').strength();
+      const c = G.core, m = c.length, X = new Float64Array(m), Y = new Float64Array(m), S = new Float64Array(m);
+      let edge = 0;
+      for (let j = 0; j < m; j++) { X[j] = c[j].x; Y[j] = c[j].y; S[j] = sf(c[j]) * a; edge = Math.max(edge, Math.hypot(X[j], Y[j]) + (c[j].room || c[j].r)); }  // 숫자 배열로: 철가루 2,500 × 고른 노드 수십 개 반복이라
+      for (const n of G.dust) {
+        const r = Math.hypot(n.x, n.y) || 1, ux = n.x / r, uy = n.y / r;
+        let p = 0;  // 미는 힘(forceManyBody 와 같은 식)의 바깥쪽 성분
+        for (let j = 0; r < edge && j < m; j++) {
+          if (!S[j]) continue;
+          const dx = X[j] - n.x, dy = Y[j] - n.y; let l = dx * dx + dy * dy;
+          if (!l) continue;
+          if (l < 1) l = Math.sqrt(l);
+          p += (dx * ux + dy * uy) * S[j] / l;
+        }
+        const k = Math.max(0, p) + (edge + 60 + (n.ring || 0) * 6 - r) * .1 * a;
+        n.vx += ux * k; n.vy += uy * k;
       }
     })
     .alphaTarget(.02)  // 계속 미세하게 떨리는 철가루 느낌
     .velocityDecay(.55)  // 기본(.4)보다 마찰을 키워 노드를 바꿀 때 덜 출렁이게
-    .on('tick', draw);
+    .stop();
+  G.core = nodes; G.dust = [];
+
+  // d3 타이머 대신 직접 돌림: 회전·그리기는 매 프레임, 물리 계산(sim.tick)은 자리 잡는 동안·끄는 중·검색 중엔 매 프레임,
+  // 자리 잡은 대기 화면은 3프레임에 한 번 (전체 노드 계산이라 가장 무거움. 미세한 떨림만 남은 상태라 눈에 띄는 차이 없음)
+  let frame = 0;
+  (function loop() {
+    requestAnimationFrame(loop);
+    spin();
+    if (G.drag || !G.idle || sim.alpha() > sim.alphaTarget() + .005 || ++frame % 3 === 0) sim.tick();
+    draw();
+  })();
+  function spin() {
+    // 회전 속도는 목표값으로 서서히: 검색·선택·시나리오 중엔 천천히 멈추고, 해제하면 다시 천천히 돎
+    G.spinV = (G.spinV ?? SPIN) + ((G.paused || !G.idle ? 0 : SPIN) - (G.spinV ?? SPIN)) * .03;
+    if (G.spinV < SPIN * .002) return;
+    const c = Math.cos(G.spinV), s = Math.sin(G.spinV);
+    G.rot = (G.rot || 0) + G.spinV;  // 누적 회전각: 저장한 대기 화면 자리를 지금 각도로 돌릴 때 씀
+    for (const n of nodes) {
+      if (n === G.drag || (!G.idle && n.level < 3)) continue;  // 고른 노드는 회전에서 빼서 흔들리지 않게 (배경만 서서히 멈춤)
+      if (n.fx != null) [n.fx, n.fy] = [n.fx * c - n.fy * s, n.fx * s + n.fy * c];
+      else [n.x, n.y] = [n.x * c - n.y * s, n.x * s + n.y * c];
+    }
+  }
 
   // 클릭 = 그 노드를 자석으로(관계 보기), 드래그 = 노드 끌기, 호버 = 이름·종류 + 관계 강조
   let drag = null, moved = false;
@@ -360,7 +405,7 @@ function initGraph() {
       if (G.hover) { tip.innerHTML = `${esc(G.hover.label)}<small>${esc(G.hover.sc?.tip || kindOf(G.hover)[0] + ' · 연결 ' + G.hover.deg)}</small>`; tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; }
       return;
     }
-    moved = true; drag.fx = x; drag.fy = y; sim.alpha(.3).restart();
+    moved = true; drag.fx = x; drag.fy = y; sim.alpha(.3);
   };
   canvas.onpointerleave = () => { G.hover = null; tip.hidden = true; };
   canvas.onpointerup = e => {
@@ -396,6 +441,18 @@ const MAX_MAGS = 4, L1_TOTAL = 40;  // 1단계 노드는 자석 전체 합쳐 �
 // 검색·시나리오 중 나머지 노드는 고른 노드들 바깥(G.bandR)의 얇은 띠로: 노드 1~2개 폭(6px). 서로 부딪히지 않게 해서 띠가 두꺼워지지 않음
 // G.bandR 은 검색할 때 예상 배치(자석 반지름 + 1단계 거리 + 이름표 여백)로, 시나리오는 열 배치 바깥 끝으로 미리 정함
 const dustR = n => (G.bandR || Math.hypot(G.w, G.h) / 2) + (n.ring || 0) * 6;  // 시나리오로 추가된 노드는 ring 없음
+// 전체 노드 힘(charge·collide·x·y·radial)은 고른 노드(core)만. 철가루가 받는 힘은 'dust' 가 따로 계산. 대기 화면은 전체가 core
+// 대기 화면을 떠날 때 각 노드 자리를 저장 → 선택 해제하면 그 자리로 곧장 돌아감
+function saveHome() {
+  if (performance.now() < (G.homeT || 0)) return;  // 아직 돌아가는 중이면 제자리가 아니라 저장 안 함
+  G.home = true; G.homeRot = G.rot || 0;
+  for (const n of G.nodes) n.home = [n.x, n.y];
+}
+function useCore(core) {
+  const set = new Set(core);
+  G.core = core; G.dust = G.nodes.filter(n => !set.has(n));
+  for (const k of ['charge', 'collide', 'x', 'y', 'radial']) sim.force(k).initialize(core, sim.randomSource());
+}
 function magnetize(query) {
   clearScenario(); G.bandR = null;
   const { nodes, links, adj, w, h } = G;
@@ -437,6 +494,8 @@ function magnetize(query) {
   // 겹침 반지름은 이름표 폭 절반이되 최대 40px: 이름표 전체 폭을 쓰면 1단계 40개가 둘레에 다 못 들어가 계속 서로 밀며 흔들림
   nodes.forEach(n => n.room = !idle && n.level < 2 && !n.hidden ? Math.max(n.r + 8, Math.min(lw(n) / 2 + 4, 40)) : 0);
   G.manyLabels = false;  // 이름표 자리를 겹침 방지에 넣었으므로 1단계 이름표는 항상
+  if (idle && !G.idle && G.home) G.homeT = performance.now() + 1500;  // 선택 해제: 저장한 대기 화면 자리로
+  else if (!idle && G.idle) saveHome();
   G.idle = idle;
   G.active = links.filter(l => !l.source.hidden && !l.target.hidden && Math.min(l.source.level, l.target.level) === 0 && Math.max(l.source.level, l.target.level) === 1);
 
@@ -448,6 +507,7 @@ function magnetize(query) {
   G.bandR = (mags.length > 1 ? Math.min(w, h) / 4 : 0) + Math.max(130, ...mags.map(spread)) + 120;
   sim.force('link').links(G.active).distance(l => Math.min(l.source.level, l.target.level) ? 60 : spread(magOf(l)))
     .strength(l => Math.min(l.source.level, l.target.level) ? .1 : .7);
+  useCore(idle ? nodes : nodes.filter(n => n.level < 3));
   sim.force('charge').strength(n => idle ? (hub(n) ? -25 : -1) : n.level < 2 ? -160 : n.level < 3 ? -30 : 0);  // 띠의 노드끼리는 밀지 않음 (띠가 얇게 유지)
   sim.force('collide').radius(n => idle ? n.r + 1.5 : n.level < 3 ? n.room || n.r + 3 : 0).iterations(idle ? 1 : 3);
   // 대기 화면: 도메인·직무는 안쪽 고리, 고객사 그룹·기술 분류는 바깥 고리에 (화면 밖으로 밀려나지 않게)
@@ -455,11 +515,11 @@ function magnetize(query) {
   sim.force('radial').radius(n => idle && hub(n) ? (inner(n) ? D * .18 : D * .32) : dustR(n))
     .strength(n => idle ? (hub(n) ? .08 : 0) : n.level === 3 ? .1 : 0);
   // 검색·선택 중엔 떨림(alphaTarget)을 거의 0으로: 센 힘 때문에 계속 흔들려 보이던 것 방지. 회전은 그대로
-  sim.alphaTarget(idle ? .02 : .002).alpha(idle ? .8 : .45).restart();
+  sim.alphaTarget(idle ? .02 : .002).alpha(idle ? .8 : .45);
   // 자리 잡은 뒤 자석·1단계가 화면(패널 왼쪽 영역)에 다 들어오게 확대율 자동 조정
   G.autoFit = true; G.tpx = G.tpy = 0;  // 새 검색: 옮긴 위치 되돌리고 자동 맞춤
   clearTimeout(G.fitT);
-  G.fitT = setTimeout(fit, 1500);
+  fitSoon();
 }
 // 보이는 영역(챗봇에 가리지 않은 부분)에 자석·1단계 노드가 다 들어오게 확대율 맞춤
 function fit() {
@@ -471,6 +531,11 @@ function fit() {
   G.tk = Math.min(G.sc ? 1 : 1.6, Math.max(.2, Math.min(half / mx, (G.h / 2 - 64) / my)));
 }
 // 창·챗봇 크기가 바뀌면 다시 맞춤 (직접 확대했으면 그대로)
+// 재배치 후 자동 맞춤: 0.5초 뒤 먼저 맞추고, 자리가 더 잡힌 1.5초에 한 번 더 보정 (직접 확대했으면 보정 안 함)
+function fitSoon() {
+  clearTimeout(G.fitT);
+  G.fitT = setTimeout(() => { fit(); G.fitT = setTimeout(() => G.autoFit && fit(), 1000); }, 500);
+}
 function refit() { if (!G.autoFit) return; clearTimeout(G.fitT); G.fitT = setTimeout(fit, 200); }
 
 // 선 하나: 평소 뼈대는 연하게, 자석 관계는 관계 종류 색으로 진하게, 호버한 노드의 관계는 가장 진하게
@@ -772,13 +837,15 @@ function showScenario(sc) {
   sim.force('link').links(G.active).distance(gx * .9).strength(.05);
   sim.force('x').x(n => n.sc ? X(n) : 0).strength(n => n.sc ? .3 : .03);
   sim.force('y').y(n => n.sc ? Y(n) : 0).strength(n => n.sc ? .3 : .03);
+  useCore(own);
   sim.force('charge').strength(n => n.sc ? -250 : 0);  // 띠의 노드끼리는 밀지 않음
   sim.force('collide').radius(n => n.sc ? n.r + 22 : 0).iterations(2);
   G.bandR = Math.hypot(1.5 * gx + 130, gy + 70);  // 근거 열 배치 바깥 끝 + 이름표 여백
   sim.force('radial').radius(n => dustR(n)).strength(n => n.sc ? 0 : .1);
+  if (G.idle) saveHome();
   G.idle = false; G.manyLabels = false; G.tk = 1; G.autoFit = true; G.tpx = G.tpy = 0;
-  clearTimeout(G.fitT); G.fitT = setTimeout(fit, 1500);
-  sim.alphaTarget(.002).alpha(.8).restart();
+  fitSoon();
+  sim.alphaTarget(.002).alpha(.8);
 }
 // 노드가 지나는 근거 줄기의 사람 id 묶음. 프로젝트는 전체(= 강조 없음)
 const scPeople = n => n.sc.main ? null : new Set(G.active.filter(l => l.source === n || l.target === n).map(l => l.p));
