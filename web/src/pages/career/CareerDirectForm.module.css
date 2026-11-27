@@ -49,10 +49,10 @@
 .add { border: 0; background: none; color: #3f62ad; padding: 8px 0 0; font-size: 11px; text-align: left; }
 .projectFields .field:nth-child(7) { grid-column: 1 / -1; }
 .mirror { overflow: auto; }
-.mirror table { min-width: 680px; font-size: 10px; table-layout: fixed; }
+.mirror table { min-width: 680px; font-size: 10px; table-layout: fixed; border-collapse: separate; border-spacing: 3px; } /* collapse 면 td 모서리가 둥글어지지 않음 */
 .mirror th, .mirror td { padding: 4px 6px; font-size: 10px; }
 .mirror th { background: white; }
-.mirror td { background: #f0f0f0; color: #6e6e6e; border: 3px solid white; border-radius: 5px; }
+.mirror td { background: #f0f0f0; color: #6e6e6e; border: 0; border-radius: 5px; }
 .mirror th:last-child, .mirror td:last-child { width: 30%; }
 .mirror td:last-child { background: white; }
 .mirror input { height: 30px; font-size: 10px; }

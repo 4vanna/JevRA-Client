@@ -60,10 +60,11 @@ function MyProfile({ career: loadedCareer, profileData, retry }: { career: Caree
           <div className={styles.identity}>
             <span aria-hidden="true" className={styles.initial}>{user.name[0]}</span>
             <strong>{user.name}</strong>
-            <p>{team} · {ROLE_LABEL[user.role]}</p>
+            <p>{profileData ? `${team} · ` : ''}{ROLE_LABEL[user.role]}</p>
           </div>
+          {!profileData && <EmptyState>아직 등록된 프로필 정보가 없어요. 팀장이 사전 입력하면 소속 팀·직무 등이 여기에 표시돼요.</EmptyState>}
           <dl className={styles.attributes}>
-            {[...profile, ['보유 기술', skills.join(' · ') || '–']].map(([label, value]) => (
+            {[...(profileData ? profile : []), ['보유 기술', skills.join(' · ') || '–']].map(([label, value]) => (
               <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
             ))}
           </dl>
