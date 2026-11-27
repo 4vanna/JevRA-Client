@@ -49,6 +49,7 @@ export function LoginPage() {
 
   return (
     <div className={styles.wrap}>
+      <div className={styles.drag} aria-hidden="true" />
       <section className={styles.stage}>
         <button
           className={styles.replay}
