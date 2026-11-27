@@ -2,12 +2,13 @@ import { lazy, Suspense, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { FieldError, Toast } from '../components/Feedback'
-import type { ZebraHandle } from '../components/ZebraCanvas'
+import { Icon } from '../components/Icon'
+import type { HorseHandle } from '../components/HorseCanvas'
 import logo from '../assets/logo.png'
 import styles from './LoginPage.module.css'
 
-// 좌표 데이터가 커서 로그인 화면에서만 따로 내려받는다. 불러오는 동안에도 로그인 폼은 바로 쓸 수 있다.
-const ZebraCanvas = lazy(() => import('../components/ZebraCanvas').then(module => ({ default: module.ZebraCanvas })))
+// three.js와 말 모델이 커서 로그인 화면에서만 따로 내려받는다. 불러오는 동안에도 로그인 폼은 바로 쓸 수 있다.
+const HorseCanvas = lazy(() => import('../components/HorseCanvas').then(module => ({ default: module.HorseCanvas })))
 
 const HOME = { hr: '/hr', pm: '/pm/graph', employee: '/me', manager: '/manager/review' } as const
 
@@ -15,7 +16,7 @@ export function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const zebra = useRef<ZebraHandle>(null)
+  const horse = useRef<HorseHandle>(null)
   const [id, setId] = useState('')
   const [pw, setPw] = useState('')
   const [errors, setErrors] = useState<{ id?: string; pw?: string; auth?: string }>({})
@@ -53,11 +54,11 @@ export function LoginPage() {
           className={styles.replay}
           type="button"
           aria-label="애니메이션 다시 재생"
-          onClick={() => zebra.current?.replay()}
+          onClick={() => horse.current?.replay()}
         >
-          <span aria-hidden="true" />
+          <Icon name="rotate-right" size={18} />
         </button>
-        <Suspense fallback={null}><ZebraCanvas ref={zebra} className={styles.canvas} /></Suspense>
+        <Suspense fallback={null}><HorseCanvas ref={horse} className={styles.canvas} /></Suspense>
       </section>
 
       <main className={styles.form}>
@@ -100,7 +101,6 @@ export function LoginPage() {
         <footer className={styles.foot}>
           <span>© 2026 JevRA</span>
           <div className={styles.credits}>
-            <span>얼룩말 · Pearson Scott Foresman (퍼블릭 도메인)</span>
             <span>아이콘 · Flaticon UIcons</span>
           </div>
         </footer>
