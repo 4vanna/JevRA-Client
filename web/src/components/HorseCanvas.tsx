@@ -17,7 +17,7 @@ const FAMILIES = [
   { count: 5120, c: [.86, .38] },
 ]
 const INK = '11,11,11'
-const N = 16000 // 말 표면에 뿌릴 점 개수
+const N = 10000 // 말 표면에 뿌릴 점 개수. 프레임 비용이 점 수에 비례해서 줄무늬가 읽히는 선까지만 둔다
 const START = 1.5, FLIGHT = 1.7
 // 달리기 시작(모든 점 도착 후), 카메라 거리(말 길이 대비), 내려다보는 기울기
 const RUN_AT = START + FLIGHT + 1.6, CAM = 1.6, TILT = .3
@@ -164,6 +164,7 @@ function mountHorse(canvas: HTMLCanvasElement, { mesh, mixer }: Awaited<ReturnTy
   let burst: [number, number, number] | null = null // 클릭 x, y, 시각(초)
 
   function layout() {
+    // 1.5배처럼 정수가 아닌 배율로 줄이면 브라우저가 늘려 그려 점이 흐려진다
     dpr = Math.min(2, window.devicePixelRatio || 1); W = canvas.clientWidth; H = canvas.clientHeight
     canvas.width = W * dpr; canvas.height = H * dpr
     unit = Math.min(W * .78, H * .75 / HEIGHT); ox = W / 2; oy = H / 2 - H * .03
@@ -183,14 +184,15 @@ function mountHorse(canvas: HTMLCanvasElement, { mesh, mixer }: Awaited<ReturnTy
   canvas.addEventListener('pointerdown', onDown)
 
   const progress = (t: number, i: number) => ease(clamp((t - START - dl[i]) / FLIGHT, 0, 1)) // 0 군집 → 1 말
-  let last = 0
+  let last = 0, tick = 0
 
   function frame(t: number) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H)
     // 달리기: 질주 동작·원근을 1초에 걸쳐 서서히 올려 형성 → 달리기가 끊기지 않게
     const u = Math.max(0, t - RUN_AT), k = u < 1 ? u * u * (3 - 2 * u) : 1
     const S = unit, F = CAM * unit
-    if (k > 0) { mixer.update(Math.max(0, t - last) * k); pose(); sample() }
+    // 자세 재계산(정점 모프 + 점 위치)이 질주 비용의 대부분이라 2프레임에 한 번만 한다
+    if (k > 0) { mixer.update(Math.max(0, t - last) * k); if (!(tick++ & 1)) { pose(); sample() } }
     last = t
     // 클릭 후 a초: (a/peak)·e^(1-a/peak) → 빠르게 튀어 나갔다가 천천히 돌아온다. 점마다 세기를 달리해 흩뿌린 느낌을 낸다
     const age = burst ? performance.now() / 1000 - burst[2] : 0
@@ -223,7 +225,7 @@ function mountHorse(canvas: HTMLCanvasElement, { mesh, mixer }: Awaited<ReturnTy
     for (let i = 0; i < n; i++) al[i] = Math.min(7, ((.25 + wt[i] * .7) * Math.min(1, sc[i] ** 1.5) * 8) | 0)
     for (let b = 0; b < 8; b++) {
       ctx.fillStyle = `rgba(${INK},${(b + .5) / 8})`; ctx.beginPath()
-      for (let i = 0; i < n; i++) if (al[i] === b) { const s = (.8 + wt[i] * .7) * sc[i]; ctx.rect(cx[i] - s / 2, cy[i] - s / 2, s, s) }
+      for (let i = 0; i < n; i++) if (al[i] === b) { const s = (1.05 + wt[i] * .9) * sc[i]; ctx.rect(cx[i] - s / 2, cy[i] - s / 2, s, s) }
       ctx.fill()
     }
     if (hubA > 0) {
