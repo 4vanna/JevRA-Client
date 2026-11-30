@@ -1,5 +1,6 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, net, protocol } from 'electron'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL
 const logo = path.join(app.getAppPath(), DEV_URL ? 'public/app-icon.png' : 'dist/app-icon.png')
@@ -7,6 +8,28 @@ const backgroundColor = '#f5f5f5'
 const isMac = process.platform === 'darwin'
 
 app.setName('JevRA')
+
+// 특별 권한이 있는 file:// 대신 app://jevra 로 연다 — 서버 CORS 허용 목록(app://jevra)과 같아야 한다
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+])
+
+// app://jevra/... 요청에 앱 안의 dist 정적 파일만 돌려준다
+function serveDist() {
+  const dist = path.join(app.getAppPath(), 'dist')
+  const notFound = () => new Response('Not found', { status: 404 })
+
+  protocol.handle('app', async (request) => {
+    try {
+      const { host, pathname } = new URL(request.url)
+      const file = path.join(dist, decodeURIComponent(pathname))
+      if (host !== 'jevra' || !file.startsWith(dist + path.sep)) return notFound()
+      return await net.fetch(pathToFileURL(file).toString())
+    } catch {
+      return notFound()
+    }
+  })
+}
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -38,11 +61,12 @@ function createWindow() {
   if (DEV_URL) {
     win.loadURL(DEV_URL)
   } else {
-    win.loadFile(path.join(app.getAppPath(), 'dist/index.html'))
+    win.loadURL('app://jevra/index.html')
   }
 }
 
 app.whenReady().then(() => {
+  if (!DEV_URL) serveDist()
   app.dock?.setIcon(logo)
   createWindow()
 })
