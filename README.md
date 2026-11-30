@@ -42,7 +42,7 @@ Electron 창이 자동으로 열립니다.
 | `#/career/upload?scenario=submit-error` | 유효한 경력 변경 사항을 제출할 때 저장 실패 |
 | `#/me?scenario=history-error` | 경력 제출 현황 조회 실패 |
 | `#/me/submissions/<id>?scenario=detail-error` | 제출 내용 조회 실패 |
-| `#/manager/review?scenario=approval-error` | 대기 중인 제출을 승인할 때 저장 실패 |
+| `#/manager/review?scenario=approval-error` | 대기 중인 제출을 HR 전송할 때 저장 실패 |
 
 제출, 승인, 인재 검색 반영은 현재 기기의 목업 데이터로 동작합니다. 원본 파일 서버 전송, AI 기반 문서 추출 및 마스킹, 인증·SSO, 서버 정규화와 그래프 DB 연동은 서버 연결 단계에서 구현합니다.
 
@@ -116,8 +116,7 @@ pages / contexts → services → mock (현재 로컬 저장)
 |---|---|
 | `services/auth.ts` | 로그인·로그아웃 |
 | `services/users.ts` | HR 사용자 조회·수정·삭제 |
-| `services/career.ts` | 경력 조회·템플릿·md 읽기·임시 저장·제출·보완·승인·처리 상태, 팀원 제출 목록 |
-| `services/profile.ts` | 프로필 사전 입력 조회·저장 |
+| `services/career.ts` | 경력 조회·템플릿·md 읽기·임시 저장·제출·보완, 보완 요청·HR 전송(사유 분리), 승인 후 처리 상태 목록, 보완 요청 알림, 팀원 제출 목록 |
 | `services/standards.ts` | 표준 목록 조회·신규 등록 |
 | `services/reviews.ts` | 정규화 검토 목록·상세·저장 |
 | `services/files.ts` | 처리 파일 목록·구성원 추출 결과 |
