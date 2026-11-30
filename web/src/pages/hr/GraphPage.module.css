@@ -174,3 +174,14 @@
 .lvVerdict[data-tone='low'] { color: #b91c1c; }
 .lvVerdict[data-tone='high'] { color: #1a7f37; }
 
+
+/* 챗봇 응답: 결과(사람) 목록 · 되묻기 보기 · 집계 막대 */
+.item, .bar { display: block; width: 100%; margin-top: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.item:hover, .bar:hover { border-color: #86c79a; }
+.item small { color: var(--mute); }
+.item .skills { margin-top: 4px !important; }
+.bar { display: grid; grid-template-columns: minmax(0, 1fr) 2fr auto; align-items: center; gap: 8px; padding: 5px 10px; }
+.bar > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar > i { height: 6px; border-radius: 3px; background: var(--auto); overflow: hidden; }
+.bar > i > i { display: block; height: 100%; background: #2f6fed; }
+.bar b { font-weight: 500; color: var(--mute); font-variant-numeric: tabular-nums; }

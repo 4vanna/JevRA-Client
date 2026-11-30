@@ -23,17 +23,23 @@ const target: Holder = { id: 'P60', name: '김도윤', years: 12, level: 2, grad
 const holders: Holder[] = [...ROWS.map(([id, years, level, grade]) => ({ id, years, level, grade })), target]
 
 const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
-const from = Math.floor(target.years) - 2, to = Math.floor(target.years) + 2  // 비교 연차대: 직무별 경력 ±2년
-const peers = holders.filter(h => h.years >= from && h.years < to + 1).map(h => h.level)
-const mean = avg(peers), sd = Math.sqrt(avg(peers.map(l => (l - mean) ** 2)))
-const sorted = [...peers].sort((a, b) => a - b), k = sorted.length >> 1
 
-export const LEVEL = {
-  skillset: { id: 'SS10', name: 'Software Architect', job: 'Architect' }, target, holders,
-  band: { from, to, n: peers.length, mean, sd, median: sorted.length % 2 ? sorted[k] : (sorted[k - 1] + sorted[k]) / 2,
-    below: peers.filter(l => l < target.level).length + peers.filter(l => l === target.level).length / 2 },
-  z: (target.level - mean) / sd, overall: { n: holders.length, mean: avg(holders.map(h => h.level)) },
+/** 비교 결과: 직무별 경력 ±2년 구성원과 같은 직무등급 구성원의 스킬셋 수준 평균. 성장 점검(그래프 데이터)도 같은 계산을 씀 */
+export function levelResult(skillset: { id: string; name: string; job: string }, target: Holder, holders: Holder[]) {
+  const from = Math.floor(target.years) - 2, to = Math.floor(target.years) + 2  // 비교 연차대: 직무별 경력 ±2년
+  const peers = holders.filter(h => h.years >= from && h.years < to + 1).map(h => h.level)
+  const mean = avg(peers), sd = Math.sqrt(avg(peers.map(l => (l - mean) ** 2)))
+  const sorted = [...peers].sort((a, b) => a - b), k = sorted.length >> 1
+  const same = holders.filter(h => h.grade === target.grade).map(h => h.level)
+  return {
+    skillset, target, holders,
+    band: { from, to, n: peers.length, mean, sd, median: sorted.length % 2 ? sorted[k] : (sorted[k - 1] + sorted[k]) / 2,
+      below: peers.filter(l => l < target.level).length + peers.filter(l => l === target.level).length / 2 },
+    z: sd ? (target.level - mean) / sd : 0, overall: { n: holders.length, mean: avg(holders.map(h => h.level)) },
+    grade: { n: same.length, mean: avg(same) },
+  }
 }
+export const LEVEL = levelResult({ id: 'SS10', name: 'Software Architect', job: 'Architect' }, target, holders)
 export type LevelResult = typeof LEVEL
 
 /** 연차별 평균 곡선: 각 연차 ±2년 이웃의 평균 (이웃 3명 이상인 연차만) */

@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react'
 import styles from './GraphPage.module.css'
 import { RecCard, ScenarioAnswer } from './GraphScenario'
-import { PEOPLE, REQUERY_A, SCENARIO_Q, scenarioGraph } from './scenarioData'
+import { ReplyCard, type Option, type Reply } from './GraphView'
+import { PEOPLE, SCENARIO_Q, scenarioGraph } from './scenarioData'
 import { LevelAnswer } from './SkillLevel'
 import { LEVEL, LEVEL_Q, type LevelResult } from './skillLevelData'
 
 /* 인재 그래프 + 챗봇 (발표 시연용 시안)
    그래프: final_front/talent.html 2D 그래프를 public/graph 에 두고 iframe 으로 띄움.
-   목업: 고정 질문 2개(추천 시나리오, 스킬셋 평균 비교)만 답하고 나머지 질문은 모두 재질의.
+   목업: 고정 질문 2개(추천 시나리오, 스킬셋 평균 비교)는 고정 답변, 나머지는 그래프 iframe 의 챗봇 목업 API(public/graph/api.js)가 답함.
    ponytail: 실제 Jev·추천 API 붙일 때 ask() 의 답변 고르기만 교체 */
 
-type Message = { role: 'user' | 'bot'; text?: string; scenario?: boolean; level?: LevelResult }
+type Message = { role: 'user' | 'bot'; text?: string; scenario?: boolean; level?: LevelResult; reply?: Reply }
 
 // 입력칸 placeholder 로 차례대로 타이핑되는 예시 질문 (그대로 입력하면 해당 기능이 동작)
-const EXAMPLES = [SCENARIO_Q, LEVEL_Q]
+const EXAMPLES = [SCENARIO_Q, 'Java 쓰는 PL', '한국철도공사 프로젝트에 참여한 사람의 다른 도메인 경험', '5월에 투입 가능한 자바 개발자', LEVEL_Q]
 const DEFAULT_PH = '찾는 인재 조건을 입력하세요'
 // 입력이 비어 있는 동안 예시를 한 글자씩 쓰고, 잠시 보여준 뒤 다음 예시로
 function useExamplePlaceholder(active: boolean) {
@@ -31,6 +32,11 @@ function useExamplePlaceholder(active: boolean) {
   }, [active])
   return active ? ph : DEFAULT_PH
 }
+// 고른 노드를 한 번 더 누르면 보내는 이어지는 질문 (사람은 이력, 프로젝트는 참여자, 나머지는 그 경험이 있는 사람)
+const DRILL: Record<string, (n: { id: string; label: string }) => string> = {
+  person: n => `${n.id} 이력 보여줘`,
+  proj: n => `${n.label} 참여자들의 기술과 역할`,
+}
 export function GraphPage() {
   const frame = useRef<HTMLIFrameElement>(null)
   const log = useRef<HTMLDivElement>(null)
@@ -46,19 +52,38 @@ export function GraphPage() {
   useEffect(() => { // 채팅창이 열리면 그래프를 살짝 왼쪽으로
     frame.current?.contentWindow?.postMessage({ type: 'inset', right: open ? width : 0 }, '*')
   }, [open, width])
+  const askRef = useRef(ask)
+  useEffect(() => { askRef.current = ask })
+  useEffect(() => { // 그래프 → 챗봇: API 응답, 그래프에서 고른 노드, 고른 노드를 한 번 더 눌러 이어서 질문
+    const on = (e: MessageEvent) => {
+      if (e.source !== frame.current?.contentWindow) return
+      if (e.data?.type === 'reply') {
+        setMessages(list => [...list, { role: 'bot', reply: e.data.reply as Reply }])
+        setWaiting(false)
+      }
+      if (e.data?.type === 'pick') setSel(e.data.id)
+      if (e.data?.type === 'drill') askRef.current(DRILL[e.data.nodeType]?.(e.data) ?? `${e.data.label} 경험 있는 사람`)
+    }
+    addEventListener('message', on)
+    return () => removeEventListener('message', on)
+  }, [])
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight, behavior: 'smooth' }) }, [messages, waiting])
 
-  function ask(text: string) {
+  function ask(text: string, chosen?: { option: Option; pending: unknown }) {
     const q = text.trim()
     if (!q || waiting) return
     setMessages(list => [...list, { role: 'user', text: q }])
     setInput('')
     setWaiting(true)
     setSel(null)
-    const scenario = q === SCENARIO_Q, level = q === LEVEL_Q // 목업: 정확히 같은 문장만, 그 외는 재질의
+    const scenario = q === SCENARIO_Q, level = q === LEVEL_Q // 목업: 정확히 같은 문장만 고정 답변
+    if (!scenario && !level) { // 그 외는 챗봇 목업 API(그래프 iframe)에 물어봄 → 'reply' 메시지로 답이 옴. 고른 보기는 option·pending 그대로
+      setTimeout(() => frame.current?.contentWindow?.postMessage({ type: 'chat', question: q, ...chosen }, '*'), 700)
+      return
+    }
     setTimeout(() => {
       if (scenario) frame.current?.contentWindow?.postMessage({ type: 'scenario', ...scenarioGraph }, '*') // 그래프에 근거 줄기
-      setMessages(list => [...list, scenario ? { role: 'bot', scenario: true } : level ? { role: 'bot', level: LEVEL } : { role: 'bot', text: REQUERY_A }])
+      setMessages(list => [...list, scenario ? { role: 'bot', scenario: true } : { role: 'bot', level: LEVEL }])
       setWaiting(false)
     }, scenario ? 1800 : 1350)
   }
@@ -66,6 +91,10 @@ export function GraphPage() {
     const next = sel === id ? null : id
     setSel(next)
     frame.current?.contentWindow?.postMessage({ type: 'scFocus', id: next }, '*')
+  }
+  function pick(id: string) { // 결과 항목 클릭 → 그래프에서 그 사람 근거 경로 강조
+    setSel(id)
+    frame.current?.contentWindow?.postMessage({ type: 'scFocus', id }, '*')
   }
   const submit = (e: FormEvent) => { e.preventDefault(); ask(input) }
   function expand(id: string) { // 크게 보기: 그 사람 근거 줄기도 함께 강조
@@ -113,7 +142,9 @@ export function GraphPage() {
           {messages.map((m, i) => (
             <div key={i} className={m.role === 'user' ? styles.user : styles.bot}>
               {m.text && <p>{m.text}</p>}
-              {m.scenario ? <ScenarioAnswer sel={sel} onSelect={select} onExpand={expand} /> : m.level && <LevelAnswer r={m.level} />}
+              {m.scenario ? <ScenarioAnswer sel={sel} onSelect={select} onExpand={expand} />
+                : m.reply ? <ReplyCard r={m.reply} sel={i === messages.length - 1 ? sel : null} onPick={pick} onOption={(option, pending) => ask(option.label, { option, pending })} />
+                : m.level && <LevelAnswer r={m.level} />}
             </div>
           ))}
           {waiting && <div className={`${styles.bot} ${styles.typing}`} role="status" aria-label="답변 작성 중"><i /><i /><i /></div>}

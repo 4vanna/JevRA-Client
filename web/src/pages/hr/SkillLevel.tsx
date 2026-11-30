@@ -63,6 +63,7 @@ export function LevelAnswer({ r }: { r: LevelResult }) {
         <tbody>
           <tr><th>{t.name}</th><td>{f1(t.years)}년 · {t.grade} · <b>Lv.{t.level}</b></td><td>평균 대비 {diff >= 0 ? '+' : ''}{f1(diff)}</td></tr>
           <tr><th>평균</th><td>Lv.{f1(b.mean)} (중앙값 Lv.{f1(b.median)})</td><td>전체 Lv.{f1(r.overall.mean)}</td></tr>
+          <tr><th>같은 등급</th><td>{t.grade} 평균 Lv.{f1(r.grade.mean)}</td><td>{r.grade.n}명</td></tr>
           <tr><th>표준편차</th><td>{b.sd.toFixed(2)}</td><td>z {r.z >= 0 ? '+' : ''}{r.z.toFixed(2)}</td></tr>
           <tr><th>백분위</th><td>하위 {pct}%</td><td>{b.n}명 중</td></tr>
         </tbody>
