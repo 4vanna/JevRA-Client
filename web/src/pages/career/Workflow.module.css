@@ -15,14 +15,22 @@
 .field { display: grid; gap: 5px; font-size: 12px; }
 .field textarea { min-height: 64px; }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.prefill { display: grid; align-content: start; gap: 12px; flex: 1; }
-.prefill textarea { min-height: 200px; }
-.stages { flex: 1; }
-.stages dl { margin: 12px 0; }
-.stages dl > div { min-height: 72px; display: grid; grid-template-columns: minmax(150px, 260px) 1fr; align-items: center; gap: 8px; }
-.stages dt { font-weight: 700; }
-.stages dd { margin: 0; color: var(--mute); }
-.retry { margin-left: 8px; }
+.actions :global(.small) { align-self: center; }
+.reasonNote { margin: 0; padding: 8px 10px; border-radius: var(--r-ctl); font-size: 12px; background: #fff1c7; }
+.modalForm { display: grid; gap: 12px; }
+.modalForm textarea { min-height: 96px; }
+.modalDesc { margin: 0; font-size: 13px; color: #414141; }
+.levels { display: grid; gap: 2px; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--auto); }
+.levels p { margin: 0; font-size: 12px; color: var(--mute); }
+.levels p.levelChanged { color: var(--ink); font-weight: 700; }
+.processing { display: grid; gap: 12px; flex: 1; align-content: start; }
+.processing tr[aria-current="true"] td { background: #fff7de; }
+.counts { display: flex; flex-wrap: wrap; gap: 6px; }
+.stage { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; color: var(--mute); background: var(--recheck); white-space: nowrap; }
+.done, .applied { color: #1a853d; background: #e3f6e6; }
+.failed { color: #c22929; background: #fdeaea; }
+.hrReview { color: #8c6100; background: #fff1c7; }
+.failure { margin: 4px 0 0; font-size: 11px; color: var(--bad); }
 @media (max-width: 760px) { .reviewLayout { grid-template-columns: 1fr; } }
 
 .batchLayout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }

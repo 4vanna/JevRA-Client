@@ -9,6 +9,7 @@ import evaluationIcon from '../assets/figma/nav-evaluation.svg'
 import entryIcon from '../assets/figma/nav-entry.svg'
 import logo from '../assets/logo.png'
 import { readSidebarClosed, saveSidebarClosed } from '../services/preferences'
+import { RevisionNotice } from './RevisionNotice'
 import styles from './Layout.module.css'
 
 type Item = { to: string; label: string; icon: string; end?: boolean; match?: (path: string) => boolean }
@@ -83,6 +84,7 @@ export function Layout() {
       <main ref={mainRef} className={styles.main}>
         <Outlet />
       </main>
+      <RevisionNotice key={user.id} userId={user.id} />
     </div>
   )
 }
