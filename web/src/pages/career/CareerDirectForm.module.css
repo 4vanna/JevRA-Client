@@ -16,7 +16,8 @@
 .contents button:hover { background: var(--auto); }
 .contents button[aria-current="location"] { background: #fff0c8; color: var(--ink); font-weight: 700; }
 .contents small { font-size: 10px; color: #966000; }
-.sections { min-inline-size: 0; min-height: 0; overflow: auto; border: 0; margin: 0; padding: 0 14px 24px 0; }
+/* position: 안의 .srOnly(absolute)가 body 기준으로 튀어나가 문서 전체가 스크롤되지 않게 */
+.sections { position: relative; min-inline-size: 0; min-height: 0; overflow: auto; border: 0; margin: 0; padding: 0 14px 24px 0; }
 .section { scroll-margin-top: 8px; margin: 0 0 28px; }
 .section h2 { font-size: 16px; line-height: 22px; margin: 0; }
 .section > p { margin: 4px 0 14px; color: #969696; font-size: 11px; line-height: 16px; }
@@ -48,10 +49,10 @@
 .add { border: 0; background: none; color: #3f62ad; padding: 8px 0 0; font-size: 11px; text-align: left; }
 .projectFields .field:nth-child(7) { grid-column: 1 / -1; }
 .mirror { overflow: auto; }
-.mirror table { min-width: 680px; font-size: 10px; table-layout: fixed; }
+.mirror table { min-width: 680px; font-size: 10px; table-layout: fixed; border-collapse: separate; border-spacing: 3px; } /* collapse 면 td 모서리가 둥글어지지 않음 */
 .mirror th, .mirror td { padding: 4px 6px; font-size: 10px; }
 .mirror th { background: white; }
-.mirror td { background: #f0f0f0; color: #6e6e6e; border: 3px solid white; border-radius: 5px; }
+.mirror td { background: #f0f0f0; color: #6e6e6e; border: 0; border-radius: 5px; }
 .mirror th:last-child, .mirror td:last-child { width: 30%; }
 .mirror td:last-child { background: white; }
 .mirror input { height: 30px; font-size: 10px; }

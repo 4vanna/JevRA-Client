@@ -1,3 +1,5 @@
+/* 작업 화면은 흰 패널(.main) 안에서만 스크롤한다. 바깥 회색 영역(문서)은 어떤 내용이 넘쳐도 스크롤하지 않음 */
+:global(html):has(.root) { overflow: hidden; }
 .root {
   display: grid;
   grid-template-columns: var(--workspace-sidebar-width) minmax(0, 1fr);
