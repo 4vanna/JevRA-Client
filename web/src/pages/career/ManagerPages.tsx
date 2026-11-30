@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { EmptyState, FieldError, RetryState, Toast } from '../../components/Feedback'
 import { Modal } from '../../components/Modal'
@@ -13,12 +13,14 @@ import styles from './Workflow.module.css'
 
 const link = `btn ${styles.link}`
 const formatDate = (value?: string | null) => value ? new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium' }).format(new Date(value)) : '–'
+const formatDay = (value: string) => new Intl.DateTimeFormat('ko-KR', { month: '2-digit', day: '2-digit' }).format(new Date(value)).replace(/\.$/, '').replace(/\. /g, '.')
 
 // Figma 08 · 13 평가 · 제출 검토
 export function ManagerReviewPage() {
   const [params, setParams] = useSearchParams()
   const [notice, setNotice] = useState<'revision' | 'sent' | null>(null)
   const query = useServiceQuery(getManagerQueue)
+  const closeNotice = useCallback(() => setNotice(null), [])
   if (query.loading) return <p role="status">불러오는 중…</p>
   if (!query.data) return <RetryState title="팀원 제출 목록을 불러오지 못했습니다." onRetry={query.refresh} />
   const queue = query.data
@@ -50,14 +52,16 @@ export function ManagerReviewPage() {
                 setParams(next, { replace: true })
               }}>
               <strong>{person.name}</strong><span className="badge">{careerStatusLabels[statusOf(submission)]}</span>
-              <small>{statusOf(submission) === 'revision' ? '보완 요청 · 재제출 대기' : submission.kind === 'direct' ? '직접 입력' : '파일 제출'}</small>
+              <small>{statusOf(submission) === 'revision'
+                ? `${submission.revisionAt ? `${formatDay(submission.revisionAt)} ` : ''}보완 요청 · 재제출 대기`
+                : submission.kind === 'direct' ? '직접 입력' : '파일 제출'}</small>
             </button>
           ))}
         </section>
         {chosen && <ReviewPanel key={chosen.submission.id} {...chosen} onDone={done} />}
       </div>
-      {notice === 'revision' && <Toast ok title="보완 요청을 보냈어요" detail="보완 요청 사유가 팀원에게 전달됐어요." onClose={() => setNotice(null)} />}
-      {notice === 'sent' && <Toast ok title="HR로 전송했어요" detail="정규화 요청이 접수됐어요. 승인 후 처리 상태에서 진행 상황을 볼 수 있어요." onClose={() => setNotice(null)} />}
+      {notice === 'revision' && <Toast ok title="보완 요청을 보냈어요" detail="보완 요청 사유가 팀원에게 전달됐어요." onClose={closeNotice} />}
+      {notice === 'sent' && <Toast ok title="HR로 전송했어요" detail="정규화 요청이 접수됐어요." action={{ label: '처리 상태 보기', to: '/manager/processing' }} onClose={closeNotice} />}
     </div>
   )
 }

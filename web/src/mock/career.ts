@@ -43,7 +43,7 @@ const isProcessing = (value: unknown): value is Processing => isObject(value) &&
 function isSubmission(value: unknown): value is Submission {
   if (!isObject(value) || !isString(value.id) || !(value.createdAt === null || isString(value.createdAt))) return false
   const meta = optional(value.status, status => isString(status) && [...statuses, ...legacyStatuses].includes(status))
-    && [value.note, value.revisionReason, value.levelReason, value.approvedAt].every(field => optional(field, isString))
+    && [value.note, value.revisionReason, value.revisionAt, value.levelReason, value.approvedAt].every(field => optional(field, isString))
     && optional(value.revisionSeen, item => typeof item === 'boolean') && optional(value.processing, isProcessing)
     && optional(value.template, item => typeof item === 'boolean')
     && optional(value.normalized, isEntries) && optional(value.deletedRows, isRowRefs)
@@ -188,7 +188,7 @@ function updateSubmission(userId: string, id: string, change: (item: Submission)
 }
 
 export function requestRevision(userId: string, id: string, reason: string) {
-  return updateSubmission(userId, id, item => ({ ...item, status: 'revision', revisionReason: reason, revisionSeen: false }))
+  return updateSubmission(userId, id, item => ({ ...item, status: 'revision', revisionReason: reason, revisionAt: new Date().toISOString(), revisionSeen: false }))
 }
 
 /**

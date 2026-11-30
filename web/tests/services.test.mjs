@@ -572,6 +572,7 @@ test('revision and HR send keep their reasons apart; unseen revisions notify onc
   await a.career.requestRevision('employee', id, ' 종료일 확인 ')
   let item = await a.career.getSubmission('employee', id)
   assert.equal(item.revisionReason, '종료일 확인')
+  assert.equal(typeof item.revisionAt, 'string')
   assert.equal(item.levelReason, undefined)
   assert.deepEqual(Array.from(await a.career.getRevisionNotices('employee'), row => row.id), [id])
   await a.career.markRevisionNoticesSeen('employee', [id])

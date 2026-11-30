@@ -16,7 +16,7 @@ type SubmissionMeta = {
   status?: CareerStatus; normalized?: CareerEntries
   /** 이전 형식의 검토 의견. 보완 요청 사유가 없을 때만 대신 보여준다. */
   note?: string
-  revisionReason?: string; revisionSeen?: boolean
+  revisionReason?: string; revisionAt?: string; revisionSeen?: boolean
   levelReason?: string; approvedAt?: string; processing?: Processing
 }
 type DirectSubmission = SubmissionMeta & { kind: 'direct'; entries: CareerEntries }
