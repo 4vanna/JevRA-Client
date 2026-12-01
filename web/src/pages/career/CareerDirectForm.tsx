@@ -4,7 +4,7 @@ import { sections, type Section } from '../../config/careerFields'
 import { type Category } from '../../config/standards'
 import { useAuth } from '../../contexts/AuthContext'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
-import { RetryState, Toast } from '../../components/Feedback'
+import { RetryState, Toast, ToastStack } from '../../components/Feedback'
 import { Modal } from '../../components/Modal'
 import { getStandards } from '../../services/standards'
 import { CareerFileError, getCareer, getCareerDraft, saveCareerDraft, getCareerTemplate, submitCareerTemplate, sameMarkdownMessage, type CareerDraft } from '../../services/career'
@@ -75,7 +75,8 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
   const busyRef = useRef(false)
   const [sameToast, setSameToast] = useState(false)
   const [submitFailed, setSubmitFailed] = useState(false)
-  const [removed, setRemoved] = useState<{ group: Section; row: Entry; index: number } | null>(null)
+  // 지운 행마다 되돌리기 토스트를 하나씩 쌓는다(최대 3개, 넘치면 오래된 것부터 닫음).
+  const [removed, setRemoved] = useState<{ group: Section; row: Entry; following: string[] }[]>([])
   const [message, setMessage] = useState<{ text: string; kind: 'success' | 'filled' | 'warning' | 'error' } | null>(restored ? { text: '임시 저장한 내용을 불러왔어요.', kind: 'success' } : null)
   const [collapsed, setCollapsed] = useState<string[]>([])
   const [active, setActive] = useState('profile')
@@ -94,8 +95,10 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
     const index = rows.findIndex(row => row.id === id)
     const row = rows[index]
     actions.remove(group, id)
-    setRemoved(row && Object.values(row.values).some(value => value.trim()) ? { group, row, index } : null)
+    if (!row || !Object.values(row.values).some(value => value.trim())) return
+    setRemoved(current => [...current, { group, row, following: rows.slice(index + 1).map(item => item.id) }].slice(-3))
   }
+  const closeRemoved = (id: string) => setRemoved(current => current.filter(item => item.row.id !== id))
   const editor: CareerEditor = {
     draft: state, catalog, invalid, busy: !!busy, locked, add: actions.add, remove: removeRow,
     update(group, id, field, value) { setInvalid(null); actions.update(group, id, field, value) },
@@ -263,8 +266,10 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
     <footer className={styles.submit}>{locked
       ? <><p>팀장 검토를 기다리고 있어요 · 처리되면 마이페이지와 알림으로 알려 드려요</p><button type="button" className={`btn ${styles.waiting}`} disabled>승인 대기 중</button></>
       : <>{invalid?.required ? <p className={styles.required}>필수 항목을 모두 채워야 제출할 수 있어요</p> : <p>제출하면 경력 전체(md)가 팀장에게 전송되고 ‘승인 대기’ 상태가 돼요</p>}<button type="button" className="btn" disabled={!!busy} onClick={() => void save(false)}>{busy === 'save' ? '저장 중…' : '임시 저장'}</button><button className="btn btn-primary" disabled={!!busy}>{busy === 'submit' ? '제출 중…' : '팀장에게 제출'}</button></>}{!revision && (user?.role === 'hr' || user?.role === 'manager') && <Link className={styles.back} to="/career/file-processing">경력 파일 처리</Link>}</footer>
-    {removed && <Toast ok key={removed.row.id} title={`${withObject(sections[removed.group].item)} 지웠어요`}
-      action={{ label: '되돌리기', onClick: () => actions.restore(removed.group, removed.row, removed.index) }} onClose={() => setRemoved(null)} />}
+    {removed.length > 0 && <ToastStack>{removed.map(item => (
+      <Toast ok key={item.row.id} title={`${withObject(sections[item.group].item)} 지웠어요`}
+        action={{ label: '되돌리기', onClick: () => actions.restore(item.group, item.row, item.following) }} onClose={() => closeRemoved(item.row.id)} />
+    ))}</ToastStack>}
     {submitFailed && <Toast title="제출하지 못했어요" detail="서버 오류로 팀장에게 전송되지 않았어요. 입력 내용은 임시 저장해 뒀어요."
       action={{ label: '다시 제출', onClick: () => void save(true) }} onClose={() => setSubmitFailed(false)} />}
     {sameToast && <Toast title="제출하지 않았어요" detail={sameMarkdownMessage} onClose={() => setSameToast(false)} />}

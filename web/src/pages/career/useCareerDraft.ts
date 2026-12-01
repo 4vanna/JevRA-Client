@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Section } from '../../config/careerFields'
 import type { CareerDraft, CareerImportResult } from '../../domain/career'
 import { importCareerMarkdown } from '../../services/career'
-import { blankEntry, withEmptyRows, type Entry } from './careerDraft'
+import { blankEntry, restoreRow, withEmptyRows, type Entry } from './careerDraft'
 
 /** 입력 중인 초안과 저장되지 않은 변경 여부를 관리한다. */
 export function useCareerDraft(initial: () => CareerDraft) {
@@ -26,13 +26,9 @@ export function useCareerDraft(initial: () => CareerDraft) {
     remove(group: Section, id: string) {
       edit(current => ({ ...current, entries: { ...current.entries, [group]: current.entries[group]?.filter(row => row.id !== id) } }))
     },
-    /** 지운 행을 원래 자리에 되돌린다. */
-    restore(group: Section, row: Entry, index: number) {
-      edit(current => {
-        const rows = [...current.entries[group] ?? []]
-        rows.splice(Math.min(index, rows.length), 0, row)
-        return { ...current, entries: { ...current.entries, [group]: rows } }
-      })
+    /** 지운 행을 원래 자리에 되돌린다(restoreRow). */
+    restore(group: Section, row: Entry, followingIds: string[]) {
+      edit(current => ({ ...current, entries: { ...current.entries, [group]: restoreRow(current.entries[group] ?? [], row, followingIds) } }))
     },
     /** 업로드한 md 내용으로 입력창 전체를 바꾼다. */
     replaceWithImport(result: CareerImportResult) {

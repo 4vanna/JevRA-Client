@@ -14,6 +14,17 @@ export const withObject = (word: string) => {
   return `${word}${code >= 0 && code <= 11171 && code % 28 ? '을' : '를'}`
 }
 
+/**
+ * 지운 행을 원래 자리에 되돌린 목록. 지울 때 뒤에 있던 행들 중 아직 남아 있는 첫 행 앞에 넣고,
+ * 모두 지워졌으면 맨 끝에 넣는다. 여러 행을 지운 뒤 순서와 상관없이 되돌려도 순서가 유지된다.
+ */
+export function restoreRow(rows: Entry[], row: Entry, followingIds: string[]): Entry[] {
+  const next = followingIds.map(id => rows.findIndex(item => item.id === id)).find(index => index >= 0)
+  const result = [...rows]
+  result.splice(next ?? rows.length, 0, row)
+  return result
+}
+
 export const blankEntry = (): Entry => ({ id: crypto.randomUUID(), values: {} })
 
 /** 입력창이 비어 보이지 않도록 섹션마다 빈 행을 채운다. 이전 형식의 전문성 항목은 새로 만들지 않는다. */

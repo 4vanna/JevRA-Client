@@ -83,10 +83,7 @@ export function LoginPage() {
               <FieldError>{errors.id}</FieldError>
             </div>
             <div className={styles.field}>
-              <div className={styles.row}>
-                <label htmlFor="pw">비밀번호</label>
-                <a href="#" onClick={e => { e.preventDefault(); setToast('비밀번호 재설정 서버에 연결할 수 없습니다.') }}>비밀번호 재설정</a>
-              </div>
+              <label htmlFor="pw">비밀번호</label>
               <input
                 id="pw" type="password" autoComplete="current-password"
                 className={errors.pw ? styles.invalid : ''}
@@ -99,6 +96,7 @@ export function LoginPage() {
             <button type="button" className={`${styles.btn} ${styles.sec}`} onClick={() => setToast(connectionFailure)}>
               사내 SSO로 계속
             </button>
+            <a className={styles.reset} href="#" onClick={e => { e.preventDefault(); setToast('비밀번호 재설정 서버에 연결할 수 없습니다.') }}>비밀번호 재설정</a>
           </form>
           {USE_MOCK_AUTH && <p className={styles.hint}>목업 계정: <code>hr</code>, <code>pm</code>, <code>employee</code>, <code>manager</code> (비밀번호 아무거나)</p>}
         </div>

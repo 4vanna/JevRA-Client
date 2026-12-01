@@ -12,6 +12,9 @@
 }
 .toast :global(.fi) { margin-top: 3px; flex: none; }
 .toastTitle { font-weight: 700; }
+/* 쌓이는 토스트: 묶음만 화면에 고정하고 각 토스트는 그 안에 세로로 놓는다 */
+.stack { position: fixed; right: 32px; bottom: 32px; z-index: 1000; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+.stack .toast { position: static; }
 .toastDetail { color: #cfcfcf; font-size: 11px; line-height: 16px; }
 /* 링크가 있는 토스트만 클릭을 받는다 */
 .actionable { pointer-events: auto; max-width: 480px; }
