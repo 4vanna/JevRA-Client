@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Section } from '../../config/careerFields'
-import type { CareerDraft, CareerImportIssue, CareerImportResult } from '../../domain/career'
+import type { CareerDraft, CareerImportResult } from '../../domain/career'
 import { importCareerMarkdown } from '../../services/career'
 import { blankEntry, withEmptyRows } from './careerDraft'
 
@@ -12,7 +12,6 @@ export function useCareerDraft(initial: () => CareerDraft) {
     setDirty(true)
     setDraft(change)
   }
-  const matches = (group: Section, id: string) => (row: { group: Section; id: string }) => row.group === group && row.id === id
 
   return {
     draft, dirty,
@@ -25,23 +24,9 @@ export function useCareerDraft(initial: () => CareerDraft) {
       edit(current => ({ ...current, entries: { ...current.entries, [group]: [...current.entries[group] ?? [], blankEntry()] } }))
     },
     remove(group: Section, id: string) {
-      edit(current => ({ ...current,
-        entries: { ...current.entries, [group]: current.entries[group]?.filter(row => row.id !== id) },
-        issues: current.issues?.filter(issue => issue.group !== group || issue.entryId !== id),
-        duplicateRows: current.duplicateRows?.filter(row => !matches(group, id)(row)),
-      }))
+      edit(current => ({ ...current, entries: { ...current.entries, [group]: current.entries[group]?.filter(row => row.id !== id) } }))
     },
-    /** 확인을 마친 뒤 남은 확인 필요 항목 수를 돌려준다. */
-    confirm(group: Section, id: string, field: string) {
-      const resolved = (issue: CareerImportIssue) => issue.group === group && issue.entryId === id && issue.field === field
-      edit(current => ({ ...current, issues: current.issues?.filter(issue => !resolved(issue)) }))
-      return draft.issues?.filter(issue => !resolved(issue)).length ?? 0
-    },
-    toggleDeleted(group: Section, id: string) {
-      edit(current => ({ ...current, deletedRows: current.deletedRows.some(matches(group, id))
-        ? current.deletedRows.filter(row => !matches(group, id)(row)) : [...current.deletedRows, { group, id }] }))
-    },
-    /** 업로드한 템플릿 내용으로 입력을 바꾸고, 등록 경력 삭제 선택은 유지한다. */
+    /** 업로드한 md 내용으로 입력창 전체를 바꾼다. */
     replaceWithImport(result: CareerImportResult) {
       edit(current => ({ ...current, ...result, entries: withEmptyRows(result.entries) }))
     },
@@ -54,16 +39,16 @@ export type CareerImportOutcome =
   | { status: 'stale' }
 
 /** 화면이 사라진 뒤 끝난 가져오기 결과는 반영하지 않는다. */
-export function useCareerImport(userId: string) {
+export function useCareerImport() {
   const latest = useRef(0)
   useEffect(() => () => { latest.current += 1 }, [])
   return useCallback(async (file: File): Promise<CareerImportOutcome> => {
     const request = ++latest.current
     try {
-      const result = await importCareerMarkdown(userId, file)
+      const result = await importCareerMarkdown(file)
       return request === latest.current ? { status: 'done', result } : { status: 'stale' }
     } catch (error) {
       return request === latest.current ? { status: 'failed', error } : { status: 'stale' }
     }
-  }, [userId])
+  }, [])
 }

@@ -4,27 +4,31 @@ import { EmptyState, RetryState, Toast } from '../components/Feedback'
 import { useAuth } from '../contexts/AuthContext'
 import { ROLE_LABEL } from '../domain/profile'
 import { getCareer, getSubmissionView, type SubmissionView } from '../services/career'
+import { getMyTeam } from '../services/users'
 import { useServiceQuery } from '../hooks/useServiceQuery'
-import { careerStatusLabels, changeCounts, hasCareerRows, isApplied, registeredSkillNames, revisionReasonOf, statusOf, submissionEntries, submissionTitle, type CareerRecord } from '../domain/career'
+import { careerStatusLabels, changeCounts, type CareerStatus, hasCareerRows, isApplied, registeredSkillNames, revisionReasonOf, statusOf, submissionEntries, submissionTitle, type CareerRecord } from '../domain/career'
 import { DeletionRequests, SubmissionContent } from './career/SubmissionContent'
 import styles from './MyProfilePage.module.css'
 
 const formatDate = (value: string | null) => value
   ? new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
   : '저장 일시 없음'
+// 승인 대기 회색 · 보완 요청 노랑 · 승인 완료 초록
+const statusBadge: Record<CareerStatus, string> = { pending: 'badge', revision: 'badge badge-recheck', approved: 'badge badge-auto' }
 
 export function MyProfilePage() {
   const { user } = useAuth()
   const userId = user?.id ?? ''
   const query = useServiceQuery(useCallback(() => getCareer(userId), [userId]))
+  const team = useServiceQuery(useCallback(() => getMyTeam(userId), [userId]))
   if (!user) return <Navigate to="/login" replace />
   if (query.loading) return <p role="status">불러오는 중…</p>
-  return <MyProfile career={query.data ?? null} retry={query.refresh} />
+  return <MyProfile career={query.data ?? null} team={team.data ?? null} retry={query.refresh} />
 }
 
 const joined = (values: (string | undefined)[]) => [...new Set(values.filter(Boolean))].join(' · ') || '–'
 
-function MyProfile({ career: loadedCareer, retry }: { career: CareerRecord | null; retry: () => void }) {
+function MyProfile({ career: loadedCareer, team, retry }: { career: CareerRecord | null; team: string | null; retry: () => void }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -67,7 +71,7 @@ function MyProfile({ career: loadedCareer, retry }: { career: CareerRecord | nul
           </div>
           {career && !jobs.length && <EmptyState>아직 등록된 직무·스킬셋이 없어요. 경력 입력에서 제출하고 팀장이 승인하면 여기에 표시돼요.</EmptyState>}
           <dl className={styles.attributes}>
-            {[...(jobs.length ? profile : []), ['보유 기술', skills.join(' · ') || '–']].map(([label, value]) => (
+            {[['소속 팀', team ?? '–'], ...(jobs.length ? profile : []), ['보유 기술', skills.join(' · ') || '–']].map(([label, value]) => (
               <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
             ))}
           </dl>
@@ -81,10 +85,10 @@ function MyProfile({ career: loadedCareer, retry }: { career: CareerRecord | nul
             <ul className={styles.submissions}>
               {submissions.map(item => {
                 const status = statusOf(item)
-                const { added, deleted } = changeCounts(item)
+                const { added, deleted } = changeCounts(item) ?? { added: 0, deleted: 0 }
                 return (
                   <li key={item.id}>
-                    <span className="badge">{careerStatusLabels[status]}</span>
+                    <span className={statusBadge[status]}>{careerStatusLabels[status]}</span>
                     <div>
                       <strong>{submissionTitle(item)}</strong>
                       <span className="small muted">

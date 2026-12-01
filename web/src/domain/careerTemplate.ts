@@ -1,4 +1,5 @@
 import { groups, sections, type CareerEntries, type Section } from '../config/careerFields'
+import { trimDateFields } from './careerValidation'
 
 export const templateGroups: Section[] = groups.filter(group => group !== 'expertise')
 const marker = '<!-- JevRA career template v1 -->'
@@ -57,8 +58,11 @@ export function parseCareerTemplate(source: string): CareerEntries {
   return entries
 }
 
-export function sameCareerRow(a: Record<string, string>, b: Record<string, string>): boolean {
-  const clean = (value: string) => value.normalize('NFKC').trim().replace(/\s+/g, ' ')
-  const fields = [...new Set([...Object.keys(a), ...Object.keys(b)])]
-  return fields.every(field => clean(a[field] ?? '') === clean(b[field] ?? ''))
-}
+/** 내용이 있는 행만 남긴다. 입력창의 빈 행은 md에 넣지 않는다. */
+export const populatedEntries = (entries: CareerEntries): CareerEntries => Object.fromEntries(Object.entries(entries).flatMap(([group, rows]) => {
+  const filled = rows?.filter(row => Object.values(row.values).some(value => value.trim()))
+  return filled?.length ? [[group, filled]] : []
+}))
+
+/** 입력 내용을 제출할 md 전체로 만든다. 같은 내용이면 같은 md가 나와 승인된 md와 비교할 수 있다. */
+export const submissionMarkdown = (entries: CareerEntries) => careerTemplate(trimDateFields(populatedEntries(entries)))

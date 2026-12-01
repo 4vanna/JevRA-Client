@@ -1,11 +1,10 @@
 import * as local from '../mock/career'
 import { managerReports } from '../mock/accounts'
 import type { User } from '../types'
-import { groups, sections, type Field, type CareerEntries } from '../config/careerFields'
-import { careerTemplate, parseCareerTemplate, sameCareerRow } from '../domain/careerTemplate'
-import { getStandards } from './standards'
+import type { CareerEntries } from '../config/careerFields'
+import { careerTemplate, parseCareerTemplate, populatedEntries, submissionMarkdown } from '../domain/careerTemplate'
 import { CareerSubmitError, CareerValidationError, trimDateFields, validateCareerEntries } from '../domain/careerValidation'
-import { deletionTargets, hasCareerRows, statusOf, type CareerRecord, type DeletionTarget, type Submission, type CareerDraft, type CareerImportResult, type CareerImportIssue } from '../domain/career'
+import { approvedMarkdown, currentSubmission, deletionTargets, hasCareerRows, statusOf, type CareerRecord, type DeletionTarget, type Submission, type CareerDraft, type CareerImportResult } from '../domain/career'
 
 export async function getCareer(userId: string): Promise<CareerRecord> {
   return structuredClone(local.readCareer(userId))
@@ -97,7 +96,7 @@ export async function getAppliedCandidates() {
   })))
 }
 
-export type { CareerDraft, CareerImportResult, CareerImportIssue } from '../domain/career'
+export type { CareerDraft, CareerImportResult } from '../domain/career'
 
 export async function getCareerDraft(userId: string): Promise<CareerDraft | null> {
   return structuredClone(local.readCareerDraft(userId))
@@ -111,60 +110,30 @@ export async function getCareerTemplate(): Promise<string> {
   return careerTemplate()
 }
 
-const populated = (entries: CareerEntries): CareerEntries => Object.fromEntries(Object.entries(entries).map(([group, rows]) =>
-  [group, rows?.filter(row => Object.values(row.values).some(value => value.trim()))]))
-
-function omitRegistered(entries: CareerEntries, registered: CareerEntries) {
-  const result: CareerEntries = {}
-  const duplicateRows: CareerImportResult['duplicateRows'] = []
-  for (const group of groups) {
-    const accepted: NonNullable<CareerEntries[typeof group]> = []
-    for (const row of entries[group] ?? []) {
-      if ([...(registered[group] ?? []), ...accepted].some(existing => sameCareerRow(existing.values, row.values))) duplicateRows.push({ group, id: row.id })
-      else accepted.push(row)
-    }
-    if (accepted.length) result[group] = accepted
-  }
-  return { entries: result, duplicateRows }
-}
-
-export async function importCareerMarkdown(userId: string, file: { name: string; size: number; text(): Promise<string> }): Promise<CareerImportResult> {
+/** md 업로드는 입력창을 채우기만 한다. 표준값 대조는 HR 전송 뒤 정규화가, 필수 항목·날짜 검사는 제출할 때 한다. */
+export async function importCareerMarkdown(file: { name: string; size: number; text(): Promise<string> }): Promise<CareerImportResult> {
   if (!file.name.toLowerCase().endsWith('.md') || file.size <= 0 || file.size > 10 * 1024 * 1024) {
     throw new Error('10MB 이하의 비어 있지 않은 .md 파일을 선택해 주세요.')
   }
-  const parsed = populated(parseCareerTemplate(await file.text()))
-  const record = await getCareer(userId)
-  const { entries, duplicateRows } = omitRegistered(parsed, record.registered ?? {})
-  const issues: CareerImportIssue[] = []
-  const catalog = new Map<string, string[][]>()
-  for (const group of groups) {
-    for (const field of sections[group].fields as Field[]) {
-      if (field.category && !catalog.has(field.category)) catalog.set(field.category, await getStandards(field.category))
-      for (const row of entries[group] ?? []) {
-        const value = row.values[field.name]?.trim()
-        if (!value) continue
-        if (field.category && !(catalog.get(field.category) ?? []).some(values => values.slice(0, 2).includes(value))) {
-          issues.push({ group, entryId: row.id, field: field.name, message: '표준 목록에서 확인되지 않은 값입니다. 내용을 확인해 주세요.' })
-        } else if (field.choices && !field.choices.includes(value)) {
-          issues.push({ group, entryId: row.id, field: field.name, message: '선택 가능한 값인지 확인해 주세요.' })
-        }
-      }
-    }
-  }
-  return { entries: parsed, issues, duplicateRows, importInfo: { name: file.name, size: file.size } }
+  return { entries: populatedEntries(parseCareerTemplate(await file.text())), importInfo: { name: file.name, size: file.size } }
 }
 
+export const sameMarkdownMessage = '이미 제출된 내용과 같아요. 바꾼 내용이 있을 때 제출해 주세요.'
+
+/**
+ * 입력창 전체를 md 하나로 만들어 제출한다. 한 번에 한 건만 제출할 수 있어 승인 대기 중에는 막고,
+ * 보완 요청 중이면 그 제출 건을 바꾼다. 승인된 md와 같으면 정규화 비용이 들지 않도록 막는다(서버는 해시로 다시 검사).
+ */
 export async function submitCareerTemplate(userId: string, draft: CareerDraft): Promise<void> {
-  if (draft.issues?.length) throw new CareerSubmitError('업로드한 내용의 확인 필요 항목을 확인해 주세요.')
   const record = await getCareer(userId)
-  const registered = record.registered ?? {}
-  const entries = trimDateFields(omitRegistered(populated(draft.entries), registered).entries)
+  const current = currentSubmission(record)
+  if (current && statusOf(current) === 'pending') throw new CareerSubmitError('승인 대기 중인 제출이 있어요. 팀장 검토가 끝난 뒤 다시 제출해 주세요.')
+  const entries = trimDateFields(populatedEntries(draft.entries))
   if ((entries.profile?.length ?? 0) > 1) throw new CareerSubmitError('프로필 요약은 한 행만 입력해 주세요.')
-  const deletedRows = draft.deletedRows.filter(({ group, id }) => registered[group]?.some(row => row.id === id))
-  if (!hasCareerRows(entries) && !deletedRows.length) {
-    throw new CareerSubmitError(draft.deletedRows.length ? '선택한 삭제 대상이 이미 등록된 경력에 없어요. 화면을 새로 불러와 다시 확인해 주세요.' : '제출할 변경 사항을 입력해 주세요.')
-  }
+  if (!hasCareerRows(entries)) throw new CareerSubmitError('제출할 경력을 입력해 주세요.')
   const invalid = validateCareerEntries(entries)
   if (invalid) throw new CareerValidationError(invalid)
-  local.saveTemplateSubmission(userId, { ...draft, entries, deletedRows })
+  const markdown = submissionMarkdown(entries)
+  if (markdown === approvedMarkdown(record)) throw new CareerSubmitError(sameMarkdownMessage)
+  local.saveTemplateSubmission(userId, { entries, markdown, importInfo: draft.importInfo, revisionId: current?.id })
 }

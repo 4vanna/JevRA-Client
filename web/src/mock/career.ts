@@ -1,7 +1,7 @@
 import './resetLegacySamples'
 import { readRows } from './standards'
 import { groups, type CareerEntries, type Section } from '../config/careerFields'
-import { hasCareerRows, isApplied, stageKeys, statusOf, submissionEntries, type CareerStatus, type Processing, type StageStatus, type Submission, type CareerDraft, type CareerRecord, type CareerImportIssue } from '../domain/career'
+import { hasCareerRows, isApplied, stageKeys, statusOf, submissionEntries, type CareerStatus, type Processing, type StageStatus, type Submission, type CareerDraft, type CareerRecord } from '../domain/career'
 
 const storageKey = (userId: string) => `jevra.career.direct.${userId}`
 const statuses: CareerStatus[] = ['pending', 'revision', 'approved']
@@ -21,14 +21,12 @@ type Stored = Record<string, unknown>
 const isObject = (value: unknown): value is Stored => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isString = (value: unknown): value is string => typeof value === 'string'
 const isSection = (value: unknown): value is Section => isString(value) && (groups as string[]).includes(value)
-type RowRef = CareerDraft['deletedRows'][number]
+type RowRef = { group: Section; id: string }
 const optional = (value: unknown, check: (value: unknown) => boolean) => value === undefined || check(value)
 const arrayOf = <T>(value: unknown, check: (item: unknown) => item is T): value is T[] => Array.isArray(value) && value.every(check)
 const isRowRef = (value: unknown): value is RowRef => isObject(value) && isSection(value.group) && isString(value.id)
 const isRowRefs = (value: unknown) => arrayOf(value, isRowRef)
 const isImportInfo = (value: unknown): value is NonNullable<CareerDraft['importInfo']> => isObject(value) && isString(value.name) && typeof value.size === 'number'
-const isIssue = (value: unknown): value is CareerImportIssue => isObject(value) && isSection(value.group)
-  && [value.entryId, value.field, value.message].every(isString)
 
 function isEntries(value: unknown): value is CareerEntries {
   return isObject(value) && groups.every(group => optional(value[group], rows => Array.isArray(rows) && rows.every(row =>
@@ -47,23 +45,20 @@ function isSubmission(value: unknown): value is Submission {
     && optional(value.revisionSeen, item => typeof item === 'boolean') && optional(value.processing, isProcessing)
     && optional(value.template, item => typeof item === 'boolean')
     && optional(value.normalized, isEntries) && optional(value.deletedRows, isRowRefs)
-    && optional(value.importInfo, isImportInfo)
+    && optional(value.importInfo, isImportInfo) && optional(value.markdown, isString)
   if (value.kind === 'direct') return meta && isEntries(value.entries)
   return meta && value.kind === 'file' && isString(value.name) && typeof value.size === 'number' && optional(value.extracted, isEntries)
 }
 
+/** 12/1 이전 초안의 삭제 요청·확인 필요·이미 등록됨 값은 더 쓰지 않아 읽을 때 버린다. */
 function toDraft(value: unknown): CareerDraft {
-  if (!isObject(value) || !isEntries(value.entries) || !optional(value.deletedRows, isRowRefs)
-    || !optional(value.revisionId, isString) || !optional(value.issues, issues => arrayOf(issues, isIssue))
-    || !optional(value.duplicateRows, isRowRefs) || !optional(value.importInfo, isImportInfo)) {
+  if (!isObject(value) || !isEntries(value.entries) || !optional(value.revisionId, isString) || !optional(value.importInfo, isImportInfo)) {
     throw new CareerStorageError()
   }
-  const { entries, deletedRows, revisionId, issues, duplicateRows, importInfo } = value
+  const { entries, revisionId, importInfo } = value
   return {
-    entries, deletedRows: isRowRefs(deletedRows) ? deletedRows : [],
+    entries,
     ...(isString(revisionId) ? { revisionId } : {}),
-    ...(arrayOf(issues, isIssue) ? { issues } : {}),
-    ...(isRowRefs(duplicateRows) ? { duplicateRows } : {}),
     ...(isImportInfo(importInfo) ? { importInfo } : {}),
   }
 }
@@ -133,16 +128,19 @@ export function saveCareerDraft(userId: string, draft: CareerDraft) {
   storeCareer(userId, record.entries, record.submissions, draft)
 }
 
-export function saveTemplateSubmission(userId: string, draft: CareerDraft) {
+/** md 전체 제출을 저장한다. 서버 연동 후에는 승인 전 md를 제출 건 데이터에 두고, HR 전송 때 정식 md로 저장한다. */
+export function saveTemplateSubmission(userId: string, draft: CareerDraft & { markdown: string }) {
   const record = readCareer(userId)
   const previous = draft.revisionId ? record.submissions.find(row => row.id === draft.revisionId) : undefined
   if (draft.revisionId && (!previous || statusOf(previous) !== 'revision')) throw new Error('Submission cannot be revised')
   const item: Submission = { id: previous?.id ?? crypto.randomUUID(), kind: 'direct', createdAt: new Date().toISOString(),
-    status: 'pending', entries: draft.entries, template: true, deletedRows: draft.deletedRows, importInfo: draft.importInfo }
+    status: 'pending', entries: draft.entries, template: true, markdown: draft.markdown, importInfo: draft.importInfo }
   storeCareer(userId, draft.entries, [item, ...record.submissions.filter(row => row.id !== previous?.id)], null)
 }
 
+/** md 전체 제출은 등록 경력을 통째로 바꾸고, 이전 형식 제출은 삭제 요청·추가 행을 등록 경력에 합친다. */
 function applyTemplate(userId: string, item: Submission): CareerEntries {
+  if (item.markdown !== undefined) return submissionEntries(item)
   const base = structuredClone(readCareer(userId).registered ?? {})
   for (const { group, id } of item.deletedRows ?? []) base[group] = (base[group] ?? []).filter(row => row.id !== id)
   const additions = submissionEntries(item)
