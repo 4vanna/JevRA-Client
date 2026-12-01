@@ -9,6 +9,14 @@
 .success { background: #e7f6ec; color: #1a7f37; }
 .warning { background: #fff6d6; color: #8a5900; }
 .error { background: #fde8e7; color: var(--bad); }
+/* E-02 md 반영 완료 */
+.filled { background: #edf7ed; color: #785500; }
+/* E-08 승인 대기 중 제출한 내용 안내 */
+.submitted { background: #f5f5f5; color: #28783c; }
+.lockBar { background: #fff5d9; }
+.lockBar strong { font-size: 13px; }
+.fieldError { font-size: 10px; color: #c8281e; }
+.submit p.required { color: #c8281e; }
 .workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: 164px minmax(0, 1fr); gap: 24px; }
 .contents { display: flex; flex-direction: column; align-self: start; gap: 4px; }
 .contents > span { font-size: 10px; color: #969696; margin-bottom: 4px; }
@@ -56,11 +64,6 @@
 .mirror th:last-child, .mirror td:last-child { width: 30%; }
 .mirror td:last-child { background: white; }
 .mirror input { height: 30px; font-size: 10px; }
-.needsReview input, .needsReview select, .needsReview textarea { border-color: #eebc48; background: #fff7dd; }
-.reviewHint { font-size: 10px; color: #966000; }
-.reviewHint button { background: white; border: 1px solid #eebc48; border-radius: 4px; font-size: 10px; margin: 4px 0; padding: 2px 5px; }
-.duplicate input, .duplicate select, .duplicate textarea { color: #969696; background: #f5f5f5; }
-.duplicateNote { margin: 6px 0 0; color: #828282; font-size: 10px; }
 .submit { display: flex; flex-shrink: 0; align-items: center; justify-content: flex-end; gap: 10px; padding: 8px 0 0; background: var(--card); }
 .submit p { flex: 1; color: #969696; margin: 0; font-size: 11px; }
 .submit strong { font-weight: 500; color: #555; }
@@ -72,3 +75,7 @@
 
 .compact .full { grid-column: auto; }
 .compact .field textarea { min-height: 34px; height: 34px; padding-block: 7px; }
+/* E-08 승인 대기 잠금: 꺼진 버튼과 잠긴 입력칸 */
+.lockBar button:disabled { background: #e6e6e6; color: #999; opacity: 1; }
+.submit .waiting:disabled { background: #d9d9d9; border-color: #d9d9d9; color: #8c8c8c; opacity: 1; }
+.sections:disabled :is(input, select, textarea) { background: #f2f2f2; color: #969696; }

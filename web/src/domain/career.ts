@@ -1,10 +1,12 @@
 import { groups, type CareerEntries, type Section } from '../config/careerFields'
+import { careerTemplate, parseCareerTemplate } from './careerTemplate'
 
 /** 승인 상태. 승인 이후의 처리 진행 상황은 processing에 따로 둔다. */
 export type CareerStatus = 'pending' | 'revision' | 'approved'
-export type CareerDraft = { entries: CareerEntries; deletedRows: { group: Section; id: string }[]; revisionId?: string; issues?: CareerImportIssue[]; duplicateRows?: { group: Section; id: string }[]; importInfo?: { name: string; size: number } }
-export type CareerImportIssue = { group: Section; entryId: string; field: string; message: string }
-export type CareerImportResult = { entries: CareerEntries; issues: CareerImportIssue[]; duplicateRows: { group: Section; id: string }[]; importInfo: { name: string; size: number } }
+/** 경력 입력 초안. 입력창 전체가 곧 제출할 md 전체다. */
+export type CareerDraft = { entries: CareerEntries; revisionId?: string; importInfo?: { name: string; size: number } }
+export type CareerImportResult = { entries: CareerEntries; importInfo: { name: string; size: number } }
+type RowRef = { group: Section; id: string }
 
 export type StageKey = 'normalize' | 'hrReview' | 'store' | 'graph'
 export type StageStatus = 'waiting' | 'running' | 'done' | 'failed' | 'skipped'
@@ -12,7 +14,11 @@ export type StageStatus = 'waiting' | 'running' | 'done' | 'failed' | 'skipped'
 export type Processing = { stages: Record<StageKey, StageStatus>; failure?: { stage: StageKey; reason: string }; retries: number }
 
 type SubmissionMeta = {
-  template?: boolean; deletedRows?: CareerDraft['deletedRows']; importInfo?: CareerDraft['importInfo']; id: string; createdAt: string | null
+  template?: boolean; importInfo?: CareerDraft['importInfo']; id: string; createdAt: string | null
+  /** 제출한 md 전체. 이 값이 있으면 entries가 경력 전체이고, 승인되면 등록 경력을 통째로 바꾼다. */
+  markdown?: string
+  /** 12/1 이전 형식의 행 단위 삭제 요청. 새 제출은 md 전체를 보내므로 만들지 않는다. */
+  deletedRows?: RowRef[]
   status?: CareerStatus; normalized?: CareerEntries
   /** 이전 형식의 검토 의견. 보완 요청 사유가 없을 때만 대신 보여준다. */
   note?: string
@@ -38,12 +44,6 @@ export function processingState({ stages }: Processing): ProcessingState {
   if (stageKeys.some(key => stages[key] === 'failed')) return 'failed'
   if (stages.graph === 'done') return 'applied'
   return stages.hrReview === 'running' ? 'hrReview' : 'running'
-}
-
-/** 마이페이지 등에서 보여 주는 제출 건의 '추가 n줄 · 삭제 m줄' */
-export function changeCounts(item: Submission) {
-  const added = Object.values(submissionEntries(item)).reduce((sum, rows) => sum + (rows?.length ?? 0), 0)
-  return { added, deleted: item.deletedRows?.length ?? 0 }
 }
 
 export type DiffRow = { kind: 'added' | 'deleted' | 'same'; id: string; values: Record<string, string>; levelFrom?: string }
@@ -90,10 +90,29 @@ export function submissionDiff(item: Submission, registered: CareerEntries = {})
 export const submissionEntries = (item: Submission) => item.kind === 'direct' ? item.entries : item.extracted ?? {}
 export const hasCareerRows = (entries: CareerEntries) => Object.values(entries).some(rows => rows?.length)
 export const submissionTitle = (item: Submission) => item.kind === 'file' ? item.name
+  : item.markdown !== undefined ? item.importInfo?.name ?? '경력 입력'
   : item.entries.projects?.[0]?.values['프로젝트명']
     || (!hasCareerRows(item.entries) && item.deletedRows?.length ? '등록 경력 삭제 요청' : '경력 직접 입력')
 
 export type CareerRecord = { entries: CareerEntries; submissions: Submission[]; registered?: CareerEntries }
+
+/** 팀장 검토가 끝나지 않은 제출(승인 대기·보완 요청). 한 번에 한 건만 둔다. */
+export const currentSubmission = (record: CareerRecord) => record.submissions.find(item => statusOf(item) !== 'approved')
+
+/** 승인된 최신 md. md 전체 제출이 승인된 적이 없으면 등록 경력으로 만든다. */
+export function approvedMarkdown(record: CareerRecord): string | null {
+  const approved = record.submissions.find(item => isApplied(item) && item.markdown !== undefined)
+  if (approved?.markdown !== undefined) return approved.markdown
+  return hasCareerRows(record.registered ?? {}) ? careerTemplate(record.registered) : null
+}
+
+/** 경력 입력창을 채울 최신 md 내용. 승인 대기·보완 요청 중이면 제출한 내용, 아니면 승인된 내용이다. */
+export function latestCareerEntries(record: CareerRecord): CareerEntries {
+  const current = currentSubmission(record)
+  if (current) return structuredClone(submissionEntries(current))
+  const markdown = approvedMarkdown(record)
+  return markdown ? parseCareerTemplate(markdown) : {}
+}
 
 type CareerRow = NonNullable<CareerEntries[Section]>[number]
 /** values가 null이면 저장된 어떤 경력에서도 삭제 대상 행을 찾지 못한 경우다. */

@@ -245,13 +245,23 @@ Content-Type: application/json
 
 | 메서드 | 경로 | 요청 및 응답 |
 |---|---|---|
-| GET | `/api/me/profile` | 읽기 전용 소속 팀·직무·직무등급·스킬셋 수준 |
-| GET | `/api/me/career/latest` | 입력 화면에 복원할 최근 직접 입력 내용. 기록이 없으면 `{ entries: {}, sourceSubmissionId: null }` |
-| POST | `/api/me/submissions` | `{ kind: "direct", entries }` 또는 `{ kind: "file", fileId }`. 201 · `Submission` |
+| GET | `/api/me/profile` | 읽기 전용 소속 팀·직무·직무등급·스킬셋 수준. 서버 `users/me`에 `team`이 오기 전까지 화면은 HR 사용자 목록의 팀을 쓴다 |
+| GET | `/api/me/career/latest` | 입력창을 채울 최신 md `{ markdown, source: 'approved' \| 'submitted', submissionId, status }`. 승인 대기·보완 요청 건이 있으면 그 제출 md, 없으면 승인된 md(S3). 기록이 없으면 `{ markdown: null, source: null, submissionId: null, status: null }` |
+| POST | `/api/me/submissions` | `{ kind: "markdown", markdown, fileName? }`. 201 · `Submission`. 승인 대기 건이 있으면 409 `SUBMISSION_PENDING`, 승인된 md와 해시가 같으면 409 `SAME_AS_APPROVED`. 이전 `{ kind: "direct", entries }`·`{ kind: "file", fileId }`는 기존 제출 조회용으로만 남긴다 |
 | GET | `/api/me/submissions` | `status`, `kind`, `page`, `pageSize`. 최신 제출순 |
 | GET | `/api/me/submissions/{submissionId}` | 최신 제출 버전의 읽기 전용 상세 |
-| POST | `/api/me/submissions/{submissionId}/resubmit` | `version`과 직접 입력 `entries` 또는 교체한 `fileId`. 200 · 같은 제출 ID의 새 버전 |
+| POST | `/api/me/submissions/{submissionId}/resubmit` | 보완 요청 건만. `{ version, markdown, fileName? }`. 200 · 같은 제출 ID의 새 버전. 409 규칙은 새 제출과 같다 |
 | GET | `/api/me/submissions/{submissionId}/comparison` | 반영 완료 건의 `original`, `saved`, `changes` |
+
+**12/1 확정 제출 흐름.** 프론트는 입력창 전체를 md 하나로 만들어 언제나 md 전체를 보낸다. md 해석(업로드 → 입력창 채우기), 입력창 → md 생성, 임시 저장(이 PC), 승인된 md와 같은지 사전 검사는 프론트가 한다. md 업로드는 입력창만 채우고 표준값 비교·'확인 필요' 표시는 하지 않는다(표준 대조는 HR 전송 뒤 정규화). 필수 항목·날짜 형식 검사는 제출할 때 한다. 행 단위 삭제 요청(`deletedRows`)과 '이미 등록됨' 제외는 없앴다.
+
+- 한 번에 한 건만 제출한다. 승인 대기 중에는 입력·제출을 막는다. 보완 요청 중이면 그 제출 건을 고쳐 다시 낸다.
+- 승인 전 제출 md는 S3 정식 위치가 아니라 제출 건 데이터(DB 또는 S3 임시 위치)에 둔다.
+- 팀장 HR 전송 때 제출 md를 정식 md로 S3에 저장하고, 이 사람에게 이어진 연결관계(엣지)만 모두 지운 뒤 파싱·전처리·정규화를 다시 해서 새로 만든다. 프로젝트·고객사·기술 같은 엔티티 노드는 다른 사람과도 이어져 있어 지우지 않는다.
+- 새 md가 승인된 md와 완전히 같으면 프론트가 먼저 막고("이미 제출된 내용과 같아요"), 서버도 해시로 다시 검사한다.
+- 스킬셋 레벨 이력은 남기지 않는다.
+
+아래 6.2의 항목별 `entries` 페이로드는 이전 직접 입력 협의안이다. md 표의 열 이름이 같은 필드를 뜻한다.
 
 직접 입력과 파일 제출은 공통 제출 리소스를 사용한다. 파일은 먼저 `POST /api/files`로 업로드하고, 받은 `fileId`를 제출에 연결한다. 업로드 상태와 상급자 승인 상태는 독립적이다. 서버는 파일 소유권과 파일 처리 상태를 검사하며, 파싱이 진행 중이면 승인 버튼을 열 수 있는지 여부를 응답에 표시한다. 화면에서 항목을 추가·접기·삭제하는 편집 상태는 전송하지 않는다.
 
