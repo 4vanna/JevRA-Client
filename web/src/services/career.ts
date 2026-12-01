@@ -5,7 +5,7 @@ import { groups, sections, type Field, type CareerEntries } from '../config/care
 import { careerTemplate, parseCareerTemplate, sameCareerRow } from '../domain/careerTemplate'
 import { getStandards } from './standards'
 import { CareerSubmitError, CareerValidationError, trimDateFields, validateCareerEntries } from '../domain/careerValidation'
-import { deletionTargets, hasCareerRows, type CareerRecord, type CareerStatus, type DeletionTarget, type Submission, type CareerDraft, type CareerImportResult, type CareerImportIssue } from '../domain/career'
+import { deletionTargets, hasCareerRows, statusOf, type CareerRecord, type DeletionTarget, type Submission, type CareerDraft, type CareerImportResult, type CareerImportIssue } from '../domain/career'
 
 export async function getCareer(userId: string): Promise<CareerRecord> {
   return structuredClone(local.readCareer(userId))
@@ -33,22 +33,56 @@ export async function submitFileCareer(userId: string, file: File, revisionId?: 
   local.saveFileSubmission(userId, file, revisionId)
 }
 
-export async function updateSubmission(userId: string, id: string, status: CareerStatus, note?: string): Promise<Submission> {
-  return structuredClone(local.transitionSubmission(userId, id, status, note))
+/** 사유가 비어 있으면 저장하지 않는다. 화면 검증과 별개로 서비스에서도 확인한다. */
+function requiredReason(reason: string, message: string) {
+  const trimmed = reason.trim()
+  if (!trimmed) throw new CareerSubmitError(message)
+  return trimmed
 }
 
-export type QueueItem = SubmissionView & { person: User }
+/** 보완 요청: 보완 요청 사유만 받는다. */
+export async function requestRevision(userId: string, id: string, reason: string): Promise<Submission> {
+  return structuredClone(local.requestRevision(userId, id, requiredReason(reason, '보완 요청 사유를 입력해 주세요.')))
+}
+
+/** HR 전송(최종 승인): 레벨 부여 사유만 받는다. */
+export async function sendToHr(userId: string, id: string, levelReason: string): Promise<Submission> {
+  return structuredClone(local.sendToHr(userId, id, requiredReason(levelReason, '레벨 부여 사유를 입력해 주세요.')))
+}
+
+/** 아직 확인하지 않은 보완 요청 */
+export async function getRevisionNotices(userId: string): Promise<Submission[]> {
+  return (await getCareer(userId)).submissions.filter(item => statusOf(item) === 'revision' && item.revisionSeen === false)
+}
+
+export async function markRevisionNoticesSeen(userId: string, ids: string[]): Promise<void> {
+  local.markRevisionsSeen(userId, ids)
+}
+
+export type QueueItem = SubmissionView & { person: User; registered: CareerRecord['registered'] }
 
 export async function getManagerReports(): Promise<User[]> {
   return structuredClone(managerReports)
 }
 
-export async function getManagerQueue(): Promise<QueueItem[]> {
+async function reportViews() {
   const people = await getManagerReports()
-  const queues = await Promise.all(people.map(async person =>
-    submissionViews(await getCareer(person.id)).map(view => ({ person, ...view })),
-  ))
-  return queues.flat()
+  const records = await Promise.all(people.map(async person => {
+    const record = await getCareer(person.id)
+    return submissionViews(record).map(view => ({ person, registered: record.registered ?? {}, ...view }))
+  }))
+  return records.flat()
+}
+
+/** 팀장 제출 검토 목록: 승인 대기·보완 요청 건 */
+export async function getManagerQueue(): Promise<QueueItem[]> {
+  return (await reportViews()).filter(({ submission }) => statusOf(submission) !== 'approved')
+}
+
+/** 승인 후 처리 상태 목록: HR 전송(최종 승인)한 건, 최근 승인 순 */
+export async function getProcessingList(): Promise<QueueItem[]> {
+  return (await reportViews()).filter(({ submission }) => statusOf(submission) === 'approved')
+    .sort((a, b) => (b.submission.approvedAt ?? '').localeCompare(a.submission.approvedAt ?? ''))
 }
 
 /** 제출 이력이 아닌 구성원별 현재 등록 경력의 프로젝트로 후보를 만든다. */

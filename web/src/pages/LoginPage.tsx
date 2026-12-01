@@ -1,6 +1,8 @@
 import { lazy, Suspense, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { USE_MOCK_AUTH } from '../config/api'
+import { ApiError } from '../services/api'
 import { FieldError, Toast } from '../components/Feedback'
 import { Icon } from '../components/Icon'
 import type { HorseHandle } from '../components/HorseCanvas'
@@ -27,7 +29,7 @@ export function LoginPage() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const next = {
-      id: id.trim() ? undefined : '사번 또는 이메일을 입력해 주세요.',
+      id: id.trim() ? undefined : '이메일을 입력해 주세요.',
       pw: pw ? undefined : '비밀번호를 입력해 주세요.',
     }
     if (next.id || next.pw) return setErrors(next)
@@ -39,9 +41,10 @@ export function LoginPage() {
         throw new Error('Demo connection failure')
       }
       const user = await login(id, pw)
-      if (!user) return setErrors({ auth: '사번 또는 비밀번호가 일치하지 않습니다.' })
       navigate(HOME[user.role])
-    } catch {
+    } catch (error) {
+      // 서버가 알려 준 입력 오류(틀린 비밀번호 등)는 입력란 아래에, 연결·서버 오류는 토스트로 보여 준다.
+      if (error instanceof ApiError && error.status < 500) return setErrors({ auth: error.message })
       setErrors({})
       setToast(connectionFailure)
     } finally { setSaving(false) }
@@ -71,9 +74,9 @@ export function LoginPage() {
           <p className={styles.sub}>사내 인재를 그래프로 찾고, 프로젝트에 바로 배치합니다.</p>
           <form onSubmit={submit} noValidate>
             <div className={styles.field}>
-              <label htmlFor="id">사번 또는 이메일</label>
+              <label htmlFor="id">이메일</label>
               <input
-                id="id" autoComplete="username" placeholder="예: 20231234"
+                id="id" autoComplete="username" placeholder="예: name@sk.com"
                 className={errors.id ? styles.invalid : ''}
                 value={id} onChange={e => setId(e.target.value)}
               />
@@ -97,7 +100,7 @@ export function LoginPage() {
               사내 SSO로 계속
             </button>
           </form>
-          <p className={styles.hint}>목업 계정: <code>hr</code>, <code>pm</code>, <code>employee</code>, <code>manager</code> (비밀번호 아무거나)</p>
+          {USE_MOCK_AUTH && <p className={styles.hint}>목업 계정: <code>hr</code>, <code>pm</code>, <code>employee</code>, <code>manager</code> (비밀번호 아무거나)</p>}
         </div>
         <footer className={styles.foot}>
           <span>© 2026 JevRA</span>

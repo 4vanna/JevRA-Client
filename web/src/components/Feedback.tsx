@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Icon } from './Icon'
 import styles from './Feedback.module.css'
 
@@ -12,18 +13,27 @@ export function FieldError({ children }: { children?: string | null }) {
   return <p className={styles.fieldError} role="alert"><Warn />{children}</p>
 }
 
-/** 알림 토스트: 저장·제출 실패 등(ok면 완료 알림). 3초 후 닫힘 */
-export function Toast({ title, detail, ok, onClose }: { title: string; detail?: string; ok?: boolean; onClose: () => void }) {
+type ToastAction = { label: string; to: string }
+
+/**
+ * 알림 토스트: 저장·제출 실패 등(ok면 완료 알림). 3초 후 닫힘.
+ * action이 있으면 링크를 누를 수 있도록 5초 동안 보여 주고, 마우스를 올린 동안은 닫지 않는다.
+ */
+export function Toast({ title, detail, ok, action, onClose }: { title: string; detail?: string; ok?: boolean; action?: ToastAction; onClose: () => void }) {
+  const [hovered, setHovered] = useState(false)
   useEffect(() => {
-    const t = setTimeout(onClose, 3000)
+    if (hovered) return
+    const t = setTimeout(onClose, action ? 5000 : 3000)
     return () => clearTimeout(t)
-  }, [onClose])
+  }, [onClose, action, hovered])
   return (
-    <div className={styles.toast} role="status">
+    <div className={`${styles.toast} ${action ? styles.actionable : ''}`} role="status"
+      onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
       {ok ? <Icon name="check" /> : <Warn />}
       <div>
         <div className={styles.toastTitle}>{title}</div>
         {detail && <div className={styles.toastDetail}>{detail}</div>}
+        {action && <Link className={styles.toastAction} to={action.to} onClick={onClose}>{action.label} →</Link>}
       </div>
     </div>
   )

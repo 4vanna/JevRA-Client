@@ -1,11 +1,11 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import * as authService from '../services/auth'
 import type { User } from '../types'
 
 interface AuthContextType {
   user: User | null
-  /** 목업 로그인: 등록된 사번이면 사용자, 아니면 null */
-  login: (id: string, password: string) => Promise<User | null>
+  /** 실패하면 ApiError 또는 NetworkError를 던진다. */
+  login: (email: string, password: string) => Promise<User>
   logout: () => Promise<void>
 }
 
@@ -13,8 +13,22 @@ const AuthContext = createContext<AuthContextType | null>(null)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const login = async (id: string, password: string) => {
-    const found = await authService.login(id, password)
+  // 새로고침했을 때 로그인을 확인하기 전에 로그인 화면으로 보내지 않는다.
+  const [restoring, setRestoring] = useState(authService.hasSession)
+
+  useEffect(() => authService.onSessionExpired(() => setUser(null)), [])
+
+  useEffect(() => {
+    if (!authService.hasSession()) return
+    let ignore = false
+    authService.getMe()
+      .then(found => { if (!ignore) setUser(found) }, () => { /* 확인하지 못하면 로그인 화면으로 */ })
+      .finally(() => { if (!ignore) setRestoring(false) })
+    return () => { ignore = true }
+  }, [])
+
+  const login = async (email: string, password: string) => {
+    const found = await authService.login(email, password)
     setUser(found)
     return found
   }
@@ -24,7 +38,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
   return (
     <AuthContext.Provider value={{ user, login, logout }}>
-      {children}
+      {restoring ? <p role="status">로그인 상태를 확인하는 중…</p> : children}
     </AuthContext.Provider>
   )
 }

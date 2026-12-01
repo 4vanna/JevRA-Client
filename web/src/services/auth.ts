@@ -1,25 +1,44 @@
-import { loadDirectory } from '../mock/directory'
-import { directoryAccountIds, mockAccounts } from '../mock/accounts'
-import type { User } from '../types'
+import { USE_MOCK_AUTH } from '../config/api'
+import { login as mockLogin } from '../mock/auth'
+import type { User, UserRole } from '../types'
+import { ApiError, apiFetch, endSession, startSession, type TokenResponse, type UserResponse } from './api'
+import { getRefreshToken } from './session'
 
-export async function login(identifier: string, password: string): Promise<User | null> {
-  void password // 현재는 테스트 인증이며 실제 검증은 BE 연결 시 교체한다.
-  const id = identifier.trim().toLowerCase()
-  let found = Object.hasOwn(mockAccounts, id) ? mockAccounts[id] : null
-  if (found && (id === 'pm' || id === 'employee')) {
-    const directory = loadDirectory()
-    const row = directory.find(user => user.id === directoryAccountIds[id])
-    if (directory.length) found = row ? { ...found, role: row.role } : null
-  }
-  // 디렉터리와 연결된 테스트 계정의 역할은 다음 로그인부터 적용한다.
-  // HR·팀장 테스트 계정은 디렉터리가 비어 있어도 화면 확인용으로 유지한다.
-  if (found && (id === 'hr' || id === 'manager')) {
-    const row = loadDirectory().find(user => user.id === id)
-    if (row) found = { ...found, role: row.role }
-  }
-  return found ? { ...found } : null
+const ROLES: Record<string, UserRole> = { HR: 'hr', PM: 'pm', TEAM_LEAD: 'manager', EMPLOYEE: 'employee' }
+
+function toUser({ id, name, role, employeeId }: UserResponse): User {
+  if (!Object.hasOwn(ROLES, role)) throw new Error(`Unknown role: ${role}`)
+  // 화면 데이터는 구성원 ID(예: V072) 기준이다. 연결되지 않은 계정만 계정 번호를 쓴다.
+  return { id: employeeId ?? String(id), name, role: ROLES[role] }
 }
 
+/** 로그인. 이메일이나 비밀번호가 틀리면 ApiError(401), 연결하지 못하면 NetworkError */
+export async function login(email: string, password: string): Promise<User> {
+  if (USE_MOCK_AUTH) {
+    const user = await mockLogin(email, password)
+    if (!user) throw new ApiError(401, '테스트 계정이 아닙니다.')
+    return user
+  }
+  const tokens = await apiFetch<TokenResponse>('/api/v1/auth/login', {
+    method: 'POST', auth: false, body: { email: email.trim(), password },
+  })
+  const user = toUser(tokens.user)
+  startSession(tokens)
+  return user
+}
+
+/** 이 기기에서는 항상 로그아웃한다. 서버에 연결하지 못하면 서버의 Refresh 토큰은 만료될 때까지 남는다. */
 export async function logout(): Promise<void> {
-  // BE 연결 시 서버 세션 종료로 교체한다.
+  const refreshToken = await endSession()
+  if (!refreshToken) return
+  await apiFetch<void>('/api/v1/auth/logout', { method: 'POST', auth: false, body: { refreshToken } }).catch(() => {})
 }
+
+export async function getMe(): Promise<User> {
+  return toUser(await apiFetch<UserResponse>('/api/v1/users/me'))
+}
+
+/** 새로고침 전에 로그인한 상태였는지 */
+export const hasSession = () => !USE_MOCK_AUTH && getRefreshToken() !== null
+
+export { onSessionExpired } from './api'
