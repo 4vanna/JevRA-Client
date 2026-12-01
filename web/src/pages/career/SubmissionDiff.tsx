@@ -45,7 +45,8 @@ const areas: { title: string; count?: Section; parts: Part[] }[] = [
 
 const SIGN = { added: '+', deleted: '−', same: '' } as const
 const cell = (column: Column, values: Values) => (column.value ? column.value(values) : values[column.label]) ?? ''
-const columns = (table: Column[]) => ({ gridTemplateColumns: `26px ${table.map(column => `${column.width}px`).join(' ')} auto` })
+// 넓으면 Figma 열 너비, 좁으면 비율대로 줄어든다. 가로 스크롤이 생기지 않게 한다.
+const columns = (table: Column[]) => ({ gridTemplateColumns: `26px ${table.map(column => `minmax(0, ${column.width}px)`).join(' ')} auto` })
 
 function Row({ row, part }: { row: DiffRow; part: Part }) {
   const change = row.kind === 'same' ? undefined : row.kind
@@ -64,7 +65,7 @@ function Row({ row, part }: { row: DiffRow; part: Part }) {
         <div key={index} className={styles.line}>
           {index === 0 ? sign : <span className={styles.sign} />}
           {pair.map(column => (
-            <span key={column.label} className={styles.pair} style={{ gridTemplateColumns: `96px ${column.width}px` }}>
+            <span key={column.label} className={styles.pair} style={{ flexBasis: 104 + column.width }}>
               <span className={styles.label}>{column.label}</span><span className={styles.value}>{cell(column, row.values)}</span>
             </span>
           ))}
@@ -77,7 +78,7 @@ function Row({ row, part }: { row: DiffRow; part: Part }) {
 function Empty({ title }: { title: string }) {
   return (
     <div className={`${styles.item} ${styles.same}`}>
-      <div className={styles.line}><span className={styles.sign} /><span className={styles.pair} style={{ gridTemplateColumns: '96px 330px' }}>
+      <div className={styles.line}><span className={styles.sign} /><span className={styles.pair} style={{ flexBasis: 434 }}>
         <span className={styles.label}>{title}</span><span className={styles.value}>입력 없음</span>
       </span></div>
     </div>
