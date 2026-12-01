@@ -46,9 +46,10 @@ function app() {
     vm.runInContext(`(function(exports, require) {\n${code}\n})`, context, { filename })(exports, require)
     return exports
   }
-  const services = Object.fromEntries(['auth', 'users', 'career', 'standards', 'reviews', 'files']
+  const services = Object.fromEntries(['users', 'career', 'standards', 'reviews', 'files']
     .map(name => [name, load(`services/${name}.ts`)]))
-  return { ...services, load, store, failWrites: () => { failWrites = true } }
+  // 로그인 정책은 서버 없이 쓰는 테스트 로그인으로 확인한다. 서버 로그인은 api.test.mjs에서 확인한다.
+  return { ...services, auth: load('mock/auth.ts'), load, store, failWrites: () => { failWrites = true } }
 }
 
 const project = { projects: [{ id: 'entry', values: { 종료일: '2027-12-31', 프로젝트명: '테스트 프로젝트', 고객사: 'TEST', '수행 역할': '개발' } }] }
