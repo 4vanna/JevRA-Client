@@ -58,7 +58,8 @@ export async function markRevisionNoticesSeen(userId: string, ids: string[]): Pr
   local.markRevisionsSeen(userId, ids)
 }
 
-export type QueueItem = SubmissionView & { person: User; registered: CareerRecord['registered'] }
+/** approved: 비교 기준인 승인된 최신 md. 없으면 첫 제출이다. */
+export type QueueItem = SubmissionView & { person: User; registered: CareerRecord['registered']; approved: string | null }
 
 export async function getManagerReports(): Promise<User[]> {
   return structuredClone(managerReports)
@@ -68,7 +69,8 @@ async function reportViews() {
   const people = await getManagerReports()
   const records = await Promise.all(people.map(async person => {
     const record = await getCareer(person.id)
-    return submissionViews(record).map(view => ({ person, registered: record.registered ?? {}, ...view }))
+    const approved = approvedMarkdown(record)
+    return submissionViews(record).map(view => ({ person, registered: record.registered ?? {}, approved, ...view }))
   }))
   return records.flat()
 }
@@ -76,12 +78,6 @@ async function reportViews() {
 /** 팀장 제출 검토 목록: 승인 대기·보완 요청 건 */
 export async function getManagerQueue(): Promise<QueueItem[]> {
   return (await reportViews()).filter(({ submission }) => statusOf(submission) !== 'approved')
-}
-
-/** 승인 후 처리 상태 목록: HR 전송(최종 승인)한 건, 최근 승인 순 */
-export async function getProcessingList(): Promise<QueueItem[]> {
-  return (await reportViews()).filter(({ submission }) => statusOf(submission) === 'approved')
-    .sort((a, b) => (b.submission.approvedAt ?? '').localeCompare(a.submission.approvedAt ?? ''))
 }
 
 /** 제출 이력이 아닌 구성원별 현재 등록 경력의 프로젝트로 후보를 만든다. */

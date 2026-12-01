@@ -1,4 +1,4 @@
-import { groups, type CareerEntries, type Section } from '../config/careerFields'
+import { groups, sections, type CareerEntries, type Section } from '../config/careerFields'
 import { careerTemplate, parseCareerTemplate } from './careerTemplate'
 
 /** 승인 상태. 승인 이후의 처리 진행 상황은 processing에 따로 둔다. */
@@ -53,12 +53,64 @@ const LEVEL = '스킬셋 수준'
 const sameSkillset = (a: Record<string, string>, b: Record<string, string>) =>
   a['직무'] === b['직무'] && a['스킬셋'] === b['스킬셋'] && a[LEVEL] !== b[LEVEL]
 
+const rowKey = (group: Section, values: Record<string, string>) =>
+  JSON.stringify(sections[group].fields.map(field => values[field.name]?.trim() ?? ''))
+
+/** 두 행 목록의 최장 공통 부분열로 유지·삭제·추가 줄을 만든다. 삭제 줄은 같은 위치의 추가 줄 앞에 둔다. */
+function diffRows(group: Section, before: CareerRow[], after: CareerRow[]): DiffRow[] {
+  const a = before.map(row => rowKey(group, row.values))
+  const b = after.map(row => rowKey(group, row.values))
+  const lcs = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0))
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) {
+    lcs[i][j] = a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1])
+  }
+  const rows: DiffRow[] = []
+  let i = 0, j = 0
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i] === b[j]) { rows.push({ kind: 'same', id: after[j].id, values: after[j].values }); i++; j++ }
+    else if (i < a.length && (j >= b.length || lcs[i + 1][j] >= lcs[i][j + 1])) { rows.push({ kind: 'deleted', id: before[i].id, values: before[i].values }); i++ }
+    else { rows.push({ kind: 'added', id: after[j].id, values: after[j].values }); j++ }
+  }
+  return rows
+}
+
+/** 레벨만 바뀐 스킬셋은 추가 줄을 삭제 줄 바로 뒤로 옮기고 이전 레벨을 단다. */
+function pairLevelChanges(rows: DiffRow[]) {
+  let changes = 0
+  for (const deleted of rows.filter(row => row.kind === 'deleted')) {
+    const added = rows.find(row => row.kind === 'added' && !row.levelFrom && sameSkillset(row.values, deleted.values))
+    if (!added) continue
+    rows.splice(rows.indexOf(added), 1)
+    rows.splice(rows.indexOf(deleted) + 1, 0, { ...added, levelFrom: deleted.values[LEVEL] })
+    changes++
+  }
+  return changes
+}
+
+/**
+ * md 전체 제출을 승인된 md와 비교해 입력 순서대로 유지·삭제·추가 줄을 만든다.
+ * 승인된 md가 없으면 첫 제출로 보고 강조 없이 전체를 보여 준다.
+ */
+export function markdownDiff(submitted: CareerEntries, approved: CareerEntries | null): SubmissionDiff {
+  const result: SubmissionDiff = { first: approved === null, groups: [], added: 0, deleted: 0, levelChanges: 0 }
+  for (const group of groups) {
+    const after = submitted[group] ?? []
+    const rows = approved === null ? after.map(row => ({ kind: 'same' as const, id: row.id, values: row.values })) : diffRows(group, approved[group] ?? [], after)
+    if (group === 'jobs') result.levelChanges += pairLevelChanges(rows)
+    result.added += rows.filter(row => row.kind === 'added').length
+    result.deleted += rows.filter(row => row.kind === 'deleted').length
+    if (rows.length) result.groups.push({ group, rows })
+  }
+  return result
+}
+
 /**
  * 템플릿 제출을 등록된 경력과 비교해 입력 순서대로 추가·삭제·유지 줄을 만든다.
  * 프로필 요약은 한 줄만 두므로 새 프로필이 오면 기존 줄은 삭제로 본다.
  * 레벨만 바뀐 스킬셋은 삭제 줄 바로 뒤에 새 줄을 붙여 보여 준다.
  */
-export function submissionDiff(item: Submission, registered: CareerEntries = {}): SubmissionDiff {
+export function submissionDiff(item: Submission, registered: CareerEntries = {}, approved: string | null = null): SubmissionDiff {
+  if (item.markdown !== undefined) return markdownDiff(submissionEntries(item), approved === null ? null : parseCareerTemplate(approved))
   const additions = submissionEntries(item)
   const first = !item.template || !hasCareerRows(registered)
   const base = first ? {} : registered

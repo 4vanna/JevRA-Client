@@ -22,6 +22,8 @@ Electron 창이 자동으로 열립니다.
 
 서버 없이 화면만 확인할 때는 `npm run dev:mock`을 실행합니다. 목업 사번은 `hr`(HR), `pm`(PM), `employee`(일반 구성원), `manager`(팀장)이고 비밀번호에는 아무 값이나 입력합니다. 빌드한 앱에서는 목업 로그인을 쓸 수 없습니다.
 
+`dev:mock`을 처음 실행하면 팀장 제출 검토 샘플(`web/src/mock/reviewSamples.ts`)을 한 번 넣습니다. `manager`로 로그인해 평가 · 제출 검토를 열면 `employee`는 승인된 경력 대비 레벨 변경·프로젝트 추가 제출(Figma 08-1), `pm`은 첫 제출(08-3)로 보입니다. 샘플을 다시 넣으려면 브라우저 개발자 도구에서 `localStorage.removeItem('jevra.mock.review-samples.2026-12-01')` 후 새로고침합니다(`employee`·`pm` 경력 데이터를 덮어씁니다).
+
 ### 데이터와 요구사항 기준
 
 - [요구사항정의서 v3.0](https://jevra.atlassian.net/wiki/spaces/4/pages/5701637)
@@ -122,7 +124,7 @@ pages / contexts → services → mock (현재 로컬 저장)
 | `services/session.ts` | 토큰 보관 (Access: 메모리, Refresh: sessionStorage) |
 | `services/auth.ts` | 로그인·로그아웃·내 정보 (서버 연결) |
 | `services/users.ts` | HR 사용자 조회·수정·삭제 |
-| `services/career.ts` | 경력 조회·템플릿·md 읽기·임시 저장·제출·보완, 보완 요청·HR 전송(사유 분리), 승인 후 처리 상태 목록, 보완 요청 알림, 팀원 제출 목록 |
+| `services/career.ts` | 경력 조회·템플릿·md 읽기·임시 저장·제출·보완, 보완 요청·HR 전송(사유 분리), 보완 요청 알림, 팀원 제출 목록(비교 기준인 승인된 md 포함) |
 | `services/standards.ts` | 표준 목록 조회·신규 등록 |
 | `services/reviews.ts` | 정규화 검토 목록·상세·저장 |
 | `services/files.ts` | 처리 파일 목록·구성원 추출 결과 |

@@ -122,8 +122,7 @@ type ApiError = {
 | `/hr/graph`, `/pm/graph` | HR·PM·상급자 | 그래프 요약·관계 조회, 자연어 검색·근거 |
 | `/career/upload` | 전체 로그인 역할 | 본인 프로필, 입력 옵션, 직접 입력·파일 제출, 보완 재제출 |
 | `/me`, `/me/submissions/:id`, `/me/submissions/:id/saved` | 본인 | 프로필, 제출 목록, 원본·저장본 비교, 로그아웃 |
-| `/manager/review` | 상급자 | 담당 팀원 제출 목록·상세(등록 경력과 비교한 변경 표시), HR 전송(최종 승인), 보완 요청 |
-| `/manager/processing` | 상급자 | HR 전송한 제출 건의 단계별 처리 상태 목록. 재처리는 HR 경력 처리 현황에서 한다 |
+| `/manager/review` | 상급자 | 담당 팀원 제출 목록·상세(승인된 md와 제출 md를 비교한 변경 표시, 스크롤바 변경 위치), HR 전송(최종 승인), 보완 요청. 승인 후 처리 상태는 HR 경력 처리 현황에서만 본다 |
 | `/career/file-processing`, `/career/extraction`, `/career/normalization` | HR·상급자 | 파일 검증·작업, 항목 추출, 정규화 결과 조회 |
 
 목업 계정은 `hr`, `pm`, `employee`, `manager`이며 실제 로그인에는 사번 또는 이메일을 사용한다. 현재 `pm` 부여·회수는 일반 구성원과 PM 간 전환 UI다. HR·상급자 기본 역할 부여는 별도 관리자 업무로 확정이 필요하다.
@@ -346,11 +345,11 @@ type Processing = {
 | 메서드 | 경로 | 요청 및 응답 |
 |---|---|---|
 | GET | `/api/manager/submissions` | 본인 담당 팀원 범위. `status`, `kind`, `memberId`, `page`, `pageSize`. 최신 제출순 |
-| GET | `/api/manager/submissions/{submissionId}` | 직접 입력 또는 파일 추출 내용, 검토 의견·이력, `canApprove`, 버전 |
-| GET | `/api/manager/submissions/{submissionId}/diff` | 등록 경력과 비교한 섹션별 줄 목록 `{ first, groups: [{ group, rows: [{ kind: 'added' \| 'deleted' \| 'same', id, values, levelFrom? }] }] }` |
+| GET | `/api/manager/submissions/{submissionId}` | 제출 md 전체 `markdown`, 비교 기준인 그 팀원의 승인된 최신 md `approvedMarkdown`(첫 제출이면 `null`), 검토 의견·이력, `canApprove`, 버전. 비교(diff)는 프론트가 두 md로 계산한다 |
 | POST | `/api/manager/submissions/{submissionId}/request-revision` | `{ version, revisionReason }`. 200 · `revision` 상태. 공백만 있는 사유는 422 |
 | POST | `/api/manager/submissions/{submissionId}/send-to-hr` | `{ version, levelReason }`. 202 · 승인된 제출과 처리 작업. 공백만 있는 레벨 부여 사유는 422 |
-| GET | `/api/manager/processing` | 담당 팀원의 승인 완료 건 목록과 단계별 처리 상태. 최근 승인순 |
+
+제출 검토는 정규화 결과가 아니라 팀원이 입력한 md를 보여 준다. 승인된 md와 다른 표 줄만 추가·삭제로 표시하고(같은 내용이면 행 순서가 같을 때 유지), 레벨만 바뀐 스킬셋은 삭제 줄 바로 뒤에 추가 줄을 붙여 '레벨 변경'을 단다. 첫 제출은 강조·요약 없이 전체를 보여 준다. 팀장용 승인 후 처리 상태 화면과 API는 없앴다.
 
 레벨 부여 사유는 HR 전송 때만, 보완 요청 사유는 보완 요청 때만 받는다. 팀장이 레벨 부여 사유를 따로 쓰던 사전 입력 API는 없앴다. 직무·직무등급·스킬셋·스킬셋 수준은 팀원이 경력 입력에서 직접 입력하고, 승인되어 등록된 값을 마이페이지 프로필에 보여 준다. 처리 실패 재시도는 상급자가 아니라 HR 경력 처리 현황에서 한다.
 
@@ -589,7 +588,7 @@ type GraphEdge = {
 | 직접 입력·파일 제출 실패 | 4xx/5xx | 작성 내용과 선택 파일을 보존. 결과가 불명확하면 같은 멱등 키로 재시도 |
 | HR 전송 실패 | 4xx/5xx | 모달과 입력한 레벨 부여 사유 유지. 전송 버튼을 다시 사용할 수 있게 복구 |
 | 보완 요청 성공 | 200 | 상급자에게 완료 토스트. 제출자의 마이페이지에 보완 상태와 사유 반영, 다음 접속 때 보완 요청 알림 모달 |
-| HR 전송 접수 | 202 | 'HR로 전송했어요' 토스트. 처리 상태는 승인 후 처리 상태 목록에서 확인 |
+| HR 전송 접수 | 202 | 'HR로 전송했어요' 토스트. 처리 상태는 HR 경력 처리 현황과 팀원 마이페이지에서 확인 |
 | 그래프 반영 실패 | 처리 조회 200, 단계 `failed` | 상급자 화면에는 실패 단계·사유·자동 재시도 횟수만 표시. 재처리는 HR |
 | 그래프 반영 완료 | 처리 조회 200, 작업 `done` | 반영 완료 토스트, 제출자에게 저장본 비교 제공 |
 | 인증 만료·실패 | 401 / 연결 실패 | 인증 오류와 연결 오류를 구분. 만료 시 로그인 화면으로 이동 |
