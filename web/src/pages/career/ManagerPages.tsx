@@ -134,7 +134,7 @@ function ReviewPanel({ person, submission, registered, onDone }: QueueItem & { o
                 {levels.map(row => (
                   <p key={row.id} className={row.levelFrom ? styles.levelChanged : undefined}>
                     {row.values['스킬셋'] || row.values['직무']} · {row.levelFrom ? `${row.levelFrom} → ` : ''}{row.values['스킬셋 수준'] || '–'}
-                    {!row.levelFrom && row.kind === 'same' ? ' · 변경 없음' : ''}
+                    {!diff.first && !row.levelFrom && row.kind === 'same' ? ' · 변경 없음' : ''}
                   </p>
                 ))}
               </div>
