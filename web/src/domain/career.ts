@@ -46,13 +46,6 @@ export function processingState({ stages }: Processing): ProcessingState {
   return stages.hrReview === 'running' ? 'hrReview' : 'running'
 }
 
-/** 마이페이지 등에서 보여 주는 이전 형식 제출 건의 '추가 n줄 · 삭제 m줄'. md 전체 제출은 null. */
-export function changeCounts(item: Submission) {
-  if (item.markdown !== undefined) return null
-  const added = Object.values(submissionEntries(item)).reduce((sum, rows) => sum + (rows?.length ?? 0), 0)
-  return { added, deleted: item.deletedRows?.length ?? 0 }
-}
-
 export type DiffRow = { kind: 'added' | 'deleted' | 'same'; id: string; values: Record<string, string>; levelFrom?: string }
 export type SubmissionDiff = { first: boolean; groups: { group: Section; rows: DiffRow[] }[]; added: number; deleted: number; levelChanges: number }
 

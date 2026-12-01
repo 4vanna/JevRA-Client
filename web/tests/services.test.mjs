@@ -513,6 +513,14 @@ test('the form draft check uses the same rules, ignores blank rows and blocks th
   assert.equal(checkDraft({ entries: { projects: [{ id: 'blank', values: { 프로젝트명: ' ' } }] } }).kind, 'empty')
   assert.equal(checkDraft({ entries: project }), null)
   assert.equal(checkDraft({ entries: project }, submissionMarkdown(project)).kind, 'same')
+  // E-05: 필수 항목이 빈 행은 required로 표시하고 전체 개수를 센다.
+  const { countMissingRequired } = a.load('domain/careerValidation.ts')
+  const missing = { projects: [{ id: 'p1', values: { 고객사: 'A' } }, { id: 'p2', values: { 고객사: 'B' } }], certificates: [{ id: 'c', values: { 취득일: '2020-01-01' } }] }
+  const required = checkDraft({ entries: missing })
+  assert.equal(required.error.required, true)
+  assert.equal(required.error.field, '프로젝트명')
+  assert.equal(countMissingRequired(missing), 3)
+  assert.equal(checkDraft({ entries: reversed }).error.required, undefined)
 })
 
 test('held skills come from registered skills (with legacy expertise), not from unapproved submissions', async () => {

@@ -9,6 +9,14 @@
 .success { background: #e7f6ec; color: #1a7f37; }
 .warning { background: #fff6d6; color: #8a5900; }
 .error { background: #fde8e7; color: var(--bad); }
+/* E-02 md 반영 완료 */
+.filled { background: #edf7ed; color: #785500; }
+/* E-08 승인 대기 중 제출한 내용 안내 */
+.submitted { background: #f5f5f5; color: #28783c; }
+.lockBar { background: #fff5d9; }
+.lockBar strong { font-size: 13px; }
+.fieldError { font-size: 10px; color: #c8281e; }
+.submit p.required { color: #c8281e; }
 .workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: 164px minmax(0, 1fr); gap: 24px; }
 .contents { display: flex; flex-direction: column; align-self: start; gap: 4px; }
 .contents > span { font-size: 10px; color: #969696; margin-bottom: 4px; }

@@ -110,15 +110,20 @@ export async function getCareerTemplate(): Promise<string> {
   return careerTemplate()
 }
 
+/** 파일 종류·크기 오류. md 형식 오류와 달리 받은 파일 자체를 다시 골라야 한다. */
+export class CareerFileError extends Error {
+  name = 'CareerFileError'
+}
+
 /** md 업로드는 입력창을 채우기만 한다. 표준값 대조는 HR 전송 뒤 정규화가, 필수 항목·날짜 검사는 제출할 때 한다. */
 export async function importCareerMarkdown(file: { name: string; size: number; text(): Promise<string> }): Promise<CareerImportResult> {
   if (!file.name.toLowerCase().endsWith('.md') || file.size <= 0 || file.size > 10 * 1024 * 1024) {
-    throw new Error('10MB 이하의 비어 있지 않은 .md 파일을 선택해 주세요.')
+    throw new CareerFileError('10MB 이하의 비어 있지 않은 .md 파일을 선택해 주세요.')
   }
   return { entries: populatedEntries(parseCareerTemplate(await file.text())), importInfo: { name: file.name, size: file.size } }
 }
 
-export const sameMarkdownMessage = '이미 제출된 내용과 같아요. 바꾼 내용이 있을 때 제출해 주세요.'
+export const sameMarkdownMessage = '승인된 경력과 내용이 같아요. 바뀐 내용이 있을 때 제출해 주세요.'
 
 /**
  * 입력창 전체를 md 하나로 만들어 제출한다. 한 번에 한 건만 제출할 수 있어 승인 대기 중에는 막고,

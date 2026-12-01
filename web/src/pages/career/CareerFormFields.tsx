@@ -17,6 +17,11 @@ export type CareerEditor = {
   remove: (group: Section, id: string) => void
 }
 
+/** 받침에 맞춰 '을/를'을 붙인다. */
+const withObject = (word: string) => {
+  const code = word.charCodeAt(word.length - 1) - 0xac00
+  return `${word}${code >= 0 && code <= 11171 && code % 28 ? '을' : '를'}`
+}
 const labels: Record<string, string> = { 프로젝트명: '프로젝트', '프로젝트 사용 기술': '보유기술 (활용 기술)', '주요성과 및 수행 내용': '주요성과' }
 const placeholder = (group: Section, name: string, label: string, readOnly: boolean) => name.includes('경력') || name === '근속연수' ? 'N년 N개월'
   : group === 'projects' && name === '종료일' ? 'YYYY-MM-DD (예정일 가능)'
@@ -39,6 +44,7 @@ export function CareerFieldInput({ editor, group, row, definition, readOnly }: {
       : choices ? <select {...common} onChange={event => change(event.target.value)}><option value="">선택</option>{value && !choices.includes(value) && <option value={value}>{value}</option>}{choices.map(choice => <option key={choice}>{choice}</option>)}</select>
       : <input {...common} readOnly={readOnly !== undefined} title={readOnly} list={category ? `${id}-options` : undefined}
         placeholder={placeholder(group, name, label, readOnly !== undefined)} onChange={event => change(event.target.value)} />}
+    {isInvalid && invalid.required && <span className={styles.fieldError}>{withObject(name)} 입력해 주세요</span>}
     {category && <datalist id={`${id}-options`}>{(catalog[category] ?? []).map(([standardId, standardName]) => <option key={standardId} value={standardName} />)}</datalist>}
   </label>
 }

@@ -4,13 +4,13 @@ import { sections, type Section } from '../../config/careerFields'
 import { type Category } from '../../config/standards'
 import { useAuth } from '../../contexts/AuthContext'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
-import { RetryState } from '../../components/Feedback'
+import { RetryState, Toast } from '../../components/Feedback'
 import { Modal } from '../../components/Modal'
 import { getStandards } from '../../services/standards'
-import { getCareer, getCareerDraft, saveCareerDraft, getCareerTemplate, submitCareerTemplate, sameMarkdownMessage, type CareerDraft } from '../../services/career'
+import { CareerFileError, getCareer, getCareerDraft, saveCareerDraft, getCareerTemplate, submitCareerTemplate, sameMarkdownMessage, type CareerDraft } from '../../services/career'
 import { approvedMarkdown, currentSubmission, hasCareerRows, latestCareerEntries, revisionReasonOf, statusOf, submissionEntries } from '../../domain/career'
-import { submissionMarkdown } from '../../domain/careerTemplate'
-import { CareerSubmitError, CareerValidationError, type CareerFieldError } from '../../domain/careerValidation'
+import { populatedEntries, submissionMarkdown } from '../../domain/careerTemplate'
+import { CareerSubmitError, CareerValidationError, countMissingRequired, type CareerFieldError } from '../../domain/careerValidation'
 import { checkDraft, countRows, fieldInputId, formMessageId, withEmptyRows } from './careerDraft'
 import { useCareerDraft, useCareerImport } from './useCareerDraft'
 import { CareerFieldInput, ProjectGroup, RepeatGroup, type CareerEditor, type Catalog } from './CareerFormFields'
@@ -41,6 +41,14 @@ export function CareerDirectForm({ userId, revisionId }: { userId: string; revis
   return <TemplateForm userId={userId} revisionId={revisionId} {...query.data} />
 }
 
+/** 오류 위치 안내: '프로젝트 수행이력 › 프로젝트 1 › 프로젝트명' */
+const fieldPath = (entries: CareerDraft['entries'], { group, entryId, field }: CareerFieldError) => {
+  const index = (entries[group] ?? []).findIndex(row => row.id === entryId)
+  return [areas.find(area => area.id === areaOf(group))?.title, `${sections[group].item ?? sections[group].title} ${index + 1}`, field].join(' › ')
+}
+// 팀장 제출 목록과 같은 'MM.DD' 형식
+const shortDate = (value: string) => new Intl.DateTimeFormat('ko-KR', { month: '2-digit', day: '2-digit' }).format(new Date(value)).replace(/\.$/, '').replace(/\. /g, '.')
+
 const downloadFile = (text: string, name: string) => {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
   const anchor = document.createElement('a')
@@ -55,14 +63,18 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
   const revision = current && statusOf(current) === 'revision' ? current : undefined
   const approved = approvedMarkdown(record)
   const restored = !locked && draft?.revisionId === revision?.id ? draft : null
+  const initialEntries = restored?.entries ?? latestCareerEntries(record)
+  // 기존 경력으로 채워졌거나 md를 올린 뒤에는 업로드 버튼이 '다시 업로드'가 된다.
+  const [hadCareer] = useState(() => countRows(initialEntries) > 0)
   const { draft: state, dirty, markSaved, ...actions } = useCareerDraft(() => ({
     ...(restored ?? { revisionId: revision?.id }),
-    entries: withEmptyRows(restored?.entries ?? latestCareerEntries(record)),
+    entries: withEmptyRows(initialEntries),
   }))
   const importCareer = useCareerImport()
   const [busy, setBusy] = useState<'import' | 'save' | 'submit' | 'download' | null>(null)
   const busyRef = useRef(false)
-  const [message, setMessage] = useState<{ text: string; kind: 'success' | 'warning' | 'error' } | null>(restored ? { text: '임시 저장한 내용을 불러왔어요.', kind: 'success' } : null)
+  const [sameToast, setSameToast] = useState(false)
+  const [message, setMessage] = useState<{ text: string; kind: 'success' | 'filled' | 'warning' | 'error' } | null>(restored ? { text: '임시 저장한 내용을 불러왔어요.', kind: 'success' } : null)
   const [collapsed, setCollapsed] = useState<string[]>([])
   const [active, setActive] = useState('profile')
   const [pendingFile, setPendingFile] = useState<File | null>(null)
@@ -118,7 +130,9 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
     expand(error.entryId)
     setActive(areaOf(error.group))
     setInvalid(error)
-    setMessage({ text: error.message, kind: 'error' })
+    setMessage({ text: error.required
+      ? `필수 항목 ${countMissingRequired(populatedEntries(state.entries))}개가 비어 있어서 제출하지 못했어요 · ${fieldPath(state.entries, error)}`
+      : error.message, kind: 'error' })
   }
   async function download() {
     if (busyRef.current) return
@@ -129,7 +143,7 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
   }
   /** 지금 입력창 내용을 그대로 md로 내려받는다. 저장하지 않은 수정도 포함한다. */
   function downloadMine() {
-    downloadFile(submissionMarkdown(state.entries), `JevRA_경력_${user?.name ?? userId}.md`)
+    downloadFile(submissionMarkdown(state.entries), `${user?.name ?? userId}_경력기술서.md`)
   }
   async function importFile(file: File) {
     if (busyRef.current) return
@@ -139,27 +153,33 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
     if (outcome.status === 'stale') return
     busyRef.current = false; setBusy(null)
     if (outcome.status === 'failed') {
-      notify({ text: `md 반영 실패 · ${outcome.error instanceof Error ? outcome.error.message : '다시 업로드하거나 입력창에 직접 작성해 주세요.'}`, kind: 'error' })
+      const { error } = outcome
+      notify({ text: error instanceof CareerFileError ? error.message
+        : `업로드한 파일이 경력 템플릿 형식과 달라 입력창에 반영하지 못했어요 · ${error instanceof Error ? `${error.message} ` : ''}템플릿을 내려받아 다시 작성하거나 아래 입력창에 직접 입력해 주세요.`, kind: 'error' })
       return
     }
     const { result } = outcome
     actions.replaceWithImport(result)
     setInvalid(null); setCollapsed([])
-    notify({ text: `md 반영 완료 · ${countRows(result.entries)}개 항목을 채웠어요`, kind: 'success' })
+    notify({ text: `${file.name} 반영 완료 · ${countRows(result.entries)}개 항목을 채웠어요. 내용을 확인하고 제출해 주세요.`, kind: 'filled' })
     jump('profile')
   }
   function pickFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
+    event.target.value = ''
+    if (!file.name.toLowerCase().endsWith('.md')) {
+      notify({ text: `md 파일만 올릴 수 있어요 · 받은 파일: ${file.name} — 템플릿을 내려받아 작성한 뒤 다시 올리거나, 아래 입력창에 바로 입력해 주세요`, kind: 'error' })
+      return
+    }
     if (dirty) setPendingFile(file)
     else void importFile(file)
-    event.target.value = ''
   }
   function validate() {
     const problem = checkDraft(state, approved)
     if (problem?.kind === 'field') showFieldError(problem.error)
     else if (problem?.kind === 'empty') notify({ text: '제출할 경력을 한 줄 이상 입력해 주세요.', kind: 'error' })
-    else if (problem?.kind === 'same') notify({ text: sameMarkdownMessage, kind: 'error' })
+    else if (problem?.kind === 'same') { notify(null); setSameToast(true) }
     return !problem
   }
   async function save(submit: boolean) {
@@ -181,6 +201,7 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
       }
     } catch (error) {
       if (submit && error instanceof CareerValidationError) showFieldError(error.issue)
+      else if (submit && error instanceof CareerSubmitError && error.message === sameMarkdownMessage) { notify(null); setSameToast(true) }
       else if (submit && error instanceof CareerSubmitError) notify({ text: error.message, kind: 'error' })
       else if (submit) {
         try { await saveCareerDraft(userId, state); markSaved(); notify({ text: '제출하지 못했어요. 입력 내용은 임시 저장했어요. 다시 제출해 주세요.', kind: 'error' }) }
@@ -192,8 +213,13 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
   if (revisionId && revisionId !== revision?.id) return <><RetryState title="보완할 제출을 찾을 수 없거나 이미 처리됐어요." onRetry={() => navigate('/me')} /><Link to="/me">마이페이지로 돌아가기</Link></>
   return <form ref={formRef} className={styles.page} onSubmit={(event: FormEvent) => { event.preventDefault(); void save(true) }}>
     <h1 className="page-title">경력 입력</h1>
-    <div className={styles.templateBar}><div><strong>경력 템플릿 (.md)</strong><p>입력창에는 최신 경력 md가 채워져 있어요. 바로 고치거나, md를 내려받아 고친 뒤 업로드하면 입력창에 반영돼요. 제출하면 경력 전체가 md 하나로 팀장에게 가요.</p></div><div className={styles.actions}><button type="button" className="btn" disabled={!!busy} onClick={() => void download()}>템플릿 내려받기</button><button type="button" className="btn" disabled={!!busy} onClick={downloadMine}>내 경력 md로 내려받기</button><button type="button" className={`btn ${state.importInfo ? '' : 'btn-primary'}`} disabled={!!busy || locked} onClick={() => fileInput.current?.click()}>{busy === 'import' ? '파일 읽는 중…' : state.importInfo ? '다시 업로드' : 'md 파일 업로드'}</button><input ref={fileInput} type="file" accept=".md,text/markdown" hidden onChange={pickFile} /></div></div>
-    {locked && <div role="status" className={styles.warning}>승인 대기 중인 제출이 있어요. 팀장 검토가 끝날 때까지 수정하거나 다시 제출할 수 없어요. 경력 제출은 한 번에 한 건만 할 수 있어요.</div>}
+    <div className={`${styles.templateBar} ${locked ? styles.lockBar : ''}`}>
+      {locked
+        ? <div role="status"><strong>승인 대기 중{current.createdAt ? ` · ${shortDate(current.createdAt)} 제출` : ''}</strong><p>승인 대기 중인 제출이 있어요. 팀장이 HR 전송하거나 보완 요청하기 전까지는 수정·제출할 수 없어요.</p></div>
+        : <div><strong>경력 템플릿 (.md)</strong><p>기존 경력이 있으면 최신 경력으로 채워져 있어요. 바로 고치거나, 내려받은 md를 고쳐 다시 올려도 돼요.</p></div>}
+      <div className={styles.actions}><button type="button" className="btn" disabled={!!busy || locked} onClick={() => void download()}>템플릿 내려받기</button><button type="button" className="btn" disabled={!!busy} onClick={downloadMine}>내 경력 md로 내려받기</button><button type="button" className={`btn ${hadCareer || state.importInfo ? '' : 'btn-primary'}`} disabled={!!busy || locked} onClick={() => fileInput.current?.click()}>{busy === 'import' ? '파일 읽는 중…' : hadCareer || state.importInfo ? '다시 업로드' : 'md 파일 업로드'}</button><input ref={fileInput} type="file" accept=".md,text/markdown" hidden onChange={pickFile} /></div>
+    </div>
+    {locked && <div className={`${styles.notice} ${styles.submitted}`}>{current.createdAt ? `${shortDate(current.createdAt)}에 제출한` : '제출한'} 내용이에요 · 팀장이 처리하면 다시 고칠 수 있어요</div>}
     {revision && <div className={styles.warning}>보완 요청 · {revisionReasonOf(revision) || '제출 내용을 보완해 주세요.'}{revision.kind === 'file' && !hasCareerRows(submissionEntries(revision)) && <p>이전 제출 파일: {revision.name} · 기존 파일 내용이 없어 템플릿 업로드 또는 직접 작성이 필요해요.</p>}</div>}
     {message && <div id={formMessageId} role={message.kind === 'error' ? 'alert' : 'status'} className={`${styles.notice} ${styles[message.kind]}`}>{message.text}</div>}
     <div className={styles.workspace}>
@@ -223,7 +249,10 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
         <section id="career-activities" className={styles.section}><h2>자격 및 전문활동</h2><RepeatGroup editor={editor} group="certificates" heading="자격증" addLabel="자격증 추가" omit={['발급기관', '구분']} /><RepeatGroup editor={editor} group="activities" heading="전문가활동" addLabel="전문가활동 추가" omit={['구분 · 유형', '활동 기간', '활동 설명']} /><RepeatGroup editor={editor} group="awards" heading="포상" addLabel="포상 추가" omit={['수여 주체', '수상일']} compact /></section>
       </fieldset>
     </div>
-    <footer className={styles.submit}><p>제출하면 팀장에게 전송되고 ‘승인 대기’ 상태가 돼요</p><button type="button" className="btn" disabled={!!busy || locked} onClick={() => void save(false)}>{busy === 'save' ? '저장 중…' : '임시 저장'}</button><button className="btn btn-primary" disabled={!!busy || locked}>{busy === 'submit' ? '제출 중…' : '팀장에게 제출'}</button>{!revision && (user?.role === 'hr' || user?.role === 'manager') && <Link className={styles.back} to="/career/file-processing">경력 파일 처리</Link>}</footer>
+    <footer className={styles.submit}>{locked
+      ? <><p>팀장 검토를 기다리고 있어요 · 처리되면 마이페이지와 알림으로 알려 드려요</p><button type="button" className="btn" disabled>승인 대기 중</button></>
+      : <>{invalid?.required ? <p className={styles.required}>필수 항목을 모두 채워야 제출할 수 있어요</p> : <p>제출하면 경력 전체(md)가 팀장에게 전송되고 ‘승인 대기’ 상태가 돼요</p>}<button type="button" className="btn" disabled={!!busy} onClick={() => void save(false)}>{busy === 'save' ? '저장 중…' : '임시 저장'}</button><button className="btn btn-primary" disabled={!!busy}>{busy === 'submit' ? '제출 중…' : '팀장에게 제출'}</button></>}{!revision && (user?.role === 'hr' || user?.role === 'manager') && <Link className={styles.back} to="/career/file-processing">경력 파일 처리</Link>}</footer>
+    {sameToast && <Toast title="제출하지 않았어요" detail={sameMarkdownMessage} onClose={() => setSameToast(false)} />}
     {pendingFile && <Modal title="업로드한 내용으로 바꿀까요?" onClose={() => setPendingFile(null)}><p>현재 입력 내용이 파일 내용으로 바뀌어요.</p><div className={styles.actions}><button type="button" className="btn" onClick={() => setPendingFile(null)}>취소</button><button type="button" className="btn btn-primary" onClick={() => { const file = pendingFile; setPendingFile(null); void importFile(file) }}>불러오기</button></div></Modal>}
     {blocker.state === 'blocked' && <Modal title="저장하지 않고 나갈까요?" onClose={() => blocker.reset()}><p>임시 저장하지 않은 입력 내용은 사라져요.</p><div className={styles.actions}><button type="button" className="btn" onClick={() => blocker.reset()}>계속 작성</button><button type="button" className="btn btn-primary" onClick={() => { allowNavigation.current = true; markSaved(); blocker.proceed() }}>나가기</button></div></Modal>}
   </form>
