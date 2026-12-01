@@ -22,6 +22,8 @@ Electron 창이 자동으로 열립니다.
 
 서버 없이 화면만 확인할 때는 `npm run dev:mock`을 실행합니다. 목업 사번은 `hr`(HR), `pm`(PM), `employee`(일반 구성원), `manager`(팀장)이고 비밀번호에는 아무 값이나 입력합니다. 빌드한 앱에서는 목업 로그인을 쓸 수 없습니다.
 
+`dev:mock`을 처음 실행하면 팀장 제출 검토 샘플(`web/src/mock/reviewSamples.ts`)을 한 번 넣습니다. `manager`로 로그인해 평가 · 제출 검토를 열면 `employee`는 승인된 경력 대비 레벨 변경·프로젝트 추가 제출(Figma 08-1), `pm`은 첫 제출(08-3)로 보입니다. 샘플을 다시 넣으려면 브라우저 개발자 도구에서 `localStorage.removeItem('jevra.mock.review-samples.2026-12-01')` 후 새로고침합니다(`employee`·`pm` 경력 데이터를 덮어씁니다).
+
 ### 데이터와 요구사항 기준
 
 - [요구사항정의서 v3.0](https://jevra.atlassian.net/wiki/spaces/4/pages/5701637)
