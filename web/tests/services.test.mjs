@@ -46,7 +46,7 @@ function app() {
     vm.runInContext(`(function(exports, require) {\n${code}\n})`, context, { filename })(exports, require)
     return exports
   }
-  const services = Object.fromEntries(['auth', 'users', 'career', 'standards', 'reviews', 'files', 'profile']
+  const services = Object.fromEntries(['auth', 'users', 'career', 'standards', 'reviews', 'files']
     .map(name => [name, load(`services/${name}.ts`)]))
   return { ...services, load, store, failWrites: () => { failWrites = true } }
 }
@@ -139,25 +139,25 @@ test('submit, revision, approval and application preserve the same submission an
   assert.equal(item.status, 'pending')
   assert.equal((await a.career.getManagerQueue()).length, 1)
   assert.equal((await a.career.getAppliedCandidates()).length, 0)
-  await assert.rejects(a.career.updateSubmission('employee', id, 'applied'))
-  await a.career.updateSubmission('employee', id, 'revision', '보완 필요')
+  await assert.rejects(a.career.requestRevision('employee', id, '  '), /보완 요청 사유/)
+  await assert.rejects(a.career.sendToHr('employee', id, ''), /레벨 부여 사유/)
+  await a.career.requestRevision('employee', id, '보완 필요')
+  await assert.rejects(a.career.sendToHr('employee', id, '사유'), /transition/)
   await a.career.submitDirectCareer('employee', project, id)
   assert.equal((await a.career.getCareer('employee')).submissions.length, 1)
-  await a.career.updateSubmission('employee', id, 'approved')
-  item = await a.career.updateSubmission('employee', id, 'applied')
+  item = await a.career.sendToHr('employee', id, '레벨 인정')
+  assert.equal(item.status, 'approved')
   assert.equal(item.normalized.projects[0].values.프로젝트명, '테스트 프로젝트')
   assert.equal((await a.career.getAppliedCandidates())[0].project, '테스트 프로젝트')
   item.normalized.projects[0].values.프로젝트명 = 'view edit'
   assert.equal((await a.career.getSubmission('employee', id)).normalized.projects[0].values.프로젝트명, '테스트 프로젝트')
 })
 
-test('standard registration, profile changes and file submission survive subsequent reads', async () => {
+test('standard registration and file submission survive subsequent reads', async () => {
   const a = app()
   const id = await a.standards.createStandard('company', ['테스트 회사', '테스트 법인', 'TEST', ''])
   assert.equal((await a.standards.getStandards('company'))[0][0], id)
   await assert.rejects(a.standards.createStandard('company', ['테스트 회사', '테스트 법인', '', '']))
-  await a.profile.updateProfile('employee', ['테스트 팀'], '사유')
-  assert.equal((await a.profile.getProfile('employee')).values[0], '테스트 팀')
   await a.career.submitFileCareer('employee', { name: 'test.md', size: 123 })
   assert.equal((await a.career.getCareer('employee')).submissions[0].name, 'test.md')
 })
@@ -167,7 +167,6 @@ test('service failures reject and do not report successful writes', async () => 
   a.failWrites()
   await assert.rejects(a.career.submitDirectCareer('employee', project), /Storage unavailable/)
   await assert.rejects(a.standards.createStandard('company', ['테스트 회사', '법인', '', '']), /Storage unavailable/)
-  await assert.rejects(a.profile.updateProfile('employee', ['팀'], ''), /Storage unavailable/)
   assert.equal((await a.career.getCareer('employee')).submissions.length, 0)
   await assert.rejects(a.reviews.submitReview('missing', { decision: 'link', standardId: 'S1', note: '', actor: 'hr' }), /Missing review/)
 })
@@ -351,8 +350,7 @@ test('downloaded Markdown round-trips escaped content and flags registered rows 
   assert.equal(imported.issues.some(issue => issue.field === '보유 기술'), true)
   await a.career.submitCareerTemplate('employee', { entries: imported.entries, deletedRows: [] })
   let item = (await a.career.getCareer('employee')).submissions[0]
-  await a.career.updateSubmission('employee', item.id, 'approved')
-  await a.career.updateSubmission('employee', item.id, 'applied')
+  await a.career.sendToHr('employee', item.id, '레벨 인정')
   const duplicate = await a.career.importCareerMarkdown('employee', file)
   assert.equal(duplicate.duplicateRows.length, 2)
   assert.equal(duplicate.entries.projects.length, 1)
@@ -367,22 +365,19 @@ test('template additions and deletion requests update only the latest applied sn
   const a = app()
   await a.career.submitDirectCareer('employee', project)
   let item = (await a.career.getCareer('employee')).submissions[0]
-  await a.career.updateSubmission('employee', item.id, 'approved')
-  await a.career.updateSubmission('employee', item.id, 'applied')
+  await a.career.sendToHr('employee', item.id, '레벨 인정')
   const second = { projects: [{ id: 'second', values: { 종료일: '2027-12-31', 프로젝트명: '새 프로젝트' } }], skills: [{ id: 'skill', values: { '보유 기술': 'Java', 숙련도: '상' } }] }
   await a.career.submitCareerTemplate('employee', { entries: second, deletedRows: [{ group: 'projects', id: 'entry' }] })
   item = (await a.career.getCareer('employee')).submissions[0]
   assert.equal((await a.career.getCareer('employee')).registered.projects[0].id, 'entry')
-  await a.career.updateSubmission('employee', item.id, 'approved')
-  await a.career.updateSubmission('employee', item.id, 'applied')
+  await a.career.sendToHr('employee', item.id, '레벨 인정')
   let record = await a.career.getCareer('employee')
   assert.equal(record.registered.projects.length, 1)
   assert.equal(record.registered.projects[0].id, 'second')
   assert.equal(record.registered.skills[0].values.숙련도, '상')
   await a.career.submitCareerTemplate('employee', { entries: {}, deletedRows: [{ group: 'projects', id: 'second' }] })
   item = (await a.career.getCareer('employee')).submissions[0]
-  await a.career.updateSubmission('employee', item.id, 'approved')
-  await a.career.updateSubmission('employee', item.id, 'applied')
+  await a.career.sendToHr('employee', item.id, '레벨 인정')
   record = await a.career.getCareer('employee')
   assert.equal(record.registered.projects.length, 0)
   assert.equal(record.registered.skills.length, 1)
@@ -395,7 +390,7 @@ test('template submit rejects unresolved confirmations and invalid dates; file r
   await assert.rejects(a.career.submitCareerTemplate('employee', { entries: { projects: [{ id: 'bad', values: { 종료일: '2027-12-31', 프로젝트명: '날짜', 시작일: '2026-02-30' } }] }, deletedRows: [] }))
   await a.career.submitFileCareer('employee', { name: 'old.md', size: 10 })
   const id = (await a.career.getCareer('employee')).submissions[0].id
-  await a.career.updateSubmission('employee', id, 'revision', '보완')
+  await a.career.requestRevision('employee', id, '보완')
   await a.career.submitCareerTemplate('employee', { entries: project, deletedRows: [], revisionId: id })
   const record = await a.career.getCareer('employee')
   assert.equal(record.submissions.length, 1)
@@ -413,8 +408,7 @@ test('out-of-order template approvals merge into the current registered snapshot
   await a.career.submitCareerTemplate('employee', { entries: second, deletedRows: [] })
   const bId = (await a.career.getCareer('employee')).submissions[0].id
   for (const id of [bId, aId]) {
-    await a.career.updateSubmission('employee', id, 'approved')
-    await a.career.updateSubmission('employee', id, 'applied')
+    await a.career.sendToHr('employee', id, '레벨 인정')
   }
   const record = await a.career.getCareer('employee')
   assert.deepEqual(Array.from(record.registered.projects, row => row.values.프로젝트명).sort(), ['A', 'B'])
@@ -449,8 +443,7 @@ test('current/ongoing is allowed only for non-project end dates; project end dat
 async function applyTemplate(a, userId, draft) {
   await a.career.submitCareerTemplate(userId, { deletedRows: [], ...draft })
   const { id } = (await a.career.getCareer(userId)).submissions[0]
-  await a.career.updateSubmission(userId, id, 'approved')
-  await a.career.updateSubmission(userId, id, 'applied')
+  await a.career.sendToHr(userId, id, '레벨 인정')
   return id
 }
 const plain = value => JSON.parse(JSON.stringify(value))
@@ -478,8 +471,7 @@ test('deletion-only submissions expose their targets before approval and after a
   assert.equal(pending.submission.status, 'pending')
   assert.equal(submissionTitle(pending.submission), '등록 경력 삭제 요청')
   assert.deepEqual(plain(pending.deletions), [{ group: 'projects', id: 'a', values: { 종료일: '2027-12-31', 프로젝트명: '삭제할 프로젝트', 고객사: '고객 A' } }])
-  await a.career.updateSubmission('employee', pending.submission.id, 'approved')
-  await a.career.updateSubmission('employee', pending.submission.id, 'applied')
+  await a.career.sendToHr('employee', pending.submission.id, '레벨 인정')
   const view = await a.career.getSubmissionView('employee', pending.submission.id)
   assert.equal(view.deletions[0].values.프로젝트명, '삭제할 프로젝트')
   assert.equal((await a.career.getCareer('employee')).registered.projects.length, 0)
@@ -570,4 +562,68 @@ test('submitted dates are stored trimmed; user-fixable submit failures are typed
   assert.match(stale.message, /삭제 대상/)
   const issues = await a.career.submitCareerTemplate('employee', { entries: project, deletedRows: [], issues: [{ group: 'projects', entryId: 'entry', field: '고객사', message: '확인' }] }).then(() => null, reason => reason)
   assert.ok(issues instanceof CareerSubmitError)
+})
+
+test('revision and HR send keep their reasons apart; unseen revisions notify once; approval leaves the review queue', async () => {
+  const a = app()
+  await a.career.submitDirectCareer('employee', project)
+  const { id } = (await a.career.getCareer('employee')).submissions[0]
+  assert.equal((await a.career.getRevisionNotices('employee')).length, 0)
+  await a.career.requestRevision('employee', id, ' 종료일 확인 ')
+  let item = await a.career.getSubmission('employee', id)
+  assert.equal(item.revisionReason, '종료일 확인')
+  assert.equal(typeof item.revisionAt, 'string')
+  assert.equal(item.levelReason, undefined)
+  assert.deepEqual(Array.from(await a.career.getRevisionNotices('employee'), row => row.id), [id])
+  await a.career.markRevisionNoticesSeen('employee', [id])
+  assert.equal((await a.career.getRevisionNotices('employee')).length, 0)
+  assert.equal((await a.career.getManagerQueue()).length, 1)
+  await a.career.submitDirectCareer('employee', project, id)
+  item = await a.career.sendToHr('employee', id, '레벨 인정 사유')
+  assert.equal(item.levelReason, '레벨 인정 사유')
+  assert.equal(item.revisionReason, undefined)
+  assert.equal(typeof item.approvedAt, 'string')
+  assert.equal((await a.career.getManagerQueue()).length, 0)
+  const [processed] = await a.career.getProcessingList()
+  assert.equal(processed.submission.id, id)
+  assert.deepEqual(plain(processed.submission.processing.stages), { normalize: 'done', hrReview: 'skipped', store: 'done', graph: 'done' })
+})
+
+test('stored legacy applied and graph-error statuses read as approved with separate processing stages', async () => {
+  const a = app()
+  const entries = { projects: [{ id: 'p', values: { 프로젝트명: '이전 프로젝트' } }] }
+  a.store.set('jevra.career.direct.employee', JSON.stringify({ version: 1, entries: {}, submissions: [
+    { id: 'failed', kind: 'direct', createdAt: null, status: 'graph-error', entries },
+    { id: 'done', kind: 'direct', createdAt: null, status: 'applied', entries, normalized: entries },
+  ] }))
+  const { processingState } = a.load('domain/career.ts')
+  const [failed, done] = (await a.career.getCareer('employee')).submissions
+  assert.equal(failed.status, 'approved')
+  assert.equal(processingState(failed.processing), 'failed')
+  assert.equal(failed.processing.failure.stage, 'graph')
+  assert.equal(done.status, 'approved')
+  assert.equal(processingState(done.processing), 'applied')
+  assert.equal((await a.career.getCareer('employee')).registered.projects[0].values.프로젝트명, '이전 프로젝트')
+  assert.equal((await a.career.getManagerQueue()).length, 0)
+  assert.equal((await a.career.getProcessingList()).length, 2)
+})
+
+test('the review diff lists every row in input order and pairs a changed skill level with the row it replaces', async () => {
+  const a = app()
+  const { submissionDiff } = a.load('domain/career.ts')
+  const job = (id, skill, level) => ({ id, values: { 직무: 'Software Development', 직무등급: 'Pro', 스킬셋: skill, '스킬셋 수준': level } })
+  await applyTemplate(a, 'employee', { entries: { jobs: [job('be', 'Backend', 'Lv.2'), job('de', 'Data', 'Lv.2')], projects: project.projects } })
+  const first = submissionDiff((await a.career.getCareer('employee')).submissions[0], {})
+  assert.equal(first.first, true)
+  assert.equal(first.added + first.deleted, 0)
+  await a.career.submitCareerTemplate('employee', { entries: { jobs: [job('be3', 'Backend', 'Lv.3')], projects: [{ id: 'new', values: { 종료일: '2027-12-31', 프로젝트명: '새 프로젝트' } }] },
+    deletedRows: [{ group: 'jobs', id: 'be' }] })
+  const [queued] = await a.career.getManagerQueue()
+  const diff = plain(submissionDiff(queued.submission, queued.registered))
+  assert.equal(diff.first, false)
+  assert.deepEqual([diff.added, diff.deleted, diff.levelChanges], [2, 1, 1])
+  assert.deepEqual(diff.groups.map(({ group }) => group), ['jobs', 'projects'])
+  assert.deepEqual(diff.groups[0].rows.map(row => [row.kind, row.id, row.levelFrom ?? null]),
+    [['deleted', 'be', null], ['added', 'be3', 'Lv.2'], ['same', 'de', null]])
+  assert.deepEqual(diff.groups[1].rows.map(row => [row.kind, row.id]), [['same', 'entry'], ['added', 'new']])
 })

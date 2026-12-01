@@ -8,7 +8,7 @@ import { RetryState } from '../../components/Feedback'
 import { Modal } from '../../components/Modal'
 import { getStandards } from '../../services/standards'
 import { getCareer, getCareerDraft, saveCareerDraft, getCareerTemplate, submitCareerTemplate, type CareerDraft } from '../../services/career'
-import { hasCareerRows, statusOf, submissionEntries } from '../../domain/career'
+import { hasCareerRows, revisionReasonOf, statusOf, submissionEntries } from '../../domain/career'
 import { CareerSubmitError, CareerValidationError, type CareerFieldError } from '../../domain/careerValidation'
 import { RegisteredCareer } from './RegisteredCareer'
 import { checkDraft, countAdditions, fieldInputId, formMessageId, isDuplicate, withEmptyRows } from './careerDraft'
@@ -194,7 +194,7 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
   return <form ref={formRef} className={styles.page} onSubmit={(event: FormEvent) => { event.preventDefault(); void save(true) }}>
     <h1 className="page-title">경력 입력</h1>
     <div className={styles.templateBar}><div><strong>경력 템플릿 (.md)</strong><p>템플릿을 내려받아 작성한 뒤 업로드하면 아래 입력창에 채워 드려요. 입력창에 바로 작성해도 같은 템플릿 구조로 저장돼요.</p></div><div className={styles.actions}><button type="button" className="btn" disabled={!!busy} onClick={() => void download()}>템플릿 내려받기</button><button type="button" className={`btn ${state.importInfo ? '' : 'btn-primary'}`} disabled={!!busy} onClick={() => fileInput.current?.click()}>{busy === 'import' ? '파일 읽는 중…' : state.importInfo ? '다시 업로드' : 'md 파일 업로드'}</button><input ref={fileInput} type="file" accept=".md,text/markdown" hidden onChange={pickFile} /></div></div>
-    {revision && <div className={styles.warning}>보완 요청 · {revision.note || '제출 내용을 보완해 주세요.'}{revision.kind === 'file' && !hasCareerRows(submissionEntries(revision)) && <p>이전 제출 파일: {revision.name} · 기존 파일 내용이 없어 템플릿 업로드 또는 직접 작성이 필요해요.</p>}</div>}
+    {revision && <div className={styles.warning}>보완 요청 · {revisionReasonOf(revision) || '제출 내용을 보완해 주세요.'}{revision.kind === 'file' && !hasCareerRows(submissionEntries(revision)) && <p>이전 제출 파일: {revision.name} · 기존 파일 내용이 없어 템플릿 업로드 또는 직접 작성이 필요해요.</p>}</div>}
     {message && <div id={formMessageId} role={message.kind === 'error' ? 'alert' : 'status'} className={`${styles.notice} ${styles[message.kind]}`}>{message.text}</div>}
     <div className={styles.workspace}>
       <nav className={styles.contents} aria-label="입력 항목"><span>입력 항목</span>{areas.map(area => <button key={area.id} type="button" aria-current={active === area.id ? 'location' : undefined} onClick={() => jump(area.id)}>{area.title}{issueCount(area) > 0 && <small> · 확인 {issueCount(area)}</small>}</button>)}</nav>
