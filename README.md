@@ -122,7 +122,7 @@ pages / contexts → services → mock (현재 로컬 저장)
 | `services/session.ts` | 토큰 보관 (Access: 메모리, Refresh: sessionStorage) |
 | `services/auth.ts` | 로그인·로그아웃·내 정보 (서버 연결) |
 | `services/users.ts` | HR 사용자 조회·수정·삭제 |
-| `services/career.ts` | 경력 조회·템플릿·md 읽기·임시 저장·제출·보완, 보완 요청·HR 전송(사유 분리), 승인 후 처리 상태 목록, 보완 요청 알림, 팀원 제출 목록 |
+| `services/career.ts` | 경력 조회·템플릿·md 읽기·임시 저장·제출·보완, 보완 요청·HR 전송(사유 분리), 보완 요청 알림, 팀원 제출 목록(비교 기준인 승인된 md 포함) |
 | `services/standards.ts` | 표준 목록 조회·신규 등록 |
 | `services/reviews.ts` | 정규화 검토 목록·상세·저장 |
 | `services/files.ts` | 처리 파일 목록·구성원 추출 결과 |
