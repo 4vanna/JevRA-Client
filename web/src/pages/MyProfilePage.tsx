@@ -29,11 +29,9 @@ export function MyProfilePage() {
 const joined = (values: (string | undefined)[]) => [...new Set(values.filter(Boolean))].join(' · ') || '–'
 
 function MyProfile({ career: loadedCareer, team, retry }: { career: CareerRecord | null; team: string | null; retry: () => void }) {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [logoutError, setLogoutError] = useState(false)
-  const [loggingOut, setLoggingOut] = useState(false)
   const [revised, setRevised] = useState(Boolean(location.state?.revised))
   const [params, setParams] = useSearchParams()
   if (!user) return <Navigate to="/login" replace />
@@ -53,13 +51,6 @@ function MyProfile({ career: loadedCareer, team, retry }: { career: CareerRecord
     <div className={styles.page}>
       <header className={styles.header}>
         <h1 className="page-title">마이페이지</h1>
-        <button type="button" className="btn" disabled={loggingOut} onClick={async () => {
-          if (loggingOut) return
-          setLoggingOut(true)
-          try { await logout(); navigate('/login', { replace: true }) }
-          catch { setLogoutError(true) }
-          finally { setLoggingOut(false) }
-        }}>로그아웃</button>
       </header>
       <div className={styles.columns}>
         <section className={`card ${styles.profile}`}>
@@ -106,7 +97,6 @@ function MyProfile({ career: loadedCareer, team, retry }: { career: CareerRecord
           ) : <EmptyState>저장된 경력 제출 내역이 없습니다.</EmptyState>}
         </section>
       </div>
-      {logoutError && <Toast title="로그아웃하지 못했습니다." onClose={() => setLogoutError(false)} />}
       {revised && <Toast title="보완 내용을 제출했어요" detail="경력 제출 현황에서 승인 상태를 확인할 수 있어요." ok
         onClose={() => { setRevised(false); navigate('/me', { replace: true, state: null }) }} />}
     </div>

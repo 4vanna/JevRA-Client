@@ -14,9 +14,11 @@
 .toastTitle { font-weight: 700; }
 .toastDetail { color: #cfcfcf; font-size: 11px; line-height: 16px; }
 /* 링크가 있는 토스트만 클릭을 받는다 */
-.actionable { pointer-events: auto; }
+.actionable { pointer-events: auto; max-width: 480px; }
 .toastAction { display: inline-block; margin-top: 4px; color: var(--menu); font-size: 11px; font-weight: 700; text-decoration: none; }
 .toastAction:hover { text-decoration: underline; }
+/* 토스트 오른쪽 버튼 (Figma E-07 [다시 제출]) */
+.toastButton { flex: none; align-self: center; margin-left: 6px; padding: 6px 12px; border: 0; border-radius: 6px; background: #fff; color: #1e1e1e; font-size: 12px; font-weight: 700; cursor: pointer; }
 
 .empty { padding: 48px 0; text-align: center; color: var(--mute); }
 

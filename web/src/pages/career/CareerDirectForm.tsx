@@ -13,7 +13,7 @@ import { populatedEntries, submissionMarkdown } from '../../domain/careerTemplat
 import { CareerSubmitError, CareerValidationError, countMissingRequired, type CareerFieldError } from '../../domain/careerValidation'
 import { checkDraft, countRows, fieldInputId, formMessageId, withEmptyRows } from './careerDraft'
 import { useCareerDraft, useCareerImport } from './useCareerDraft'
-import { CareerFieldInput, ProjectGroup, RepeatGroup, type CareerEditor, type Catalog } from './CareerFormFields'
+import { AutoTag, CareerFieldInput, ProjectGroup, RepeatGroup, type CareerEditor, type Catalog } from './CareerFormFields'
 import styles from './CareerDirectForm.module.css'
 
 const categories: Category[] = ['job', 'grade', 'skillset', 'skill', 'team', 'project', 'company', 'domain', 'role']
@@ -74,6 +74,7 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
   const [busy, setBusy] = useState<'import' | 'save' | 'submit' | 'download' | null>(null)
   const busyRef = useRef(false)
   const [sameToast, setSameToast] = useState(false)
+  const [submitFailed, setSubmitFailed] = useState(false)
   const [message, setMessage] = useState<{ text: string; kind: 'success' | 'filled' | 'warning' | 'error' } | null>(restored ? { text: '임시 저장한 내용을 불러왔어요.', kind: 'success' } : null)
   const [collapsed, setCollapsed] = useState<string[]>([])
   const [active, setActive] = useState('profile')
@@ -204,7 +205,8 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
       else if (submit && error instanceof CareerSubmitError && error.message === sameMarkdownMessage) { notify(null); setSameToast(true) }
       else if (submit && error instanceof CareerSubmitError) notify({ text: error.message, kind: 'error' })
       else if (submit) {
-        try { await saveCareerDraft(userId, state); markSaved(); notify({ text: '제출하지 못했어요. 입력 내용은 임시 저장했어요. 다시 제출해 주세요.', kind: 'error' }) }
+        // E-07: 제출 실패는 토스트와 [다시 제출]로 알린다. 입력 내용은 임시 저장해 둔다.
+        try { await saveCareerDraft(userId, state); markSaved(); notify(null); setSubmitFailed(true) }
         catch { notify({ text: '제출과 임시 저장에 실패했어요. 입력창의 내용은 유지돼요. 다시 시도해 주세요.', kind: 'error' }) }
       } else notify({ text: '임시 저장하지 못했어요. 입력창의 내용은 유지돼요. 다시 시도해 주세요.', kind: 'error' })
     } finally { busyRef.current = false; setBusy(null) }
@@ -242,7 +244,7 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
         <section id="career-assignments" className={styles.section}><h2>경력 및 이력</h2><p>주요 경력 · 입사 후 전체 발령/이동 이력</p><RepeatGroup editor={editor} group="assignments" addLabel="발령 이력 추가" columns="1.5fr 1fr 1fr 3fr auto" omit={['발령 기간']} compact /></section>
         <section id="career-projects" className={styles.section}><h2>프로젝트 수행이력</h2><p>본인이 기술한 프로젝트별 수행역할·주요성과·활용기술 (역량 근거)</p><ProjectGroup editor={editor} collapsed={collapsed} onToggle={id => setCollapsed(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id])} /></section>
         <section id="career-capabilities" className={styles.section}><h2>보유역량 및 기술</h2><RepeatGroup editor={editor} group="competencies" heading="핵심역량" addLabel="핵심역량 추가" />
-          <div className={styles.group}><h3>직무 및 스킬셋</h3><div className={styles.mirror}><table className="table"><thead><tr>{['직무', '직무등급', '스킬셋', '스킬셋 수준', '경력', '설명'].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>{(state.entries.jobs ?? []).map(row => <tr key={row.id}>{['직무', '직무등급', '스킬셋', '스킬셋 수준', '직무별 경력'].map(name => <td key={name}>{row.values[name] || '프로필에서 자동'}</td>)}<td><label className={styles.srOnly} htmlFor={`description-${row.id}`}>직무 및 스킬셋 설명</label><input id={`description-${row.id}`} value={row.values['설명'] ?? ''} placeholder="주요 경험 및 수행 업무" onChange={event => editor.update('jobs', row.id, '설명', event.target.value)} /></td></tr>)}</tbody></table></div></div>
+          <div className={styles.group}><h3>직무 및 스킬셋</h3><div className={styles.mirror}><table className="table"><thead><tr>{['직무', '직무등급', '스킬셋', '스킬셋레벨', '경력', '설명'].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>{(state.entries.jobs ?? []).map(row => <tr key={row.id}>{['직무', '직무등급', '스킬셋', '스킬셋 수준', '직무별 경력'].map(name => <td key={name}><span className={styles.mirrorCell}><span>{row.values[name] || '프로필에서 자동'}</span><AutoTag /></span></td>)}<td><label className={styles.srOnly} htmlFor={`description-${row.id}`}>직무 및 스킬셋 설명</label><input id={`description-${row.id}`} value={row.values['설명'] ?? ''} placeholder="주요 경험 및 수행 업무" onChange={event => editor.update('jobs', row.id, '설명', event.target.value)} /></td></tr>)}</tbody></table></div></div>
           <RepeatGroup editor={editor} group="skills" heading="보유기술" addLabel="기술 추가" columns="1.5fr 1fr auto" />
           {!!state.entries.expertise?.length && <RepeatGroup editor={editor} group="expertise" heading="이전 제출의 전문성·보유 기술" addLabel="전문성 항목 추가" />}
         </section>
@@ -252,6 +254,8 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
     <footer className={styles.submit}>{locked
       ? <><p>팀장 검토를 기다리고 있어요 · 처리되면 마이페이지와 알림으로 알려 드려요</p><button type="button" className={`btn ${styles.waiting}`} disabled>승인 대기 중</button></>
       : <>{invalid?.required ? <p className={styles.required}>필수 항목을 모두 채워야 제출할 수 있어요</p> : <p>제출하면 경력 전체(md)가 팀장에게 전송되고 ‘승인 대기’ 상태가 돼요</p>}<button type="button" className="btn" disabled={!!busy} onClick={() => void save(false)}>{busy === 'save' ? '저장 중…' : '임시 저장'}</button><button className="btn btn-primary" disabled={!!busy}>{busy === 'submit' ? '제출 중…' : '팀장에게 제출'}</button></>}{!revision && (user?.role === 'hr' || user?.role === 'manager') && <Link className={styles.back} to="/career/file-processing">경력 파일 처리</Link>}</footer>
+    {submitFailed && <Toast title="제출하지 못했어요" detail="서버 오류로 팀장에게 전송되지 않았어요. 입력 내용은 임시 저장해 뒀어요."
+      action={{ label: '다시 제출', onClick: () => void save(true) }} onClose={() => setSubmitFailed(false)} />}
     {sameToast && <Toast title="제출하지 않았어요" detail={sameMarkdownMessage} onClose={() => setSameToast(false)} />}
     {pendingFile && <Modal title="업로드한 내용으로 바꿀까요?" onClose={() => setPendingFile(null)}><p>현재 입력 내용이 파일 내용으로 바뀌어요.</p><div className={styles.actions}><button type="button" className="btn" onClick={() => setPendingFile(null)}>취소</button><button type="button" className="btn btn-primary" onClick={() => { const file = pendingFile; setPendingFile(null); void importFile(file) }}>불러오기</button></div></Modal>}
     {blocker.state === 'blocked' && <Modal title="저장하지 않고 나갈까요?" onClose={() => blocker.reset()}><p>임시 저장하지 않은 입력 내용은 사라져요.</p><div className={styles.actions}><button type="button" className="btn" onClick={() => blocker.reset()}>계속 작성</button><button type="button" className="btn btn-primary" onClick={() => { allowNavigation.current = true; markSaved(); blocker.proceed() }}>나가기</button></div></Modal>}
