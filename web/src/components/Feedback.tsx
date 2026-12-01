@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from './Icon'
 import styles from './Feedback.module.css'
@@ -13,7 +13,8 @@ export function FieldError({ children }: { children?: string | null }) {
   return <p className={styles.fieldError} role="alert"><Warn />{children}</p>
 }
 
-type ToastAction = { label: string; to: string }
+/** to가 있으면 다른 화면으로 이동하는 링크, onClick이 있으면 같은 화면의 버튼(예: E-07 [다시 제출]) */
+type ToastAction = { label: string; to: string } | { label: string; onClick: () => void }
 
 /**
  * 알림 토스트: 저장·제출 실패 등(ok면 완료 알림). 3초 후 닫힘.
@@ -21,11 +22,15 @@ type ToastAction = { label: string; to: string }
  */
 export function Toast({ title, detail, ok, action, onClose }: { title: string; detail?: string; ok?: boolean; action?: ToastAction; onClose: () => void }) {
   const [hovered, setHovered] = useState(false)
+  // 부모가 다시 그려져도 타이머가 처음부터 다시 시작되지 않도록 닫기 함수는 ref로 들고 있는다.
+  const close = useRef(onClose)
+  useEffect(() => { close.current = onClose }, [onClose])
+  const actionable = Boolean(action)
   useEffect(() => {
     if (hovered) return
-    const t = setTimeout(onClose, action ? 5000 : 3000)
+    const t = setTimeout(() => close.current(), actionable ? 5000 : 3000)
     return () => clearTimeout(t)
-  }, [onClose, action, hovered])
+  }, [actionable, hovered])
   return (
     <div className={`${styles.toast} ${action ? styles.actionable : ''}`} role="status"
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
@@ -33,10 +38,16 @@ export function Toast({ title, detail, ok, action, onClose }: { title: string; d
       <div>
         <div className={styles.toastTitle}>{title}</div>
         {detail && <div className={styles.toastDetail}>{detail}</div>}
-        {action && <Link className={styles.toastAction} to={action.to} onClick={onClose}>{action.label} →</Link>}
+        {action && 'to' in action && <Link className={styles.toastAction} to={action.to} onClick={onClose}>{action.label} →</Link>}
       </div>
+      {action && 'onClick' in action && <button type="button" className={styles.toastButton} onClick={() => { onClose(); action.onClick() }}>{action.label}</button>}
     </div>
   )
+}
+
+/** 여러 토스트를 오른쪽 아래에 쌓는다. 새 토스트가 아래에 붙고 이전 것은 위로 올라간다. */
+export function ToastStack({ children }: { children: ReactNode }) {
+  return <div className={styles.stack}>{children}</div>
 }
 
 /** 조회 상태: 결과 없음 (목록·상세 영역) */

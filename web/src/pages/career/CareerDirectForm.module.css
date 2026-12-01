@@ -52,8 +52,10 @@
 .entryHead strong { flex: 1; overflow-wrap: anywhere; }
 .entryHead button { border: 0; background: none; font-size: 10px; color: var(--mute); padding: 0; white-space: nowrap; }
 .full { grid-column: 1 / -1; }
-.remove { border: 0; background: none; padding: 5px 2px; font-size: 10px; color: #969696; align-self: end; height: 34px; }
-.remove:hover, .entryHead button:hover { color: var(--bad); }
+.remove { border: 0; background: none; padding: 0 4px; font-size: 18px; font-weight: 500; line-height: 1; color: #969696; align-self: end; height: 34px; cursor: pointer; }
+.remove:hover, .remove:focus-visible { color: #c8281e; }
+.entryHead button:hover { color: var(--bad); }
+.entryHead .remove { height: auto; font-size: 16px; }
 .add { border: 0; background: none; color: #3f62ad; padding: 8px 0 0; font-size: 11px; text-align: left; }
 .projectFields .field:nth-child(7) { grid-column: 1 / -1; }
 .mirror { overflow: auto; }
@@ -79,3 +81,16 @@
 .lockBar button:disabled { background: #e6e6e6; color: #999; opacity: 1; }
 .submit .waiting:disabled { background: #d9d9d9; border-color: #d9d9d9; color: #8c8c8c; opacity: 1; }
 .sections:disabled :is(input, select, textarea) { background: #f2f2f2; color: #969696; }
+/* 표준·프로필에서 자동으로 채우는 칸 (Figma E-01 '자동' 표시) */
+.auto { position: relative; display: block; }
+.auto input { padding-right: 34px; }
+.autoTag { flex: none; font-size: 9px; font-weight: 500; color: #969696; }
+.auto .autoTag { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); pointer-events: none; }
+.mirrorCell { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.mirrorCell > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.field select.unselected { color: #969696; }
+/* 접힌 프로젝트 카드 (Figma E-02) */
+.collapsed { padding-block: 12px; }
+.collapsed .entryHead { margin-bottom: 0; }
+.collapsed .entryHead strong { font-weight: 500; color: #1e1e1e; }
+.collapsed .entryHead button { font-size: 11px; color: #969696; }

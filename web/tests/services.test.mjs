@@ -663,3 +663,22 @@ test('the review compares the submitted Markdown with the approved Markdown and 
     [['deleted', 'Backend', null], ['added', 'Backend', 'Lv.2'], ['same', 'Data', null]])
   assert.deepEqual(diff.groups[1].rows.map(row => [row.kind, row.values.프로젝트명]), [['same', 'A'], ['deleted', 'B'], ['added', 'C']])
 })
+
+test('undoing removed rows in any order puts each row back in its original place', async () => {
+  const a = app()
+  const { restoreRow } = a.load('pages/career/careerDraft.ts')
+  const row = id => ({ id, values: { 프로젝트명: id } })
+  const all = ['A', 'B', 'C', 'D'].map(row)
+  const ids = rows => rows.map(item => item.id).join('')
+  // B를 지우고 이어서 C를 지운 상태 (지울 때 뒤에 있던 행을 기억한다)
+  const removedB = { row: all[1], following: ['C', 'D'] }
+  const removedC = { row: all[2], following: ['D'] }
+  let rows = [all[0], all[3]]
+  rows = restoreRow(rows, removedB.row, removedB.following) // 먼저 지운 B부터 되돌린다
+  assert.equal(ids(rows), 'ABD')
+  rows = restoreRow(rows, removedC.row, removedC.following)
+  assert.equal(ids(rows), 'ABCD')
+  // 뒤 행이 모두 지워졌으면 맨 끝에 넣는다
+  assert.equal(ids(restoreRow([all[0]], all[3], [])), 'AD')
+  assert.equal(ids(restoreRow([all[0]], all[2], ['D'])), 'AC')
+})
