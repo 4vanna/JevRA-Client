@@ -87,7 +87,7 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
   const editor: CareerEditor = {
-    draft: state, catalog, invalid, busy: !!busy, add: actions.add, remove: actions.remove,
+    draft: state, catalog, invalid, busy: !!busy, locked, add: actions.add, remove: actions.remove,
     update(group, id, field, value) { setInvalid(null); actions.update(group, id, field, value) },
   }
 
@@ -234,10 +234,10 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
               {sections.jobs.fields.filter(definition => definition.name !== '설명').map(definition => <CareerFieldInput key={definition.name} editor={editor} group="jobs" row={row} definition={definition} />)}
               <CareerFieldInput editor={editor} group="jobs" row={row} definition={{ name: '직무 표준 정의' }} readOnly={job?.[2] ?? ''} />
               <CareerFieldInput editor={editor} group="jobs" row={row} definition={{ name: '스킬셋 표준 역할 범위' }} readOnly={skillset?.[3] ?? ''} />
-              <button type="button" className={styles.remove} onClick={() => actions.remove('jobs', row.id)} aria-label={`직무·스킬셋 ${index + 1} 입력 삭제`}>삭제</button>
+              {!locked && <button type="button" className={styles.remove} onClick={() => actions.remove('jobs', row.id)} aria-label={`직무·스킬셋 ${index + 1} 입력 삭제`}>삭제</button>}
             </fieldset></div>
           })}</div>
-          <button type="button" className={styles.add} onClick={() => actions.add('jobs')}>+ 직무·스킬셋 추가</button><p className={styles.help}>※ 직무·스킬셋·레벨은 여기서 한 번만 입력해요. ‘보유역량 및 기술 &gt; 직무 및 스킬셋’에는 자동으로 표시돼요. 표준 정의·역할 범위는 표준 데이터에서 자동으로 채워요.</p>
+          {!locked && <button type="button" className={styles.add} onClick={() => actions.add('jobs')}>+ 직무·스킬셋 추가</button>}<p className={styles.help}>※ 직무·스킬셋·레벨은 여기서 한 번만 입력해요. ‘보유역량 및 기술 &gt; 직무 및 스킬셋’에는 자동으로 표시돼요. 표준 정의·역할 범위는 표준 데이터에서 자동으로 채워요.</p>
         </section>
         <section id="career-assignments" className={styles.section}><h2>경력 및 이력</h2><p>주요 경력 · 입사 후 전체 발령/이동 이력</p><RepeatGroup editor={editor} group="assignments" addLabel="발령 이력 추가" columns="1.5fr 1fr 1fr 3fr auto" omit={['발령 기간']} compact /></section>
         <section id="career-projects" className={styles.section}><h2>프로젝트 수행이력</h2><p>본인이 기술한 프로젝트별 수행역할·주요성과·활용기술 (역량 근거)</p><ProjectGroup editor={editor} collapsed={collapsed} onToggle={id => setCollapsed(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id])} /></section>
@@ -250,7 +250,7 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
       </fieldset>
     </div>
     <footer className={styles.submit}>{locked
-      ? <><p>팀장 검토를 기다리고 있어요 · 처리되면 마이페이지와 알림으로 알려 드려요</p><button type="button" className="btn" disabled>승인 대기 중</button></>
+      ? <><p>팀장 검토를 기다리고 있어요 · 처리되면 마이페이지와 알림으로 알려 드려요</p><button type="button" className={`btn ${styles.waiting}`} disabled>승인 대기 중</button></>
       : <>{invalid?.required ? <p className={styles.required}>필수 항목을 모두 채워야 제출할 수 있어요</p> : <p>제출하면 경력 전체(md)가 팀장에게 전송되고 ‘승인 대기’ 상태가 돼요</p>}<button type="button" className="btn" disabled={!!busy} onClick={() => void save(false)}>{busy === 'save' ? '저장 중…' : '임시 저장'}</button><button className="btn btn-primary" disabled={!!busy}>{busy === 'submit' ? '제출 중…' : '팀장에게 제출'}</button></>}{!revision && (user?.role === 'hr' || user?.role === 'manager') && <Link className={styles.back} to="/career/file-processing">경력 파일 처리</Link>}</footer>
     {sameToast && <Toast title="제출하지 않았어요" detail={sameMarkdownMessage} onClose={() => setSameToast(false)} />}
     {pendingFile && <Modal title="업로드한 내용으로 바꿀까요?" onClose={() => setPendingFile(null)}><p>현재 입력 내용이 파일 내용으로 바뀌어요.</p><div className={styles.actions}><button type="button" className="btn" onClick={() => setPendingFile(null)}>취소</button><button type="button" className="btn btn-primary" onClick={() => { const file = pendingFile; setPendingFile(null); void importFile(file) }}>불러오기</button></div></Modal>}

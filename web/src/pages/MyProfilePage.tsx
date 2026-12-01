@@ -88,7 +88,7 @@ function MyProfile({ career: loadedCareer, team, retry }: { career: CareerRecord
                 return (
                   <li key={item.id}>
                     <span className={statusBadge[status]}>{careerStatusLabels[status]}</span>
-                    <div className="small">
+                    <div className={styles.status}>
                       {status === 'revision' ? `보완 요청 사유 · ${revisionReasonOf(item) || '–'}`
                         : `${user.name} 제출 · ${status === 'pending' ? '팀장 검토 대기' : isApplied(item) ? '저장 완료' : '반영 중'}`}
                     </div>

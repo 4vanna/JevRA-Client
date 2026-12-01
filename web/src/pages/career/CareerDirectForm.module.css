@@ -75,3 +75,7 @@
 
 .compact .full { grid-column: auto; }
 .compact .field textarea { min-height: 34px; height: 34px; padding-block: 7px; }
+/* E-08 승인 대기 잠금: 꺼진 버튼과 잠긴 입력칸 */
+.lockBar button:disabled { background: #e6e6e6; color: #999; opacity: 1; }
+.submit .waiting:disabled { background: #d9d9d9; border-color: #d9d9d9; color: #8c8c8c; opacity: 1; }
+.sections:disabled :is(input, select, textarea) { background: #f2f2f2; color: #969696; }

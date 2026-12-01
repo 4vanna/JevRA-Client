@@ -12,6 +12,8 @@ export type CareerEditor = {
   catalog: Catalog
   invalid: CareerFieldError | null
   busy: boolean
+  /** 승인 대기 중에는 행 추가·삭제 버튼을 숨긴다(E-08). */
+  locked: boolean
   update: (group: Section, id: string, field: string, value: string) => void
   add: (group: Section) => void
   remove: (group: Section, id: string) => void
@@ -58,18 +60,18 @@ function visibleFields(group: Section, row: Entry, omit: readonly string[] = [])
 export function RepeatGroup({ editor, group, heading, addLabel, columns, omit, compact = false }: {
   editor: CareerEditor; group: Exclude<Section, 'projects'>; heading?: string; addLabel: string; columns?: string; omit?: readonly string[]; compact?: boolean
 }) {
-  const { draft, busy, add, remove } = editor
+  const { draft, busy, locked, add, remove } = editor
   return <div className={styles.group}>
     {heading && <h3>{heading}</h3>}
     {(draft.entries[group] ?? []).map((row, index) => {
       return <div key={row.id} className={styles.entry}>
         <fieldset disabled={busy} className={`${styles.fields} ${compact ? styles.compact : ''}`} style={columns ? { gridTemplateColumns: columns } : undefined}>
           {visibleFields(group, row, omit).map(definition => <CareerFieldInput key={definition.name} editor={editor} group={group} row={row} definition={definition} />)}
-          <button type="button" className={styles.remove} onClick={() => remove(group, row.id)} aria-label={`${heading || sections[group].title} ${index + 1} 입력 삭제`}>삭제</button>
+          {!locked && <button type="button" className={styles.remove} onClick={() => remove(group, row.id)} aria-label={`${heading || sections[group].title} ${index + 1} 입력 삭제`}>삭제</button>}
         </fieldset>
       </div>
     })}
-    <button type="button" className={styles.add} onClick={() => add(group)}>+ {addLabel}</button>
+    {!locked && <button type="button" className={styles.add} onClick={() => add(group)}>+ {addLabel}</button>}
   </div>
 }
 
@@ -78,19 +80,19 @@ const projectFields = (row: Entry) => visibleFields('projects', row, ['고객 �
   .sort((a, b) => projectOrder.indexOf(a.name) - projectOrder.indexOf(b.name))
 
 export function ProjectGroup({ editor, collapsed, onToggle }: { editor: CareerEditor; collapsed: string[]; onToggle: (id: string) => void }) {
-  const { draft, busy, add, remove } = editor
+  const { draft, busy, locked, add, remove } = editor
   return <div className={styles.group}>
     {(draft.entries.projects ?? []).map((row, index) => {
       const isCollapsed = collapsed.includes(row.id)
       return <div key={row.id} className={styles.project}>
         <div className={styles.entryHead}><strong>{row.values['프로젝트명'] || `프로젝트 ${index + 1}`}</strong>
           <button type="button" aria-expanded={!isCollapsed} onClick={() => onToggle(row.id)}>{isCollapsed ? '펼치기 ↓' : '접기 ↑'}</button>
-          <button type="button" onClick={() => remove('projects', row.id)} aria-label={`프로젝트 ${index + 1} 입력 삭제`}>삭제</button></div>
+          {!locked && <button type="button" onClick={() => remove('projects', row.id)} aria-label={`프로젝트 ${index + 1} 입력 삭제`}>삭제</button>}</div>
         {!isCollapsed && <fieldset disabled={busy} className={`${styles.fields} ${styles.projectFields}`}>
           {projectFields(row).map(definition => <CareerFieldInput key={definition.name} editor={editor} group="projects" row={row} definition={definition} />)}
         </fieldset>}
       </div>
     })}
-    <button type="button" className={styles.add} onClick={() => add('projects')}>+ 프로젝트 추가</button>
+    {!locked && <button type="button" className={styles.add} onClick={() => add('projects')}>+ 프로젝트 추가</button>}
   </div>
 }

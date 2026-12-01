@@ -53,7 +53,9 @@ export function parseCareerTemplate(source: string): CareerEntries {
       entries[active]!.push({ id: crypto.randomUUID(), values: Object.fromEntries(fields.map((field, index) => [field, cells[index]])) })
     }
   }
-  if (seen.size !== templateGroups.length || phase !== 'rows') throw new Error('경력 템플릿의 섹션 또는 표가 누락되었습니다.')
+  const missing = templateGroups.find(group => !seen.has(group))
+  if (missing) throw new Error(`‘## ${sections[missing].title}’ 표를 찾을 수 없어요.`)
+  if (phase !== 'rows') throw new Error('경력 템플릿의 섹션 또는 표가 누락되었습니다.')
   if ((entries.profile?.length ?? 0) > 1) throw new Error('프로필 요약은 한 행만 입력해 주세요.')
   return entries
 }
