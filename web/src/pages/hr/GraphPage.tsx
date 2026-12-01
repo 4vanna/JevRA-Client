@@ -42,6 +42,8 @@ export function GraphPage() {
   const [width, setWidth] = useState(400) // 왼쪽 손잡이로 넓혀 이력서 보기
   const [full, setFull] = useState<string | null>(null) // 채팅창 전체로 크게 본 사람 카드
   const placeholder = useExamplePlaceholder(open && !input && !messages.length) // 첫 질문 전까지만 예시
+  const answer = useRef<number | undefined>(undefined) // 답변 대기 타이머. 새 대화·화면 이탈 때 이전 답변이 끼어들지 않게 정리
+  useEffect(() => () => clearTimeout(answer.current), [])
 
   useEffect(() => { // 채팅창이 열리면 그래프를 살짝 왼쪽으로
     frame.current?.contentWindow?.postMessage({ type: 'inset', right: open ? width : 0 }, '*')
@@ -56,7 +58,7 @@ export function GraphPage() {
     setWaiting(true)
     setSel(null)
     const scenario = q === SCENARIO_Q, level = q === LEVEL_Q // 목업: 정확히 같은 문장만, 그 외는 재질의
-    setTimeout(() => {
+    answer.current = window.setTimeout(() => {
       if (scenario) frame.current?.contentWindow?.postMessage({ type: 'scenario', ...scenarioGraph }, '*') // 그래프에 근거 줄기
       setMessages(list => [...list, scenario ? { role: 'bot', scenario: true } : level ? { role: 'bot', level: LEVEL } : { role: 'bot', text: REQUERY_A }])
       setWaiting(false)
@@ -73,6 +75,8 @@ export function GraphPage() {
     if (sel !== id) select(id)
   }
   function reset() {
+    clearTimeout(answer.current)
+    setWaiting(false)
     setFull(null)
     setMessages([])
     setSel(null)
