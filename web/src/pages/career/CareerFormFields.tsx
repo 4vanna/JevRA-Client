@@ -2,7 +2,7 @@ import { sections, type Field, type Section } from '../../config/careerFields'
 import type { Category } from '../../config/standards'
 import type { CareerDraft } from '../../domain/career'
 import type { CareerFieldError } from '../../domain/careerValidation'
-import { fieldInputId, formMessageId, type Entry } from './careerDraft'
+import { fieldInputId, formMessageId, withObject, type Entry } from './careerDraft'
 import styles from './CareerDirectForm.module.css'
 
 export type Catalog = Partial<Record<Category, string[][]>>
@@ -19,11 +19,6 @@ export type CareerEditor = {
   remove: (group: Section, id: string) => void
 }
 
-/** 받침에 맞춰 '을/를'을 붙인다. */
-const withObject = (word: string) => {
-  const code = word.charCodeAt(word.length - 1) - 0xac00
-  return `${word}${code >= 0 && code <= 11171 && code % 28 ? '을' : '를'}`
-}
 // 화면 이름과 안내 문구는 Figma E-01 기준. 저장되는 md의 열 이름(필드 이름)은 바꾸지 않는다.
 const labels: Record<string, string> = {
   프로젝트명: '프로젝트', '수행 역할': '수행역할', '프로젝트 사용 기술': '보유기술 (활용 기술)', '주요성과 및 수행 내용': '주요성과',
@@ -42,6 +37,9 @@ const hints: Partial<Record<Section, Record<string, string>>> = {
 }
 const placeholder = (group: Section, name: string, label: string, readOnly: boolean) => hints[group]?.[name]
   ?? (name.includes('경력') || name === '근속연수' ? 'N년 N개월' : name.includes('일') ? 'YYYY-MM-DD' : readOnly ? '표준에서 자동' : label)
+/** 행 삭제: 회색 '−', 마우스를 올리면 빨강. 지운 뒤에는 되돌리기 토스트를 띄운다. */
+export const RemoveButton = ({ label, onClick }: { label: string; onClick: () => void }) =>
+  <button type="button" className={styles.remove} aria-label={label} title="삭제" onClick={onClick}>−</button>
 /** 표준에서 자동으로 채우는 칸 오른쪽의 '자동' 표시 */
 export const AutoTag = () => <span className={styles.autoTag} aria-hidden="true">자동</span>
 
@@ -88,7 +86,7 @@ export function RepeatGroup({ editor, group, heading, addLabel, columns, omit, c
       return <div key={row.id} className={styles.entry}>
         <fieldset disabled={busy} className={`${styles.fields} ${compact ? styles.compact : ''}`} style={columns ? { gridTemplateColumns: columns } : undefined}>
           {visibleFields(group, row, omit).map(definition => <CareerFieldInput key={definition.name} editor={editor} group={group} row={row} definition={definition} />)}
-          {!locked && <button type="button" className={styles.remove} onClick={() => remove(group, row.id)} aria-label={`${heading || sections[group].title} ${index + 1} 입력 삭제`}>삭제</button>}
+          {!locked && <RemoveButton label={`${heading || sections[group].title} ${index + 1} 입력 삭제`} onClick={() => remove(group, row.id)} />}
         </fieldset>
       </div>
     })}
@@ -111,7 +109,7 @@ export function ProjectGroup({ editor, collapsed, onToggle }: { editor: CareerEd
       return <div key={row.id} className={`${styles.project} ${isCollapsed ? styles.collapsed : ''}`}>
         <div className={styles.entryHead}><strong>{isCollapsed && period ? `${name} · ${period}` : name}</strong>
           <button type="button" aria-expanded={!isCollapsed} onClick={() => onToggle(row.id)}>{isCollapsed ? '펼치기 ↓' : '접기 ↑'}</button>
-          {!locked && <button type="button" onClick={() => remove('projects', row.id)} aria-label={`프로젝트 ${index + 1} 입력 삭제`}>삭제</button>}</div>
+          {!locked && <RemoveButton label={`프로젝트 ${index + 1} 입력 삭제`} onClick={() => remove('projects', row.id)} />}</div>
         {!isCollapsed && <fieldset disabled={busy} className={`${styles.fields} ${styles.projectFields}`}>
           {projectFields(row).map(definition => <CareerFieldInput key={definition.name} editor={editor} group="projects" row={row} definition={definition} />)}
         </fieldset>}

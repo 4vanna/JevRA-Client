@@ -11,9 +11,9 @@ import { CareerFileError, getCareer, getCareerDraft, saveCareerDraft, getCareerT
 import { approvedMarkdown, currentSubmission, hasCareerRows, latestCareerEntries, revisionReasonOf, statusOf, submissionEntries } from '../../domain/career'
 import { populatedEntries, submissionMarkdown } from '../../domain/careerTemplate'
 import { CareerSubmitError, CareerValidationError, countMissingRequired, type CareerFieldError } from '../../domain/careerValidation'
-import { checkDraft, countRows, fieldInputId, formMessageId, withEmptyRows } from './careerDraft'
+import { checkDraft, countRows, fieldInputId, formMessageId, withEmptyRows, withObject, type Entry } from './careerDraft'
 import { useCareerDraft, useCareerImport } from './useCareerDraft'
-import { AutoTag, CareerFieldInput, ProjectGroup, RepeatGroup, type CareerEditor, type Catalog } from './CareerFormFields'
+import { AutoTag, CareerFieldInput, ProjectGroup, RemoveButton, RepeatGroup, type CareerEditor, type Catalog } from './CareerFormFields'
 import styles from './CareerDirectForm.module.css'
 
 const categories: Category[] = ['job', 'grade', 'skillset', 'skill', 'team', 'project', 'company', 'domain', 'role']
@@ -75,6 +75,7 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
   const busyRef = useRef(false)
   const [sameToast, setSameToast] = useState(false)
   const [submitFailed, setSubmitFailed] = useState(false)
+  const [removed, setRemoved] = useState<{ group: Section; row: Entry; index: number } | null>(null)
   const [message, setMessage] = useState<{ text: string; kind: 'success' | 'filled' | 'warning' | 'error' } | null>(restored ? { text: '임시 저장한 내용을 불러왔어요.', kind: 'success' } : null)
   const [collapsed, setCollapsed] = useState<string[]>([])
   const [active, setActive] = useState('profile')
@@ -87,8 +88,16 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
   const navigate = useNavigate()
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
+  /** 행을 지우고 되돌리기 토스트를 띄운다. 입력이 없는 빈 행은 바로 지운다. */
+  function removeRow(group: Section, id: string) {
+    const rows = state.entries[group] ?? []
+    const index = rows.findIndex(row => row.id === id)
+    const row = rows[index]
+    actions.remove(group, id)
+    setRemoved(row && Object.values(row.values).some(value => value.trim()) ? { group, row, index } : null)
+  }
   const editor: CareerEditor = {
-    draft: state, catalog, invalid, busy: !!busy, locked, add: actions.add, remove: actions.remove,
+    draft: state, catalog, invalid, busy: !!busy, locked, add: actions.add, remove: removeRow,
     update(group, id, field, value) { setInvalid(null); actions.update(group, id, field, value) },
   }
 
@@ -236,7 +245,7 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
               {sections.jobs.fields.filter(definition => definition.name !== '설명').map(definition => <CareerFieldInput key={definition.name} editor={editor} group="jobs" row={row} definition={definition} />)}
               <CareerFieldInput editor={editor} group="jobs" row={row} definition={{ name: '직무 표준 정의' }} readOnly={job?.[2] ?? ''} />
               <CareerFieldInput editor={editor} group="jobs" row={row} definition={{ name: '스킬셋 표준 역할 범위' }} readOnly={skillset?.[3] ?? ''} />
-              {!locked && <button type="button" className={styles.remove} onClick={() => actions.remove('jobs', row.id)} aria-label={`직무·스킬셋 ${index + 1} 입력 삭제`}>삭제</button>}
+              {!locked && <RemoveButton label={`직무·스킬셋 ${index + 1} 입력 삭제`} onClick={() => removeRow('jobs', row.id)} />}
             </fieldset></div>
           })}</div>
           {!locked && <button type="button" className={styles.add} onClick={() => actions.add('jobs')}>+ 직무·스킬셋 추가</button>}<p className={styles.help}>※ 직무·스킬셋·레벨은 여기서 한 번만 입력해요. ‘보유역량 및 기술 &gt; 직무 및 스킬셋’에는 자동으로 표시돼요. 표준 정의·역할 범위는 표준 데이터에서 자동으로 채워요.</p>
@@ -254,6 +263,8 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
     <footer className={styles.submit}>{locked
       ? <><p>팀장 검토를 기다리고 있어요 · 처리되면 마이페이지와 알림으로 알려 드려요</p><button type="button" className={`btn ${styles.waiting}`} disabled>승인 대기 중</button></>
       : <>{invalid?.required ? <p className={styles.required}>필수 항목을 모두 채워야 제출할 수 있어요</p> : <p>제출하면 경력 전체(md)가 팀장에게 전송되고 ‘승인 대기’ 상태가 돼요</p>}<button type="button" className="btn" disabled={!!busy} onClick={() => void save(false)}>{busy === 'save' ? '저장 중…' : '임시 저장'}</button><button className="btn btn-primary" disabled={!!busy}>{busy === 'submit' ? '제출 중…' : '팀장에게 제출'}</button></>}{!revision && (user?.role === 'hr' || user?.role === 'manager') && <Link className={styles.back} to="/career/file-processing">경력 파일 처리</Link>}</footer>
+    {removed && <Toast ok key={removed.row.id} title={`${withObject(sections[removed.group].item)} 지웠어요`}
+      action={{ label: '되돌리기', onClick: () => actions.restore(removed.group, removed.row, removed.index) }} onClose={() => setRemoved(null)} />}
     {submitFailed && <Toast title="제출하지 못했어요" detail="서버 오류로 팀장에게 전송되지 않았어요. 입력 내용은 임시 저장해 뒀어요."
       action={{ label: '다시 제출', onClick: () => void save(true) }} onClose={() => setSubmitFailed(false)} />}
     {sameToast && <Toast title="제출하지 않았어요" detail={sameMarkdownMessage} onClose={() => setSameToast(false)} />}
