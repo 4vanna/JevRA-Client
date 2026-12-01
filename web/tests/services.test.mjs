@@ -593,9 +593,7 @@ test('revision and HR send keep their reasons apart; unseen revisions notify onc
   assert.equal(item.revisionReason, undefined)
   assert.equal(typeof item.approvedAt, 'string')
   assert.equal((await a.career.getManagerQueue()).length, 0)
-  const [processed] = await a.career.getProcessingList()
-  assert.equal(processed.submission.id, id)
-  assert.deepEqual(plain(processed.submission.processing.stages), { normalize: 'done', hrReview: 'skipped', store: 'done', graph: 'done' })
+  assert.deepEqual(plain(item.processing.stages), { normalize: 'done', hrReview: 'skipped', store: 'done', graph: 'done' })
 })
 
 test('stored legacy applied and graph-error statuses read as approved with separate processing stages', async () => {
@@ -614,7 +612,6 @@ test('stored legacy applied and graph-error statuses read as approved with separ
   assert.equal(processingState(done.processing), 'applied')
   assert.equal((await a.career.getCareer('employee')).registered.projects[0].values.프로젝트명, '이전 프로젝트')
   assert.equal((await a.career.getManagerQueue()).length, 0)
-  assert.equal((await a.career.getProcessingList()).length, 2)
 })
 
 test('the review diff lists every row in input order and pairs a changed skill level with the row it replaces', async () => {
@@ -639,4 +636,30 @@ test('the review diff lists every row in input order and pairs a changed skill l
   assert.deepEqual(diff.groups[0].rows.map(row => [row.kind, row.id, row.levelFrom ?? null]),
     [['deleted', 'be', null], ['added', 'be3', 'Lv.2'], ['same', 'de', null]])
   assert.deepEqual(diff.groups[1].rows.map(row => [row.kind, row.id]), [['same', 'entry'], ['added', 'new']])
+})
+
+test('the review compares the submitted Markdown with the approved Markdown and marks only changed rows', async () => {
+  const a = app()
+  const job = (id, skill, level) => ({ id, values: { 직무: 'Software Development', 직무등급: 'Pro', 스킬셋: skill, '스킬셋 수준': level } })
+  const projectRow = (id, name) => ({ id, values: { 종료일: '2027-12-31', 프로젝트명: name } })
+  // 첫 제출: 승인된 md가 없어 강조 없이 전체를 보여 준다.
+  await a.career.submitCareerTemplate('employee', { entries: { jobs: [job('be', 'Backend', 'Lv.2'), job('de', 'Data', 'Lv.2')], projects: [projectRow('p1', 'A'), projectRow('p2', 'B')] } })
+  let [queued] = await a.career.getManagerQueue()
+  assert.equal(queued.approved, null)
+  const { submissionDiff } = a.load('domain/career.ts')
+  const first = plain(submissionDiff(queued.submission, queued.registered, queued.approved))
+  assert.equal(first.first, true)
+  assert.deepEqual([first.added, first.deleted, first.levelChanges], [0, 0, 0])
+  assert.ok(first.groups.every(({ rows }) => rows.every(row => row.kind === 'same')))
+  await a.career.sendToHr('employee', queued.submission.id, '레벨 인정')
+  // 레벨 하나 변경, 프로젝트 B 삭제, 프로젝트 C 추가. 행 id가 달라도 내용이 같으면 유지로 본다.
+  await a.career.submitCareerTemplate('employee', { entries: { jobs: [job('x1', 'Backend', 'Lv.3'), job('x2', 'Data', 'Lv.2')], projects: [projectRow('x3', 'A'), projectRow('x4', 'C')] } })
+  ;[queued] = await a.career.getManagerQueue()
+  assert.match(queued.approved, /\| B \|/)
+  const diff = plain(submissionDiff(queued.submission, queued.registered, queued.approved))
+  assert.equal(diff.first, false)
+  assert.deepEqual([diff.added, diff.deleted, diff.levelChanges], [2, 2, 1])
+  assert.deepEqual(diff.groups[0].rows.map(row => [row.kind, row.values.스킬셋, row.levelFrom ?? null]),
+    [['deleted', 'Backend', null], ['added', 'Backend', 'Lv.2'], ['same', 'Data', null]])
+  assert.deepEqual(diff.groups[1].rows.map(row => [row.kind, row.values.프로젝트명]), [['same', 'A'], ['deleted', 'B'], ['added', 'C']])
 })

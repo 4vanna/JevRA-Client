@@ -10,7 +10,7 @@ import { ReviewHistoryPage } from './pages/hr/ReviewHistoryPage'
 import { StandardRegisterPage, StandardsListPage } from './pages/hr/StandardsPage'
 import { GraphPage } from './pages/hr/GraphPage'
 import { FileValidationPage, ExtractionPage } from './pages/career/FileProcessingPages'
-import { ManagerProcessingPage, ManagerProcessingRedirect, ManagerReviewPage } from './pages/career/ManagerPages'
+import { ManagerReviewPage } from './pages/career/ManagerPages'
 import { MyProfilePage, SubmissionPage } from './pages/MyProfilePage'
 import type { UserRole } from './types'
 
@@ -49,8 +49,6 @@ const router = createHashRouter(createRoutesFromElements(
     </Route>
     <Route element={<RequireRole roles={['manager']} />}>
       <Route path="/manager/review" element={<ManagerReviewPage />} />
-      <Route path="/manager/processing" element={<ManagerProcessingPage />} />
-      <Route path="/manager/processing/:personId/:id" element={<ManagerProcessingRedirect />} />
     </Route>
     <Route element={<RequireRole roles={['hr', 'pm', 'employee', 'manager']} />}>
       <Route path="/career/upload" element={<Suspense fallback={<p role="status">경력 입력 정보를 불러오는 중…</p>}><CareerUploadPage /></Suspense>} />

@@ -1,18 +1,13 @@
 import { useCallback, useState } from 'react'
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { EmptyState, FieldError, RetryState, Toast } from '../../components/Feedback'
 import { Modal } from '../../components/Modal'
-import { getManagerQueue, getProcessingList, requestRevision, sendToHr, type QueueItem } from '../../services/career'
-import {
-  careerStatusLabels, processingState, processingStateLabels, revisionReasonOf, stageKeys, stageLabels, stageStatusLabels,
-  statusOf, submissionDiff, submissionTitle, type Submission,
-} from '../../domain/career'
+import { getManagerQueue, requestRevision, sendToHr, type QueueItem } from '../../services/career'
+import { careerStatusLabels, revisionReasonOf, statusOf, submissionDiff, type Submission } from '../../domain/career'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 import { SubmissionDiff } from './SubmissionDiff'
 import styles from './Workflow.module.css'
 
-const link = `btn ${styles.link}`
-const formatDate = (value?: string | null) => value ? new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium' }).format(new Date(value)) : '–'
 const formatDay = (value: string) => new Intl.DateTimeFormat('ko-KR', { month: '2-digit', day: '2-digit' }).format(new Date(value)).replace(/\.$/, '').replace(/\. /g, '.')
 
 // Figma 08 · 13 평가 · 제출 검토
@@ -36,9 +31,8 @@ export function ManagerReviewPage() {
       <header className={styles.row}>
         <div>
           <h1 className="page-title">평가 · 제출 검토</h1>
-          <p className="page-sub">팀원이 제출한 경력의 정규화 결과와 본인 입력 레벨을 확인하고, HR로 전송하거나 보완 요청합니다.</p>
+          <p className="page-sub">팀원이 입력한 경력과 스킬셋 레벨을 확인하고, HR로 전송하거나 보완 요청합니다.</p>
         </div>
-        <Link className={link} to="/manager/processing">승인 후 처리 상태</Link>
       </header>
       <div className={styles.reviewLayout}>
         <section className={`card ${styles.queue}`}>
@@ -61,14 +55,14 @@ export function ManagerReviewPage() {
         {chosen && <ReviewPanel key={chosen.submission.id} {...chosen} onDone={done} />}
       </div>
       {notice === 'revision' && <Toast ok title="보완 요청을 보냈어요" detail="보완 요청 사유가 팀원에게 전달됐어요." onClose={closeNotice} />}
-      {notice === 'sent' && <Toast ok title="HR로 전송했어요" detail="정규화 요청이 접수됐어요." action={{ label: '처리 상태 보기', to: '/manager/processing' }} onClose={closeNotice} />}
+      {notice === 'sent' && <Toast ok title="HR로 전송했어요" detail="정규화 요청이 접수됐어요." onClose={closeNotice} />}
     </div>
   )
 }
 
 type Action = 'revision' | 'send'
 
-function ReviewPanel({ person, submission, registered, onDone }: QueueItem & { onDone: (submission: Submission) => void }) {
+function ReviewPanel({ person, submission, registered, approved, onDone }: QueueItem & { onDone: (submission: Submission) => void }) {
   const [params, setParams] = useSearchParams()
   const [action, setAction] = useState<Action | null>(null)
   const [reason, setReason] = useState('')
@@ -76,7 +70,7 @@ function ReviewPanel({ person, submission, registered, onDone }: QueueItem & { o
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState('')
   const status = statusOf(submission)
-  const diff = submissionDiff(submission, registered)
+  const diff = submissionDiff(submission, registered, approved)
   const levels = diff.groups.find(({ group }) => group === 'jobs')?.rows.filter(row => row.kind !== 'deleted') ?? []
 
   function open(next: Action) {
@@ -111,7 +105,7 @@ function ReviewPanel({ person, submission, registered, onDone }: QueueItem & { o
   return (
     <section className={`card ${styles.review}`}>
       <div className={styles.row}><h2 className="section-title">{person.name} · 제출 내용</h2><span className="badge">{careerStatusLabels[status]}</span></div>
-      <p className="page-sub">{submission.kind === 'direct' ? '직접 입력' : '파일 제출'} · {submissionTitle(submission)} · 정규화 결과 기준이에요 (원문·추출 결과는 표시하지 않음)</p>
+      {!diff.first && <p className={styles.reviewDesc}>팀원이 제출한 경력 전체(md)를 입력 순서대로 보여 주고, 승인된 최신 경력과 달라진 줄을 표시해요 (입력한 내용 그대로 · 정규화는 HR 전송 후 진행)</p>}
       {status === 'revision' && <p className={styles.reasonNote}>보완 요청 사유 · {revisionReasonOf(submission) || '–'}</p>}
       {diff.groups.length ? <SubmissionDiff diff={diff} /> : <EmptyState>{submission.kind === 'file'
         ? '파일 제출 내역만 저장되어 있습니다. 추출된 경력 항목이 없습니다.' : '제출된 경력 항목이 없습니다.'}</EmptyState>}
@@ -157,77 +151,5 @@ function ReviewPanel({ person, submission, registered, onDone }: QueueItem & { o
       )}
       {failure && <Toast title={failure} onClose={() => setFailure('')} />}
     </section>
-  )
-}
-
-/** 예전 개별 처리 화면 주소는 목록으로 보낸다. */
-export function ManagerProcessingRedirect() {
-  const { id = '' } = useParams()
-  return <Navigate to={`/manager/processing?id=${encodeURIComponent(id)}`} replace />
-}
-
-// Figma 08 · 14 승인 후 처리 상태
-export function ManagerProcessingPage() {
-  const [params] = useSearchParams()
-  const query = useServiceQuery(getProcessingList)
-  if (query.loading) return <p role="status">불러오는 중…</p>
-  if (!query.data) return <RetryState title="처리 상태를 불러오지 못했습니다." onRetry={query.refresh} />
-  const rows = query.data.filter(({ submission }) => submission.processing)
-  const counts = rows.reduce<Record<string, number>>((acc, { submission }) => {
-    const state = processingState(submission.processing!)
-    return { ...acc, [state]: (acc[state] ?? 0) + 1 }
-  }, {})
-  const focused = params.get('id')
-
-  return (
-    <div className={styles.page}>
-      <header className={styles.row}>
-        <div><h1 className="page-title">승인 후 처리 상태</h1><p className="page-sub">최종 승인한 제출 건의 백엔드 처리 단계를 목록으로 확인합니다.</p></div>
-        <Link className={link} to="/manager/review">← 제출 검토</Link>
-      </header>
-      <section className={`card ${styles.processing}`}>
-        <div className={styles.row}>
-          <h2 className="section-title">승인 완료 건 · {rows.length}</h2>
-          <div className={styles.counts}>
-            {(['running', 'hrReview', 'applied', 'failed'] as const).map(state => (
-              <span key={state} className={`${styles.stage} ${styles[state]}`}>{processingStateLabels[state]} {counts[state] ?? 0}</span>
-            ))}
-          </div>
-        </div>
-        {rows.length ? (
-          <div className={styles.tableArea}>
-            <table className="table">
-              <thead><tr>
-                {['팀원', '제출 건', '최종 승인일', ...stageKeys.map(key => stageLabels[key]), '상태'].map(label => <th key={label} scope="col">{label}</th>)}
-              </tr></thead>
-              <tbody>
-                {rows.map(({ person, submission }) => {
-                  const processing = submission.processing!
-                  const state = processingState(processing)
-                  return (
-                    <tr key={submission.id} aria-current={submission.id === focused ? 'true' : undefined}>
-                      <td><strong>{person.name}</strong></td>
-                      <td>{submissionTitle(submission)}</td>
-                      <td>{formatDate(submission.approvedAt)}</td>
-                      {stageKeys.map(key => (
-                        <td key={key}><span className={`${styles.stage} ${styles[processing.stages[key]]}`}>{stageStatusLabels[processing.stages[key]]}</span></td>
-                      ))}
-                      <td>
-                        <span className={`${styles.stage} ${styles[state]}`}>{processingStateLabels[state]}</span>
-                        {processing.failure && <p className={styles.failure}>
-                          실패 단계 · {stageLabels[processing.failure.stage]} / 사유 · {processing.failure.reason} · 자동 재시도 {processing.retries}회, HR 확인 중
-                        </p>}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : <EmptyState>최종 승인한 제출 건이 없습니다.</EmptyState>}
-        <p className="small muted">정규화 결과 중 표준과 확실히 일치하지 않는 값은 HR 정규화 검토를 거쳐요. 제출 건의 모든 항목이 확정돼야 DB 저장·그래프 반영으로 넘어가요.</p>
-        <p className="small muted">처리 중 오류가 나면 자동으로 다시 시도하고, 그래도 실패하면 HR이 [다시 처리]해요. 이 화면에서는 상태만 보여요. 승인 상태(승인 완료)는 바뀌지 않아요.</p>
-      </section>
-    </div>
   )
 }
