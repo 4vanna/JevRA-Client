@@ -73,27 +73,45 @@ export function readProfileFiles(): ProfileFile[] {
     retries: 0, manualRetries: 0, retryAllowed: false, pendingReviewCount: file.pendingReviewCount ?? 0,
     ...(file.errorMessage ? { failure: { stage: 'extract' as const, reason: file.errorMessage } } : {}),
   }))
-  return [...submissions, ...bulk, ...legacy].map(file => {
-    const related = mockReviewItems.filter(review => review.sources.some(source => source.fileId === file.id))
-    if (!related.length) return file
-    const pendingReviewCount = related.filter(review => review.status === 'pending').length
-    // 로컬 판정 저장 결과를 목록·상세·요약에 같은 기준으로 표시한다.
-    if (fileState(file) === 'hrReview' && pendingReviewCount === 0) {
-      // 실제 처리 엔진이 없는 로컬 어댑터는 마지막 HR 판정 이후 처리를 바로 완료한다(sendToHr와 동일한 정책).
-      const next = { ...file, pendingReviewCount, stages: file.stages.map(stage => stage.key === 'hrReview' || stage.key === 'graph' || stage.key === 'store'
-        ? { ...stage, status: 'done' as const, result: undefined } : stage) }
-      if (file.source === 'submission' && file.submissionId) {
-        const item = readCareer(file.memberId).submissions.find(item => item.id === file.submissionId)!
-        updateProcessing(file.memberId, item.id, { ...item.processing!, stages: { normalize: 'done', hrReview: 'done', store: 'done', graph: 'done' } })
-      } else if (bulk.some(item => item.id === file.id)) {
-        const index = bulk.findIndex(item => item.id === file.id)
-        bulk[index] = { ...bulk[index], ...next }
-        localStorage.setItem(profileFilesKey, JSON.stringify(bulk))
+  return [...submissions, ...bulk, ...legacy].map(withReviewResult)
+    .sort((a, b) => (b.receivedAt ?? '').localeCompare(a.receivedAt ?? '') || a.id.localeCompare(b.id))
+}
+
+/**
+ * 판정 저장 결과를 목록·상세·요약에 같은 기준으로 표시한다. 읽기만 하고 저장소는 바꾸지 않는다.
+ * 검토 대기 항목이 모두 끝난 파일은 남은 단계를 완료로 보여 준다(저장은 completeReviewedFiles).
+ */
+function withReviewResult(file: ProfileFile): ProfileFile {
+  const related = mockReviewItems.filter(review => review.sources.some(source => source.fileId === file.id))
+  if (!related.length) return file
+  const pendingReviewCount = related.filter(review => review.status === 'pending').length
+  if (fileState(file) !== 'hrReview' || pendingReviewCount > 0) return { ...file, pendingReviewCount }
+  return { ...file, pendingReviewCount, stages: file.stages.map(stage => stage.key === 'hrReview' || stage.key === 'store' || stage.key === 'graph'
+    ? { ...stage, status: 'done' as const, result: undefined } : stage) }
+}
+
+/**
+ * HR 판정을 저장한 뒤 호출한다. 판정한 항목이 나온 파일 중 검토 대기가 모두 끝난 파일의 처리를 완료로 저장한다.
+ * 실제 처리 엔진이 없는 로컬 구현이라 DB 저장·그래프 반영까지 바로 끝낸다(sendToHr와 같은 정책).
+ */
+export function completeReviewedFiles(fileIds: string[]) {
+  const done = readProfileFiles().filter(file => fileIds.includes(file.id) && fileState(file) === 'applied')
+  const bulk = readBulk()
+  let bulkChanged = false
+  for (const file of done) {
+    if (file.source === 'submission' && file.submissionId) {
+      const item = readCareer(file.memberId).submissions.find(item => item.id === file.submissionId)
+      if (item?.processing && item.processing.stages.hrReview === 'running') {
+        updateProcessing(file.memberId, item.id, { ...item.processing, stages: { normalize: 'done', hrReview: 'done', store: 'done', graph: 'done' } })
       }
-      return next
+      continue
     }
-    return { ...file, pendingReviewCount }
-  }).sort((a, b) => (b.receivedAt ?? '').localeCompare(a.receivedAt ?? '') || a.id.localeCompare(b.id))
+    const index = bulk.findIndex(item => item.id === file.id)
+    if (index < 0 || fileState(bulk[index]) !== 'hrReview') continue
+    bulk[index] = { ...bulk[index], pendingReviewCount: 0, stages: file.stages }
+    bulkChanged = true
+  }
+  if (bulkChanged) localStorage.setItem(profileFilesKey, JSON.stringify(bulk))
 }
 
 const retrying = new Set<string>()

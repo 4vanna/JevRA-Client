@@ -18,22 +18,25 @@ type ToastAction = { label: string; to: string } | { label: string; onClick: () 
 
 /**
  * 알림 토스트: 저장·제출 실패 등(ok면 완료 알림). 3초 후 닫힘.
- * action이 있으면 링크를 누를 수 있도록 5초 동안 보여 주고, 마우스를 올린 동안은 닫지 않는다.
+ * action이 있으면 링크를 누를 수 있도록 5초 동안 보여 주고, 마우스를 올리거나 키보드로 버튼을 선택한 동안은 닫지 않는다.
  */
 export function Toast({ title, detail, ok, action, onClose }: { title: string; detail?: string; ok?: boolean; action?: ToastAction; onClose: () => void }) {
   const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const paused = hovered || focused
   // 부모가 다시 그려져도 타이머가 처음부터 다시 시작되지 않도록 닫기 함수는 ref로 들고 있는다.
   const close = useRef(onClose)
   useEffect(() => { close.current = onClose }, [onClose])
   const actionable = Boolean(action)
   useEffect(() => {
-    if (hovered) return
+    if (paused) return
     const t = setTimeout(() => close.current(), actionable ? 5000 : 3000)
     return () => clearTimeout(t)
-  }, [actionable, hovered])
+  }, [actionable, paused])
   return (
     <div className={`${styles.toast} ${action ? styles.actionable : ''}`} role="status"
-      onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+      onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}>
       {ok ? <Icon name="check" /> : <Warn />}
       <div>
         <div className={styles.toastTitle}>{title}</div>
