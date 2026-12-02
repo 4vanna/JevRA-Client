@@ -3,7 +3,7 @@ import { managerReports } from '../mock/accounts'
 import type { User } from '../types'
 import type { CareerEntries } from '../config/careerFields'
 import { careerTemplate, parseCareerTemplate, populatedEntries, submissionMarkdown } from '../domain/careerTemplate'
-import { CareerSubmitError, CareerValidationError, trimDateFields, validateCareerEntries } from '../domain/careerValidation'
+import { CareerSubmitError, CareerValidationError, SameCareerError, trimDateFields, validateCareerEntries } from '../domain/careerValidation'
 import { approvedMarkdown, currentSubmission, deletionTargets, hasCareerRows, statusOf, type CareerRecord, type DeletionTarget, type Submission, type CareerDraft, type CareerImportResult } from '../domain/career'
 
 export async function getCareer(userId: string): Promise<CareerRecord> {
@@ -135,6 +135,6 @@ export async function submitCareerTemplate(userId: string, draft: CareerDraft): 
   const invalid = validateCareerEntries(entries)
   if (invalid) throw new CareerValidationError(invalid)
   const markdown = submissionMarkdown(entries)
-  if (markdown === approvedMarkdown(record)) throw new CareerSubmitError(sameMarkdownMessage)
+  if (markdown === approvedMarkdown(record)) throw new SameCareerError(sameMarkdownMessage)
   local.saveTemplateSubmission(userId, { entries, markdown, importInfo: draft.importInfo, revisionId: current?.id })
 }

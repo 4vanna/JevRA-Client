@@ -8,6 +8,11 @@ export class CareerSubmitError extends Error {
   name = 'CareerSubmitError'
 }
 
+/** 승인된 md와 내용이 같아 제출하지 않은 경우(E-09). 화면은 문구가 아니라 이 종류로 구분한다. */
+export class SameCareerError extends CareerSubmitError {
+  name = 'SameCareerError'
+}
+
 /** 화면이 오류 위치(그룹·행·필드)로 안내할 수 있도록 검증 오류 정보를 함께 전달한다. */
 export class CareerValidationError extends CareerSubmitError {
   name = 'CareerValidationError'

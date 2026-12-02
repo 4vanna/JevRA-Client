@@ -152,9 +152,12 @@ export type CareerRecord = { entries: CareerEntries; submissions: Submission[]; 
 /** 팀장 검토가 끝나지 않은 제출(승인 대기·보완 요청). 한 번에 한 건만 둔다. */
 export const currentSubmission = (record: CareerRecord) => record.submissions.find(item => statusOf(item) !== 'approved')
 
-/** 승인된 최신 md. md 전체 제출이 승인된 적이 없으면 등록 경력으로 만든다. */
+/**
+ * 승인된 최신 md. md 전체 제출이 승인된 적이 없으면 등록 경력으로 만든다.
+ * HR 전송 때 등록 경력이 바뀌므로 그래프 반영 중·실패여도 승인된 건을 기준으로 한다.
+ */
 export function approvedMarkdown(record: CareerRecord): string | null {
-  const approved = record.submissions.find(item => isApplied(item) && item.markdown !== undefined)
+  const approved = record.submissions.find(item => statusOf(item) === 'approved' && item.markdown !== undefined)
   if (approved?.markdown !== undefined) return approved.markdown
   return hasCareerRows(record.registered ?? {}) ? careerTemplate(record.registered) : null
 }
