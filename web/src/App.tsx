@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { Layout } from './components/Layout'
 import { LoginPage } from './pages/LoginPage'
 import { HrDashboardPage } from './pages/hr/HrDashboardPage'
+import { CareerProcessingPage } from './pages/hr/CareerProcessingPage'
 import { ReviewListPage } from './pages/hr/ReviewListPage'
 import { ReviewResultsPage } from './pages/hr/ReviewResultsPage'
 import { ReviewHistoryPage } from './pages/hr/ReviewHistoryPage'
@@ -32,6 +33,7 @@ const router = createHashRouter(createRoutesFromElements(
     <Route path="/me/submissions/:id/saved" element={<SubmissionPage saved />} />
     <Route element={<RequireRole roles={['hr']} />}>
       <Route path="/hr"            element={<HrDashboardPage />} />
+      <Route path="/hr/processing" element={<CareerProcessingPage />} />
       <Route path="/hr/review"     element={<ReviewListPage />} />
       <Route path="/hr/review/history" element={<ReviewHistoryPage />} />
       <Route path="/hr/review/:id" element={<ReviewListPage />} />

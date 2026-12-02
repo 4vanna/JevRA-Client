@@ -23,7 +23,7 @@ function app() {
     removeItem: key => store.delete(key),
   }
   const cache = new Map()
-  const context = vm.createContext({ localStorage, structuredClone, crypto, console })
+  const context = vm.createContext({ localStorage, structuredClone, crypto, console, URLSearchParams })
   function load(relative) {
     const filename = path.resolve(root, relative)
     if (cache.has(filename)) return cache.get(filename)
@@ -681,4 +681,152 @@ test('undoing removed rows in any order puts each row back in its original place
   // 뒤 행이 모두 지워졌으면 맨 끝에 넣는다
   assert.equal(ids(restoreRow([all[0]], all[3], [])), 'AD')
   assert.equal(ids(restoreRow([all[0]], all[2], ['D'])), 'AC')
+})
+
+test('processing unifies approved submissions and imported files; summaries and pages use the same records', async () => {
+  const a = app()
+  a.load('mock/processingSamples.ts').seedProcessingSamples()
+  const { fileSummary, selectFilePage, fileState, fileContext } = a.load('domain/profileFiles.ts')
+  const files = await a.files.getProfileFiles()
+  const summary = fileSummary(files)
+  assert.equal(summary.total, 7)
+  assert.equal(summary.submission, 1)
+  assert.equal(summary.bulk, 6)
+  assert.equal(summary.failed, 4)
+  assert.equal(summary.total, summary.applied + summary.running + summary.hrReview + summary.failed)
+  const bulk = selectFilePage(files, 'bulk', 1, files.find(f => f.source === 'submission').id, 2)
+  assert.equal(bulk.items.length, 2)
+  assert.equal(bulk.pages, 3)
+  assert.equal(bulk.selected.source, 'bulk')
+  assert.equal(selectFilePage(files, 'bulk', 999, 'missing', 2).page, 3)
+  assert.equal(selectFilePage([], '', 1, null).selected, null)
+  const encoded = fileContext('submission:employee:id with space')
+  assert.equal(new URLSearchParams(encoded).get('fileId'), 'submission:employee:id with space')
+  files[0].title = 'view mutation'
+  assert.notEqual((await a.files.getProfileFiles())[0].title, 'view mutation')
+  assert.equal((await a.files.getFiles()).filter(file => file.status === 'error').length, summary.failed)
+  assert.equal(fileState(await a.files.getProfileFile('sample-import-review')), 'hrReview')
+})
+
+test('graph retry preserves approval, Markdown, prior stages and automatic retry count; the profile reads the same result', async () => {
+  const a = app()
+  a.load('mock/processingSamples.ts').seedProcessingSamples()
+  const { fileState } = a.load('domain/profileFiles.ts')
+  const file = (await a.files.getProfileFiles()).find(file => file.source === 'submission')
+  const before = await a.career.getSubmission(file.memberId, file.submissionId)
+  const result = await a.files.retryFileProcessing(file.id)
+  const after = await a.career.getSubmission(file.memberId, file.submissionId)
+  assert.equal(fileState(result), 'applied')
+  assert.equal(after.status, 'approved')
+  assert.equal(after.approvedAt, before.approvedAt)
+  assert.equal(after.markdown, before.markdown)
+  assert.equal(after.processing.retries, before.processing.retries)
+  assert.equal(after.processing.manualRetries, 1)
+  assert.equal(after.processing.stages.hrReview, 'skipped')
+  assert.equal(after.processing.failure, undefined)
+  assert.equal(a.load('domain/career.ts').isApplied(after), true)
+  await assert.rejects(a.files.retryFileProcessing(file.id), /상태/)
+})
+
+test('retry rejects duplicates and parse failures, keeps repeated failures visible, and preserves data on write failure', async () => {
+  const a = app()
+  a.load('mock/processingSamples.ts').seedProcessingSamples()
+  const { fileState } = a.load('domain/profileFiles.ts')
+  await assert.rejects(a.files.retryFileProcessing('sample-import-parse-error'), /상태/)
+  await assert.rejects(a.files.retryFileProcessing('sample-import-running'), /상태/)
+  const first = a.files.retryFileProcessing('sample-import-ai-error')
+  await assert.rejects(a.files.retryFileProcessing('sample-import-ai-error'), /이미/)
+  assert.equal(fileState(await first), 'applied')
+  const failed = await a.files.retryFileProcessing('sample-import-retry-error')
+  assert.equal(fileState(failed), 'failed')
+  assert.equal(failed.manualRetries, 1)
+  assert.equal(failed.retries, 3)
+  const previous = a.store.get('jevra.hr.profile-files.v1')
+  a.failWrites()
+  await assert.rejects(a.files.retryFileProcessing('sample-import-retry-error'), /Storage/)
+  assert.equal(a.store.get('jevra.hr.profile-files.v1'), previous)
+})
+
+test('file context isolates review results and extraction preserves the original Markdown, line numbers and all rows', async () => {
+  const a = app()
+  a.load('mock/processingSamples.ts').seedProcessingSamples()
+  const extraction = await a.files.getFileExtraction('sample-import-review')
+  assert.equal(extraction.rows.length, 24)
+  assert.match(extraction.markdown, /처리 확인 프로젝트 24/)
+  assert.ok(extraction.markdown.split('\n')[extraction.rows[23].line - 1].includes('처리 확인 프로젝트 24'))
+  assert.equal((await a.reviews.getReviewList('sample-import-review')).length, 1)
+  assert.equal((await a.reviews.getReviewList('sample-import-done')).length, 0)
+  assert.equal(await a.files.getFileExtraction('missing'), null)
+  const [context] = await a.reviews.getReviewContexts('sample-processing-review')
+  assert.equal(context.fileId, 'sample-import-review')
+  assert.equal(context.row.rowId, extraction.rows[0].rowId)
+  assert.equal(context.nextRow.rowId, extraction.rows[1].rowId)
+})
+
+test('resolving the last review updates processing summaries without changing unrelated files', async () => {
+  const a = app()
+  a.load('mock/processingSamples.ts').seedProcessingSamples()
+  const { fileState } = a.load('domain/profileFiles.ts')
+  const unchanged = await a.files.getProfileFile('sample-import-running')
+  await a.reviews.submitReview('sample-processing-review', { decision: 'exclude', standardId: null, actor: 'HR', note: '검증용 고객사 제외' })
+  const resolved = await a.files.getProfileFile('sample-import-review')
+  assert.equal(fileState(resolved), 'applied')
+  assert.equal(resolved.pendingReviewCount, 0)
+  assert.deepEqual(await a.files.getProfileFile('sample-import-running'), unchanged)
+  // 새로 읽어도 완료 상태와 판정 이력이 유지된다.
+  assert.equal(fileState(await a.files.getProfileFile('sample-import-review')), 'applied')
+})
+
+test('retrying an older approved submission cannot replace a newer registered career', async () => {
+  const a = app()
+  a.load('mock/processingSamples.ts').seedProcessingSamples()
+  const failed = (await a.files.getProfileFiles()).find(file => file.source === 'submission')
+  await applyTemplate(a, 'employee', { entries: project })
+  const before = await a.career.getCareer('employee')
+  await a.files.retryFileProcessing(failed.id)
+  assert.deepEqual((await a.career.getCareer('employee')).registered, before.registered)
+})
+
+test('AI retry waits for existing HR review instead of silently approving unresolved items', async () => {
+  const a = app()
+  a.load('mock/processingSamples.ts').seedProcessingSamples()
+  const key = 'jevra.hr.profile-files.v1'
+  const files = JSON.parse(a.store.get(key))
+  const file = files.find(file => file.id === 'sample-import-review')
+  file.failure = { stage: 'normalize', reason: '정규화 시간 초과' }
+  file.retryAllowed = true
+  file.stages.find(stage => stage.key === 'normalize').status = 'failed'
+  file.stages.find(stage => stage.key === 'hrReview').status = 'waiting'
+  a.store.set(key, JSON.stringify(files))
+  const result = await a.files.retryFileProcessing(file.id)
+  assert.equal(result.stages.find(stage => stage.key === 'normalize').status, 'done')
+  assert.equal(result.stages.find(stage => stage.key === 'hrReview').status, 'running')
+  assert.equal(result.stages.find(stage => stage.key === 'graph').status, 'waiting')
+  assert.equal((await a.reviews.getReviewList(file.id))[0].status, 'pending')
+})
+
+test('processing samples are idempotent and preserve existing drafts, submissions and registered career', async () => {
+  const a = app()
+  await applyTemplate(a, 'employee', { entries: project })
+  await a.career.saveCareerDraft('employee', { entries: project })
+  const before = plain(await a.career.getCareer('employee'))
+  const { seedProcessingSamples } = a.load('mock/processingSamples.ts')
+  seedProcessingSamples()
+  seedProcessingSamples()
+  const after = plain(await a.career.getCareer('employee'))
+  assert.deepEqual(after.entries, before.entries)
+  assert.deepEqual(after.registered, before.registered)
+  assert.deepEqual(after.submissions.filter(item => item.id !== 'sample-processing-failed'), before.submissions)
+  assert.deepEqual(plain((await a.career.getCareerDraft('employee')).entries), project)
+  assert.equal((await a.files.getProfileFiles()).filter(file => file.source === 'bulk').length, 6)
+})
+
+test('malformed profile file data rejects the service read and remains untouched', async () => {
+  const a = app()
+  const key = 'jevra.hr.profile-files.v1'
+  for (const raw of ['{broken', '{}', '[null]', '[{"id":"broken","source":"bulk"}]']) {
+    a.store.set(key, raw)
+    await assert.rejects(a.files.getProfileFiles())
+    assert.equal(a.store.get(key), raw)
+  }
 })
