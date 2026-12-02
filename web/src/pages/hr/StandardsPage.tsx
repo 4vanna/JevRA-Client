@@ -105,6 +105,10 @@ function StandardRegister({ review }: { review: Awaited<ReturnType<typeof getRev
 
 function RegistrationForm({ type, reviewId, original }: { type: RegisterCategory; reviewId?: string; original?: string }) {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const returnParams = new URLSearchParams()
+  for (const key of ['fileId', 'status']) { const value = params.get(key); if (value) returnParams.set(key, value) }
+  const reviewPath = `/hr/review/${encodeURIComponent(reviewId ?? '')}`
   const company = type === 'company'
   const skillset = type === 'skillset'
   const [saving, setSaving] = useState(false)
@@ -143,7 +147,8 @@ function RegistrationForm({ type, reviewId, original }: { type: RegisterCategory
       setError(error instanceof Error ? error.message : '표준을 저장하지 못했습니다.')
       return
     } finally { setSaving(false) }
-    navigate(reviewId ? `/hr/review/${encodeURIComponent(reviewId)}?standard=${id}` : `/hr/standards?type=${type}`)
+    returnParams.set('standard', id)
+    navigate(reviewId ? `${reviewPath}?${returnParams}` : `/hr/standards?type=${type}`)
   }
 
   return (
@@ -180,7 +185,7 @@ function RegistrationForm({ type, reviewId, original }: { type: RegisterCategory
         <FieldError>{error}</FieldError>
         <div className={styles.filters}>
           <button className="btn btn-primary" type="submit" disabled={saving || query.loading}>등록</button>
-          <Link className={`btn ${styles.link}`} to={reviewId ? `/hr/review/${encodeURIComponent(reviewId)}` : '/hr'}>취소</Link>
+          <Link className={`btn ${styles.link}`} to={reviewId ? `${reviewPath}?${returnParams}` : '/hr'}>취소</Link>
         </div>
       </form>
       <aside className={`card ${styles.preview}`}>

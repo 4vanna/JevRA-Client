@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { getReview, getReviewContexts, submitReview } from '../../services/reviews'
 import { getStandards } from '../../services/standards'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
@@ -28,6 +28,10 @@ function rowText(row: SourceRow | null) { return row ? Object.entries(row.cells)
 
 function Detail({ data: { item, standards, contexts }, registeredId, onSaved }: { data: DetailData; registeredId: string | null; onSaved: () => void }) {
   const { user } = useAuth()
+  const [params] = useSearchParams()
+  const registrationParams = new URLSearchParams({ review: item.id })
+  if (params.get('fileId')) registrationParams.set('fileId', params.get('fileId')!)
+  if (params.get('status')) registrationParams.set('status', params.get('status')!)
   const registered = standards.find(row => row[0] === registeredId)
   const [standardId, setStandardId] = useState(registered?.[0] ?? (item.status === 'excluded' ? '' : currentStandardId(item) ?? item.candidates[0]?.standardId ?? ''))
   const [note, setNote] = useState('')
@@ -66,7 +70,7 @@ function Detail({ data: { item, standards, contexts }, registeredId, onSaved }: 
     <p className="small muted">적용 범위: 같은 원문 {item.occurrenceCount}건 · 대상 {item.memberIds.join(', ') || '없음'}<br />같은 원문 전체에 적용되며 원문과 출처를 보관합니다.</p>
     <label className="label" htmlFor="review-note">판정 메모{requiresReason ? ' (사유 필수)' : ' (선택)'}</label>
     <textarea id="review-note" className="input" value={note} disabled={saving} aria-required={requiresReason} onChange={event => setNote(event.target.value)} />
-    <div className={styles.actions}><button className="btn" disabled={saving} aria-pressed={exclude} onClick={() => setExclude(!exclude)}>엔티티로 만들지 않음</button><Link className="btn" aria-disabled={saving} onClick={event => { if (saving) event.preventDefault() }} to={`/hr/standards/new?review=${encodeURIComponent(item.id)}`}>신규 표준으로 등록</Link><button className="btn" disabled={saving} aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>다른 표준 검색</button>
+    <div className={styles.actions}><button className="btn" disabled={saving} aria-pressed={exclude} onClick={() => setExclude(!exclude)}>엔티티로 만들지 않음</button><Link className="btn" aria-disabled={saving} onClick={event => { if (saving) event.preventDefault() }} to={`/hr/standards/new?${registrationParams}`}>신규 표준으로 등록</Link><button className="btn" disabled={saving} aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>다른 표준 검색</button>
       <button className="btn btn-primary" disabled={saving || (!exclude && !standardId) || (requiresReason && !note.trim())} onClick={() => void save(exclude ? 'exclude' : newlyRegistered ? 'register' : 'link')}>{saving ? '저장 중…' : exclude ? `만들지 않음 · ${item.occurrenceCount}건 저장` : `${standardId || '표준'}에 연결 · ${item.occurrenceCount}건`}</button></div>
     {exclude && <p className="small muted">표준 엔티티를 만들거나 연결하지 않고 원문을 보관합니다.</p>}
     <FieldError>{error}</FieldError>

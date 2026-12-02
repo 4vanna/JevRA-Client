@@ -4,9 +4,8 @@ import { getReviews } from '../../services/reviews'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 import { EmptyState, RetryState } from '../../components/Feedback'
 import { Icon } from '../../components/Icon'
-import reviewIcon from '../../assets/figma/review.svg'
-import registerIcon from '../../assets/figma/register.svg'
-import standardsIcon from '../../assets/figma/standards.svg'
+import { getProfileFiles } from '../../services/files'
+import { fileSummary } from '../../domain/profileFiles'
 import searchIcon from '../../assets/figma/user-search.svg'
 import menuIcon from '../../assets/figma/user-menu.svg'
 import { ROLE_LABEL } from '../../domain/profile'
@@ -28,6 +27,8 @@ export function HrDashboardPage() {
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const directoryQuery = useServiceQuery(getUsers)
   const reviewsQuery = useServiceQuery(getReviews)
+  const filesQuery = useServiceQuery(getProfileFiles)
+  const processing = fileSummary(filesQuery.data ?? [])
   const directory = directoryQuery.data ?? null
   const [editing, setEditing] = useState<{ id: string; action: UserAction } | null>(null)
   const [changed, setChanged] = useState(false)
@@ -82,19 +83,24 @@ export function HrDashboardPage() {
 
       <div className={styles.cards}>
         <button className={`${styles.task} ${styles.taskHot}`} onClick={() => navigate('/hr/review')}>
-          <span className={styles.taskTitle}>정규화 검토 <span className={styles.arrow}><Icon name="arrow-right" /></span></span>
-          <span className={styles.pending}><strong>{pending.toLocaleString('ko-KR')}</strong><span>개 검토 대기 · 발생 {pendingOccurrences.toLocaleString('ko-KR')}건</span></span>
-          <img className={styles.taskIcon} src={reviewIcon} alt="" />
+          <span className={styles.taskTitle}>정규화 검토</span>
+          <span className={styles.taskDescription}>{reviewsQuery.loading ? '불러오는 중…' : reviewsQuery.error ? '조회 실패' : `확인 대기 ${pending.toLocaleString('ko-KR')}개 · 발생 ${pendingOccurrences.toLocaleString('ko-KR')}건`}</span>
+          <span className={styles.arrow}><Icon name="arrow-up-right" /></span>
         </button>
         <button className={styles.task} onClick={() => navigate('/hr/standards/new')}>
-          <span className={styles.taskTitle}>신규 표준 등록 <span className={styles.arrow}><Icon name="arrow-right" /></span></span>
+          <span className={styles.taskTitle}>신규 표준 등록</span>
           <span className={styles.taskDescription}>고객사와 스킬셋 등록</span>
-          <img className={styles.taskIcon} src={registerIcon} alt="" />
+          <span className={styles.arrow}><Icon name="arrow-up-right" /></span>
         </button>
         <button className={styles.task} onClick={() => navigate('/hr/standards')}>
-          <span className={styles.taskTitle}>표준 목록 관리 <span className={styles.arrow}><Icon name="arrow-right" /></span></span>
+          <span className={styles.taskTitle}>표준 목록 관리</span>
           <span className={styles.taskDescription}>유형별 표준과 명칭 검색</span>
-          <img className={styles.taskIcon} src={standardsIcon} alt="" />
+          <span className={styles.arrow}><Icon name="arrow-up-right" /></span>
+        </button>
+        <button className={styles.task} onClick={() => navigate('/hr/processing')}>
+          <span className={styles.taskTitle}>경력 처리 현황</span>
+          <span className={styles.taskDescription}>{filesQuery.loading ? '불러오는 중…' : filesQuery.error ? '조회 실패 · 열어서 다시 시도' : `처리 중 ${processing.running} · 실패 ${processing.failed}`}</span>
+          <span className={styles.arrow}><Icon name="arrow-up-right" /></span>
         </button>
       </div>
 

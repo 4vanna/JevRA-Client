@@ -1,6 +1,6 @@
 .cards {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 20px;
 }
@@ -10,31 +10,21 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 8px;
-  min-height: 100px;
-  padding: 16px 92px 16px 20px;
+  gap: 4px;
+  min-height: 112px;
+  padding: 16px;
   text-align: left;
   overflow: hidden;
-  background: var(--card);
+  background: #f8f8f8;
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   transition: background-color 150ms ease, border-color 150ms ease;
 }
 .task:is(:hover, :focus-visible) { background: var(--auto); border-color: #bfbfbf; }
-.taskHot { background: #fff6e1; border-color: #ead7aa; }
+.taskHot { background: #ffe9b8; border-color: #ead7aa; }
 .taskHot:is(:hover, :focus-visible) { background: #ffedc3; border-color: #c8a95f; }
 .taskTitle { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; line-height: 20px; font-weight: 700; }
-.taskDescription { color: var(--mute); }
-.pending { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; color: #59461e; }
-.pending strong { color: var(--ink); font-size: 28px; line-height: 32px; font-variant-numeric: tabular-nums; }
-.taskIcon {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 86.4px;
-  height: 86.4px;
-  pointer-events: none;
-}
+.taskDescription { color: var(--mute); font-size: 12px; }
 .arrow {
   display: inline-grid; place-items: center; width: 16px; height: 16px;
   color: var(--mute);
@@ -102,8 +92,7 @@
 .list td.menuCell { padding-right: 10px; }
 
 @media (max-width: 760px) {
-  .cards { grid-template-columns: 1fr; gap: 8px; }
-  .taskIcon { width: 64px; height: 64px; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .task { min-height: 72px; padding-block: 12px; gap: 4px; }
   .search { width: min(272px, 60%); }
 }

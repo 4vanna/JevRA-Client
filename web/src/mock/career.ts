@@ -36,12 +36,15 @@ function isEntries(value: unknown): value is CareerEntries {
 const isProcessing = (value: unknown): value is Processing => isObject(value) && isObject(value.stages)
   && stageKeys.every(key => (stageStatuses as unknown[]).includes((value.stages as Stored)[key]))
   && typeof value.retries === 'number'
+  && optional(value.retryAllowed, item => typeof item === 'boolean')
+  && optional(value.manualRetries, item => typeof item === 'number')
+  && optional(value.lastAttemptAt, isString)
   && optional(value.failure, failure => isObject(failure) && (stageKeys as unknown[]).includes(failure.stage) && isString(failure.reason))
 
 function isSubmission(value: unknown): value is Submission {
   if (!isObject(value) || !isString(value.id) || !(value.createdAt === null || isString(value.createdAt))) return false
   const meta = optional(value.status, status => isString(status) && [...statuses, ...legacyStatuses].includes(status))
-    && [value.note, value.revisionReason, value.revisionAt, value.levelReason, value.approvedAt].every(field => optional(field, isString))
+    && [value.note, value.revisionReason, value.revisionAt, value.levelReason, value.approvedAt, value.approvedBy].every(field => optional(field, isString))
     && optional(value.revisionSeen, item => typeof item === 'boolean') && optional(value.processing, isProcessing)
     && optional(value.template, item => typeof item === 'boolean')
     && optional(value.normalized, isEntries) && optional(value.deletedRows, isRowRefs)
@@ -204,6 +207,17 @@ export function sendToHr(userId: string, id: string, levelReason: string) {
 export function markRevisionsSeen(userId: string, ids: string[]) {
   const { entries, submissions } = readCareer(userId)
   storeCareer(userId, entries, submissions.map(row => ids.includes(row.id) ? { ...row, revisionSeen: true } : row))
+}
+
+/** HR 재처리는 승인 상태와 md를 바꾸지 않는다. 과거 버전을 다시 처리해 최신 등록 경력을 덮어쓰지 않는다. */
+export function updateProcessing(userId: string, id: string, processing: Processing) {
+  const record = readCareer(userId)
+  const item = record.submissions.find(item => item.id === id)
+  if (!item || statusOf(item) !== 'approved') throw new Error('승인된 제출을 찾을 수 없습니다.')
+  const next = { ...item, processing }
+  const latest = record.submissions.find(item => statusOf(item) === 'approved')
+  const registered = latest?.id === id && isApplied(next) ? item.normalized ?? submissionEntries(item) : record.registered
+  storeCareer(userId, record.entries, record.submissions.map(item => item.id === id ? next : item), undefined, registered)
 }
 
 function normalizeEntries(entries: CareerEntries): CareerEntries {

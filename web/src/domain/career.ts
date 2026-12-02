@@ -11,7 +11,8 @@ type RowRef = { group: Section; id: string }
 export type StageKey = 'normalize' | 'hrReview' | 'store' | 'graph'
 export type StageStatus = 'waiting' | 'running' | 'done' | 'failed' | 'skipped'
 /** HR 전송(최종 승인) 이후 정규화 → HR 정규화 검토 → DB 저장 → 그래프 반영 단계별 상태 */
-export type Processing = { stages: Record<StageKey, StageStatus>; failure?: { stage: StageKey; reason: string }; retries: number }
+export type Processing = { stages: Record<StageKey, StageStatus>; failure?: { stage: StageKey; reason: string }; retries: number
+  retryAllowed?: boolean; manualRetries?: number; lastAttemptAt?: string }
 
 type SubmissionMeta = {
   template?: boolean; importInfo?: CareerDraft['importInfo']; id: string; createdAt: string | null
@@ -23,7 +24,7 @@ type SubmissionMeta = {
   /** 이전 형식의 검토 의견. 보완 요청 사유가 없을 때만 대신 보여준다. */
   note?: string
   revisionReason?: string; revisionAt?: string; revisionSeen?: boolean
-  levelReason?: string; approvedAt?: string; processing?: Processing
+  levelReason?: string; approvedAt?: string; approvedBy?: string; processing?: Processing
 }
 type DirectSubmission = SubmissionMeta & { kind: 'direct'; entries: CareerEntries }
 type FileSubmission = SubmissionMeta & { kind: 'file'; name: string; size: number; extracted?: CareerEntries }
