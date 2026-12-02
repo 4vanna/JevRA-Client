@@ -42,6 +42,7 @@ export function Layout() {
   const navigate = useNavigate()
   const mainRef = useRef<HTMLElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const avatarRef = useRef<HTMLButtonElement>(null)
   const [closed, setClosed] = useState(readSidebarClosed) // 사이드바 접힘 상태는 이 기기에서만 기억
   // 사이드바는 스크롤 영역이라 메뉴가 잘리지 않도록 화면 기준(fixed)으로 아바타 오른쪽에 연다.
   const [menu, setMenu] = useState<{ left: number; bottom: number } | null>(null)
@@ -49,11 +50,12 @@ export function Layout() {
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState(false)
   useLayoutEffect(() => { mainRef.current?.scrollTo(0, 0) }, [pathname])
-  // 프로필 메뉴는 바깥을 누르거나 Esc로 닫는다.
+  // 프로필 메뉴가 열리면 첫 항목으로 포커스를 옮기고, 바깥을 누르거나 Esc로 닫는다. Esc로 닫으면 아바타 버튼으로 포커스를 돌려준다.
   useEffect(() => {
     if (!menuOpen) return
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
     const outside = (event: PointerEvent) => { if (!menuRef.current?.contains(event.target as Node)) setMenu(null) }
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenu(null) }
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { setMenu(null); avatarRef.current?.focus() } }
     document.addEventListener('pointerdown', outside)
     document.addEventListener('keydown', escape)
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
@@ -98,7 +100,7 @@ export function Layout() {
         </nav>
         {/* Figma에 로그아웃 위치가 없어 프로필 아바타 메뉴에 둔다. */}
         <div ref={menuRef}>
-          <button type="button" className={`${styles.avatar} ${pathname.startsWith('/me') ? styles.avatarActive : ''}`}
+          <button ref={avatarRef} type="button" className={`${styles.avatar} ${pathname.startsWith('/me') ? styles.avatarActive : ''}`}
             title={`${user.name} · 프로필 메뉴`} aria-label="프로필 메뉴" aria-haspopup="menu" aria-expanded={menuOpen}
             onClick={event => {
               const rect = event.currentTarget.getBoundingClientRect()
