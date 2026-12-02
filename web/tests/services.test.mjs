@@ -392,11 +392,12 @@ test('one submission at a time: a pending submission locks submit; a revision is
 
 test('Markdown identical to the approved one is rejected before and after trimming blank rows and dates', async () => {
   const a = app()
-  const { CareerSubmitError } = a.load('domain/careerValidation.ts')
+  const { SameCareerError } = a.load('domain/careerValidation.ts')
   await applyTemplate(a, 'employee', { entries: project })
   const same = { projects: [{ id: 'other-id', values: { ...project.projects[0].values, 종료일: ' 2027-12-31 ' } }], skills: [{ id: 'blank', values: { '보유 기술': ' ' } }] }
   const error = await a.career.submitCareerTemplate('employee', { entries: same }).then(() => null, reason => reason)
-  assert.ok(error instanceof CareerSubmitError)
+  // 화면은 문구가 아니라 오류 종류로 '같은 내용' 토스트를 띄운다.
+  assert.ok(error instanceof SameCareerError)
   assert.equal(error.message, a.career.sameMarkdownMessage)
   assert.equal((await a.career.getCareer('employee')).submissions.length, 1)
   const changed = { projects: [{ id: 'entry', values: { ...project.projects[0].values, '수행 역할': 'PM' } }] }
@@ -462,6 +463,25 @@ async function applyTemplate(a, userId, draft) {
   return id
 }
 const plain = value => JSON.parse(JSON.stringify(value))
+
+test('the latest approved Markdown is the baseline even while graph sync is running or failed', async () => {
+  const a = app()
+  const { approvedMarkdown, latestCareerEntries } = a.load('domain/career.ts')
+  const { SameCareerError } = a.load('domain/careerValidation.ts')
+  await applyTemplate(a, 'employee', { entries: project })
+  const changed = { projects: [{ id: 'entry', values: { ...project.projects[0].values, '수행 역할': 'PM' } }] }
+  await applyTemplate(a, 'employee', { entries: changed })
+  const key = 'jevra.career.direct.employee'
+  const stored = JSON.parse(a.store.get(key))
+  stored.submissions[0].processing = { stages: { normalize: 'done', hrReview: 'skipped', store: 'done', graph: 'failed' }, retries: 3,
+    failure: { stage: 'graph', reason: '그래프 연결 실패' } }
+  a.store.set(key, JSON.stringify(stored))
+  const record = await a.career.getCareer('employee')
+  assert.equal(approvedMarkdown(record), record.submissions[0].markdown)
+  assert.equal(latestCareerEntries(record).projects[0].values['수행 역할'], 'PM')
+  const error = await a.career.submitCareerTemplate('employee', { entries: changed }).then(() => null, reason => reason)
+  assert.ok(error instanceof SameCareerError)
+})
 
 test('talent search uses the current registered projects: A → A+B → B leaves only B once', async () => {
   const a = app()
@@ -775,6 +795,24 @@ test('resolving the last review updates processing summaries without changing un
   assert.deepEqual(await a.files.getProfileFile('sample-import-running'), unchanged)
   // 새로 읽어도 완료 상태와 판정 이력이 유지된다.
   assert.equal(fileState(await a.files.getProfileFile('sample-import-review')), 'applied')
+  // 완료 상태는 판정을 저장할 때 저장소에도 남는다.
+  const stored = JSON.parse(a.store.get('jevra.hr.profile-files.v1')).find(file => file.id === 'sample-import-review')
+  assert.equal(fileState(stored), 'applied')
+})
+
+test('reading processing files never writes to storage', async () => {
+  const a = app()
+  a.load('mock/processingSamples.ts').seedProcessingSamples()
+  // 검토 대기 항목이 모두 끝난 것처럼 보이게 해도, 읽기만으로는 처리 상태를 저장하지 않는다.
+  a.load('mock/index.ts').mockReviewItems.find(item => item.id === 'sample-processing-review').status = 'resolved'
+  const snapshot = new Map(a.store)
+  const { fileState } = a.load('domain/profileFiles.ts')
+  assert.equal(fileState(await a.files.getProfileFile('sample-import-review')), 'applied')
+  await a.files.getProfileFiles()
+  await a.files.getFiles()
+  await a.files.getProfileFile('sample-import-review')
+  await a.files.getFileExtraction('sample-import-review')
+  assert.deepEqual(new Map(a.store), snapshot)
 })
 
 test('retrying an older approved submission cannot replace a newer registered career', async () => {
