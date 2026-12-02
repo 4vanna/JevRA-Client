@@ -69,7 +69,7 @@ export function CareerProcessingPage() {
         {!query.loading && !listError && result.selected ? <ProcessingDetail key={result.selected.id} fileId={result.selected.id}
           detailError={params.get('scenario') === 'file-detail-error'} retryError={params.get('scenario') === 'retry-error'}
           onRetryErrorConsumed={() => change({ scenario: null })} onRefresh={refresh}
-          onResult={(message, ok) => setFeedback({ fileId: result.selected!.id, message, ok })} />
+          onResult={setFeedback} />
           : <EmptyState>목록에서 확인할 대상을 선택해 주세요.</EmptyState>}
       </section>
     </div>
@@ -79,7 +79,8 @@ export function CareerProcessingPage() {
 
 function ProcessingDetail({ fileId, detailError, retryError, onRetryErrorConsumed, onRefresh, onResult }: {
   fileId: string; detailError: boolean; retryError: boolean; onRetryErrorConsumed: () => void; onRefresh: () => void
-  onResult: (message: string, ok: boolean) => void
+  /** 응답이 오기 전에 다른 행을 골라도 결과는 요청한 파일에 붙인다. */
+  onResult: (feedback: { fileId: string; message: string; ok: boolean }) => void
 }) {
   const query = useServiceQuery(useCallback(() => getProfileFile(fileId), [fileId]))
   const [saving, setSaving] = useState(false)
@@ -91,7 +92,8 @@ function ProcessingDetail({ fileId, detailError, retryError, onRetryErrorConsume
     try {
       if (retryError) { onRetryErrorConsumed(); throw new Error('다시 처리 요청을 보내지 못했어요. 잠시 후 다시 시도해 주세요.') }
       const result = await retryFileProcessing(fileId)
-      onResult(fileState(result) === 'failed' ? '다시 처리했지만 해결되지 않았어요. 실패 사유를 확인해 주세요.' : '다시 처리했어요', fileState(result) !== 'failed')
+      const failed = fileState(result) === 'failed'
+      onResult({ fileId, message: failed ? '다시 처리했지만 해결되지 않았어요. 실패 사유를 확인해 주세요.' : '다시 처리했어요', ok: !failed })
       query.refresh(); onRefresh()
     } catch (error) { setError(error instanceof Error ? error.message : '다시 처리하지 못했습니다.') }
     finally { lock.current = false; setSaving(false) }

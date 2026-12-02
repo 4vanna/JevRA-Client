@@ -1,5 +1,6 @@
 import { mockReviewItems, mockReviewDetails, loadMember } from '../mock'
 import { restoreReviews, saveReview } from '../mock/reviews'
+import { completeReviewedFiles } from '../mock/profileFiles'
 import { readRows } from '../mock/standards'
 import { normalizeReview, standardName, type ReviewInput } from '../domain/reviews'
 import type { EntityType, ReviewDetail, ReviewHistory, ReviewItem, SourceRow } from '../types'
@@ -26,6 +27,8 @@ export async function getReviewList(fileId?: string) {
 
 export async function submitReview(id: string, input: ReviewInput): Promise<void> {
   saveReview(id, input)
+  // 이 판정으로 검토 대기가 모두 끝난 경력 파일은 처리 상태를 이어서 갱신한다.
+  completeReviewedFiles([...new Set((mockReviewDetails[id]?.sources ?? []).map(source => source.fileId))])
 }
 
 export interface ReviewHistoryEntry extends ReviewHistory {
