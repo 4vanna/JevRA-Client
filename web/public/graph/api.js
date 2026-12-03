@@ -171,7 +171,7 @@
       if (view === 'aggregate') {  // 집계: 조건에 맞는 전원의 펼칠 정보 개수 (사람 10명 제한 없음)
         const kind = expand[0] || 'tech', count = {};
         rows.forEach(r => uniq(related(r.employeeId, kind, where, Infinity)).forEach(v => count[v] = (count[v] || 0) + 1));
-        res.aggregate = { kind, field: FIELD[kind], name: EXPAND_NAME[kind], items: Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([v, n]) => ({ id: v, label: label(v), n, pct: n / (total || 1) })) };
+        res.aggregates = [{ kind, field: FIELD[kind], name: EXPAND_NAME[kind], items: Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([v, n]) => ({ id: v, label: label(v), n, pct: n / (total || 1) })) }];
         return res;
       }
       const top = rows.slice(0, q.limit || LIMIT);

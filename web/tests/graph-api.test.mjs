@@ -42,7 +42,7 @@ test('목적에 따라 보여주는 방식: 집계는 차트, 성장 점검은 �
   const agg = ask('금융 도메인 인력 기술 구성')
   assert.equal(agg.query.view, 'aggregate')
   assert.equal(agg.graph.nodes.length, 0)
-  assert.ok(agg.aggregate.items.length > 0 && agg.aggregate.items.every(x => x.pct > 0 && x.pct <= 1))
+  assert.ok(agg.aggregates[0].items.length > 0 && agg.aggregates[0].items.every(x => x.pct > 0 && x.pct <= 1))
   const cmp = ask('V001 경력 정체인가')
   assert.equal(cmp.query.view, 'compare')
   assert.equal(cmp.compare.target.id, 'P001')
@@ -60,7 +60,7 @@ test('투입 가능: 시점 없으면 되묻고, 고른 보기는 다시 해석�
 })
 
 test('집계 막대를 고르면 같은 조건 + 그 기술로 사람 그래프', () => {
-  const agg = ask('금융 도메인 인력 기술 구성'), item = agg.aggregate.items[0]
+  const agg = ask('금융 도메인 인력 기술 구성'), item = agg.aggregates[0].items[0]
   const r = ask(item.label, { option: { label: item.label, searchType: 'employee_search', view: 'graph', expand: [], where: { skillIds: [item.id] } }, pending: agg.query })
   assert.deepEqual(r.query.where, { domainIds: ['D07', 'D08'], skillIds: [item.id] })
   assert.ok(role(r, 'result').length > 0)
