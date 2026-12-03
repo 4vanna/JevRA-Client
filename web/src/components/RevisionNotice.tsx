@@ -14,7 +14,8 @@ import styles from './RevisionNotice.module.css'
 export function RevisionNotice({ userId }: { userId: string }) {
   const navigate = useNavigate()
   const [closed, setClosed] = useState(false)
-  const [arrived, setArrived] = useState<Submission | null>(null)
+  // 토스트가 떠 있는 동안 또 오면 합쳐서 건수로 알린다. [보완하기]는 가장 최근 건으로 간다.
+  const [arrived, setArrived] = useState<Submission[]>([])
   const query = useServiceQuery(useCallback(() => getRevisionNotices(userId), [userId]))
   const notices = query.data ?? []
   const { loading, data: initial } = query
@@ -26,7 +27,7 @@ export function RevisionNotice({ userId }: { userId: string }) {
     let active = true
     const check = () => void takeNewRevisionNotices(userId, known).then(fresh => {
       known.push(...fresh.map(item => item.id))
-      if (active && fresh.length) setArrived(fresh[0])
+      if (active && fresh.length) setArrived(shown => [...fresh, ...shown])
     }).catch(() => { /* 다음 확인 때 다시 시도한다 */ })
     const stop = watchRevisionNotices(userId, check)
     return () => { active = false; stop() }
@@ -59,9 +60,10 @@ export function RevisionNotice({ userId }: { userId: string }) {
           </div>
         </Modal>
       )}
-      {arrived && (
-        <Toast key={arrived.id} title="보완 요청이 왔어요" onClose={() => setArrived(null)}
-          action={{ label: '보완하기', onClick: () => navigate(`/career/upload?revision=${arrived.id}`) }} />
+      {arrived.length > 0 && (
+        <Toast key={arrived[0].id} title={arrived.length > 1 ? `보완 요청이 ${arrived.length}건 왔어요` : '보완 요청이 왔어요'}
+          onClose={() => setArrived([])}
+          action={{ label: '보완하기', onClick: () => navigate(`/career/upload?revision=${arrived[0].id}`) }} />
       )}
     </>
   )
