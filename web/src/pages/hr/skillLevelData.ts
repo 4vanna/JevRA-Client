@@ -23,6 +23,63 @@ const target: Holder = { id: 'P60', name: '김도윤', years: 12, level: 2, grad
 const holders: Holder[] = [...ROWS.map(([id, years, level, grade]) => ({ id, years, level, grade })), target]
 
 const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
+/** 평균 대비 위치: (값 - 평균) / 표준편차. 스킬셋 수준 비교와 추천이 같이 씀 */
+export const zScore = (v: number, xs: number[]) => {
+  const m = avg(xs), sd = Math.sqrt(avg(xs.map(x => (x - m) ** 2)))
+  return sd ? (v - m) / sd : 0
+}
+
+export type Metrics = Record<string, number>
+export type Person = {
+  id: string; m?: Metrics; ss?: Record<string, [level: number, years: number]>
+  pf?: Record<string, number>; pj?: { p: string; s: string[]; a: string | null; b: string | null }[]
+}
+export type Basis = { skillsetIds?: string[]; skillIds?: string[]; memberSkillIds?: string[] }
+
+const dayOf = (d: string) => Date.parse(d) / 864e5
+/** 기술 지표 (프로젝트 이력): techYears = 그 기술을 쓴 참여 기간 합(겹치면 한 번), techProjects = 그 프로젝트 수,
+    techProf = 보유기술 숙련도 1~3 (경력 기술서에 적은 사람만). 쓴 이력이 없으면 {} */
+export function techMetrics(p: Person, skillIds: string[], memberSkillIds: string[], today: string): Metrics {
+  const used = (p.pj ?? []).filter(x => x.a && x.s.some(id => skillIds.includes(id)))
+  if (!used.length) return {}
+  const iv = used.map(x => [dayOf(x.a!), dayOf(x.b && x.b < today ? x.b : today)]).sort((x, y) => x[0] - y[0])
+  let total = 0, [s, e] = iv[0]
+  for (const [a, b] of iv.slice(1)) {
+    if (a > e) { total += e - s; [s, e] = [a, b] } else e = Math.max(e, b)
+  }
+  total += e - s
+  const prof = Math.max(0, ...memberSkillIds.map(m => p.pf?.[m] ?? 0))
+  return { techYears: Math.round(total / 365.25 * 10) / 10, techProjects: new Set(used.map(x => x.p)).size, ...(prof ? { techProf: prof } : {}) }
+}
+
+/** local: 질문 기준으로 사람별 지표.
+    스킬셋 기준(skillsetIds): 그 스킬셋 중 가장 높은 수준(같으면 직무별 경력이 긴 것)이 level·years. 없는 사람은 level·years 빠짐 (축·추천에서 제외)
+    기술 기준(skillIds): techYears·techProjects·techProf 를 더함. 기준이 없으면 주력 스킬셋 값(m) 그대로 */
+export function metricsFor(people: Person[], basis: Basis | null | undefined, today = new Date().toISOString().slice(0, 10)): Record<string, Metrics> {
+  const ssIds = basis?.skillsetIds ?? [], skillIds = basis?.skillIds ?? []
+  return Object.fromEntries(people.filter(p => p.m).map(p => {
+    let m: Metrics = p.m!
+    if (ssIds.length) {
+      const best = ssIds.map(id => p.ss?.[id]).filter(x => x !== undefined).sort((a, b) => b[0] - a[0] || b[1] - a[1])[0]
+      const rest = Object.fromEntries(Object.entries(m).filter(([k]) => k !== 'level' && k !== 'years'))
+      m = best ? { ...rest, level: best[0], years: best[1] } : rest
+    }
+    return [p.id, skillIds.length ? { ...m, ...techMetrics(p, skillIds, basis?.memberSkillIds ?? [], today) } : m]
+  }))
+}
+
+/** local: 추천 1명 = 후보 중 전체 구성원 평균 대비 가장 위 (지표마다 z 를 더함). 점수 없는 후보는 빼고, 동점이면 앞(검색 순위) */
+export function recommend(ids: string[], scores: Record<string, Record<string, number>>, keys: string[]) {
+  const pop = keys.map(k => Object.values(scores).map(s => s[k]).filter(Number.isFinite))
+  let best: string | null = null, top = -Infinity
+  for (const id of ids) {
+    const s = scores[id]
+    if (!s || !keys.every(k => Number.isFinite(s[k]))) continue
+    const z = keys.reduce((a, k, i) => a + zScore(s[k], pop[i]), 0)
+    if (z > top) { top = z; best = id }
+  }
+  return best
+}
 
 /** 비교 결과: 직무별 경력 ±2년 구성원과 같은 직무등급 구성원의 스킬셋 수준 평균. 성장 점검(그래프 데이터)도 같은 계산을 씀 */
 export function levelResult(skillset: { id: string; name: string; job: string }, target: Holder, holders: Holder[]) {
@@ -35,7 +92,7 @@ export function levelResult(skillset: { id: string; name: string; job: string },
     skillset, target, holders,
     band: { from, to, n: peers.length, mean, sd, median: sorted.length % 2 ? sorted[k] : (sorted[k - 1] + sorted[k]) / 2,
       below: peers.filter(l => l < target.level).length + peers.filter(l => l === target.level).length / 2 },
-    z: sd ? (target.level - mean) / sd : 0, overall: { n: holders.length, mean: avg(holders.map(h => h.level)) },
+    z: zScore(target.level, peers), overall: { n: holders.length, mean: avg(holders.map(h => h.level)) },
     grade: { n: same.length, mean: avg(same) },
   }
 }
