@@ -204,6 +204,13 @@ export function sendToHr(userId: string, id: string, levelReason: string) {
   }), item => item.normalized ?? {})
 }
 
+/** 다른 창에서 이 사용자의 경력 데이터가 바뀌면 알린다. storage 이벤트는 값을 바꾼 창에는 오지 않는다. */
+export function onCareerChange(userId: string, listener: () => void): () => void {
+  const handle = (event: StorageEvent) => { if (event.key === storageKey(userId)) listener() }
+  window.addEventListener('storage', handle)
+  return () => window.removeEventListener('storage', handle)
+}
+
 export function markRevisionsSeen(userId: string, ids: string[]) {
   const { entries, submissions } = readCareer(userId)
   storeCareer(userId, entries, submissions.map(row => ids.includes(row.id) ? { ...row, revisionSeen: true } : row))
