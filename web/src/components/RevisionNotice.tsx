@@ -21,16 +21,25 @@ export function RevisionNotice({ userId }: { userId: string }) {
   const { loading, data: initial } = query
 
   // 접속 모달의 조회가 끝난 뒤부터 확인한다. 모달로 알릴 건은 토스트로 한 번 더 띄우지 않는다.
+  // 토스트로 알린 건은 확인 처리하므로, 화면이 가려져 있는 동안은 확인하지 않고 다시 보일 때 확인한다.
   useEffect(() => {
     if (loading) return
     const known = (initial ?? []).map(item => item.id)
     let active = true
-    const check = () => void takeNewRevisionNotices(userId, known).then(fresh => {
-      known.push(...fresh.map(item => item.id))
-      if (active && fresh.length) setArrived(shown => [...fresh, ...shown])
-    }).catch(() => { /* 다음 확인 때 다시 시도한다 */ })
+    const check = () => {
+      if (document.visibilityState !== 'visible') return
+      void takeNewRevisionNotices(userId, known).then(fresh => {
+        known.push(...fresh.map(item => item.id))
+        if (active && fresh.length) setArrived(shown => [...fresh, ...shown])
+      }).catch(() => { /* 다음 확인 때 다시 시도한다 */ })
+    }
     const stop = watchRevisionNotices(userId, check)
-    return () => { active = false; stop() }
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      active = false
+      stop()
+      document.removeEventListener('visibilitychange', check)
+    }
   }, [userId, loading, initial])
 
   async function close(revise: boolean) {
