@@ -51,8 +51,9 @@
     }))]));
     const job = id => STD.member[id]?.jobs[0] || [];  // [직무, 직무등급, 스킬셋, 스킬셋 수준, 직무별 경력]
     const ROLES = new Set(Object.values(H).flatMap(hs => hs.flatMap(h => h.roles)));
-    // 역할은 그래프 데이터에 노드가 없어 'role:PL' 같은 노드를 만들어 씀
-    const node = id => id.startsWith('role:') ? { id, t: 'role', l: id.slice(5) } : N[id];
+    // 역할·투입 시점·팀은 그래프 데이터에 노드가 없어 'role:PL' · 'time:2026-10' · 'team:my' 같은 노드를 만들어 씀
+    const MADE = { role: v => v, time: v => `${v} 투입 가능`, team: () => '내 팀' };
+    const node = id => { const [k, v] = id.split(/:(.*)/); return MADE[k] && v ? { id, t: k, l: MADE[k](v) } : N[id]; };
     const label = id => node(id)?.l ?? id;
 
     // ---------- 해석 (AI POST /api/v1/chat 목업) ----------
@@ -76,6 +77,11 @@
         if (!rest.includes(p.l.toLowerCase())) continue;
         add(FIELD[p.t], p.id, p.l); rest = rest.replace(p.l.toLowerCase(), ' § ');  // § = 이미 이름으로 읽은 자리
       }
+      // 한글·띄어쓰기 역할 이름("데이터 엔지니어", "프론트엔드 개발자")도 질문에 그대로 있으면 먼저. PL·PM 같은 짧은 약어는 낱말 단위로만
+      for (const role of [...ROLES].filter(r => r.length >= 4 || /[가-힣]/.test(r)).sort((a, b) => b.length - a.length)) {
+        if (!rest.includes(role.toLowerCase())) continue;
+        add('roleIds', 'role:' + role, role); rest = rest.replace(role.toLowerCase(), ' § ');
+      }
       const id = /\b[a-z]?(\d{3})\b/i.exec(rest);  // V001 · P001 → 그래프 사번 P001
       if (id && N['P' + id[1]]) { add('employeeIds', 'P' + id[1], id[0].toUpperCase()); rest = rest.replace(id[0], ' § '); }
       let prev = false;  // 앞 낱말이 이름이었나 (뒤에 붙은 일반어는 이름의 일부)
@@ -83,13 +89,13 @@
         const t = word.length > 2 ? word.replace(JOSA, '') : word;
         if (t === '§') { prev = true; continue; }
         if (ASK[t]) { if (!prev) expand.push(...ASK[t]); prev = false; continue; }
-        if (WORK[t]) { add('jobIds', WORK[t], word); prev = true; continue; }
-        if (ROLES.has(t.toUpperCase())) { add('roleIds', 'role:' + t.toUpperCase(), word); prev = true; continue; }
+        if (WORK[t]) { add('jobIds', WORK[t], word); prev = t === word; continue; }
+        if (ROLES.has(t.toUpperCase())) { add('roleIds', 'role:' + t.toUpperCase(), word); prev = t === word; continue; }
         const hit = t.length >= 2 ? find(t, ['tech', 'client', 'domain', 'job']) : [];
         hit.forEach(n => add(FIELD[n.t], n.id, word));
         // 영문 낱말인데 표준에 없으면 확인하지 못한 조건 (조건에 넣지 않음: 틀린 ID 로 거르는 것보다 빼는 쪽)
         if (!hit.length && /^[a-z][a-z0-9.+#-]*$/.test(t)) resolved.push({ text: word, field: null, standardIds: [], status: 'unresolved' });
-        prev = hit.length > 0;
+        prev = hit.length > 0 && t === word;  // 조사가 붙은 이름("개발자의") 뒤의 일반어는 펼칠 정보
       }
       // 시점·경력 (askedAt 기준)
       const mon = /(\d{1,2})월/.exec(raw), career = /(\d+)\s*년\s*(차\s*)?이상/.exec(raw);
@@ -108,7 +114,7 @@
         : has('projectIds') && !others.length ? 'project_review'
         : has('clientIds') || has('projectIds') ? 'similar_experience'
         : others.length ? 'employee_search' : null;
-      if (!purpose) return { type: 'notice', reason: expand.length || /다음\s*주/.test(raw) ? 'NOT_FOUND' : 'OUT_OF_SCOPE', resolved };
+      if (!purpose) return { type: 'notice', reason: expand.length || resolved.length || /다음\s*주/.test(raw) ? 'NOT_FOUND' : 'OUT_OF_SCOPE', resolved };
       if (purpose === 'short_term_support') { where.teamIds = ['my-team']; where.availability ||= { from: month(TODAY, 0), to: month(TODAY, 1) }; }
       const [defExpand, view] = DEFAULT[purpose];
       const q = { type: 'query', searchType: purpose, where, expand: uniq(expand.length ? expand : defExpand), view, limit: LIMIT, resolved };
@@ -172,17 +178,23 @@
       const nodes = new Map(), edges = [];
       const put = (id, role, extra = {}) => { if (!nodes.has(id)) nodes.set(id, { id, type: node(id).t, label: label(id), role, ...extra }); return nodes.get(id); };
       conds.filter(([f]) => f !== 'employeeIds').forEach(([, v]) => put(v, 'condition'));
+      // 투입 시점·팀도 조건이라 노드로 (사람이 그 조건을 만족한다는 선을 그림)
+      const extra = [where.availability && 'time:' + where.availability.from, where.teamIds && 'team:my'].filter(Boolean);
+      extra.forEach(v => put(v, 'condition'));
       top.forEach((r, i) => {
         const [j, g, s, l] = job(r.employeeId);
         put(r.employeeId, 'result', { rank: i + 1, tip: [j, g, s && `${s} Lv.${l}`].filter(Boolean).join(' · ') });
         // 조건 ↔ 사람: 만족한 조건마다 선 하나 (근거 프로젝트는 선에 담음)
         r.reasons.filter(x => x.standardId && nodes.get(x.standardId)?.role === 'condition')
           .forEach(x => edges.push({ source: r.employeeId, target: x.standardId, type: x.field, projectIds: x.projectIds }));
+        extra.forEach(v => edges.push({ source: r.employeeId, target: v, type: v.split(':')[0] }));
         const [, grade] = job(r.employeeId);
         res.results.push({
           employeeId: r.employeeId, label: r.employeeId, sub: nodes.get(r.employeeId).tip, grade,
           reasons: r.reasons.map(x => x.value ?? `${FIELD_NAME[x.field]} ${x.name}${x.projectIds.length ? ` · ${x.projectIds.length}건` : ''}`),
-          state: r.now ? `투입 중 · ${r.now.end} 종료` : '대기 중',
+          // 추천 근거: 만족한 조건마다 근거 프로젝트 (카드의 이력 펼치기 첫 칸)
+          basis: r.reasons.map(x => ({ kind: x.value ? '투입 시점' : FIELD_NAME[x.field], name: x.value ?? x.name, n: x.projectIds?.length || 0, projects: (x.projectIds || []).slice(0, 3).map(label) })),
+          state: r.now ? `투입 중 · ${r.now.end} 종료` : '대기 중', career: career(r.employeeId),
         });
       });
       // 사람 → 펼칠 정보: 후보를 모아 여러 사람이 공유하는 것부터 EXPAND_MAX 개만 노드로
@@ -209,6 +221,18 @@
         .filter(h => kind !== 'tech' || fit(h));
       const pick = { proj: h => [h.proj], tech: h => h.techs, role: h => h.roles.map(r => 'role:' + r), domain: h => h.domains, client: h => h.clients }[kind];
       return uniq(hs.flatMap(pick)).filter(v => node(v)).slice(0, n);
+    }
+    // 사람별 이력: 경력 입력 화면과 같은 섹션 구조(CareerEntries)로 → 채팅 패널이 이력서처럼 그림
+    function career(id) {
+      const rows = (list, key) => list.map((values, i) => ({ id: `${id}-${key}-${i}`, values }));
+      const m = STD.member[id] || { jobs: [], skills: [] }, names = ids => ids.map(label).filter(Boolean).join(', ');
+      return {
+        jobs: rows(m.jobs.map(([j, g, sk, l, c]) => ({ 직무: j, 직무등급: g, 스킬셋: sk, '스킬셋 수준': `Lv.${l}`, '직무별 경력': c })), 'job'),
+        projects: rows([...H[id]].sort((a, b) => b.start.localeCompare(a.start)).map(h => ({
+          프로젝트명: h.name, 고객사: names(h.clients), 도메인: names(h.domains), '수행 역할': h.roles.join(', '), 시작일: h.start, 종료일: h.end, '프로젝트 사용 기술': names(h.techs),
+        })), 'proj'),
+        skills: rows(m.skills.map(([t, l]) => ({ '보유 기술': t, 숙련도: l })), 'skill'),
+      };
     }
     // 성장 점검 비교 자료: 같은 스킬셋 보유자 (직무별 경력 × 스킬셋 수준). 계산·그림은 채팅 패널(SkillLevel)
     function compare(id) {

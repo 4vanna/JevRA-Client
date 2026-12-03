@@ -1,4 +1,6 @@
+import type { CareerEntries } from '../../config/careerFields'
 import styles from './GraphPage.module.css'
+import { RecCard, type Card } from './GraphScenario'
 import { LevelAnswer } from './SkillLevel'
 import { levelResult, type Holder } from './skillLevelData'
 
@@ -10,10 +12,24 @@ export type Reply = {
   label?: string; reason?: string; question?: string; options?: Option[]; pending?: unknown; total?: number
   query?: { searchType: string; expand: string[]; view: string; limit: number }
   resolved?: { text: string; field: string | null; name?: string; status: string }[]
-  results?: { employeeId: string; label: string; sub: string; reasons: string[]; state: string }[]
+  results?: Result[]
   aggregate?: { kind: string; field: string; name: string; items: { id: string; label: string; n: number; pct: number }[] }
   compare?: { skillset: { id: string; name: string; job: string }; target: Holder; holders: Holder[] }
 }
+
+type Result = {
+  employeeId: string; label: string; sub: string; reasons: string[]; state: string; career: CareerEntries
+  basis: { kind: string; name: string; n: number; projects: string[] }[]
+}
+// API 결과 한 명 → 발표 시나리오와 같은 추천 카드 (만족한 조건 = 칩, 추천 근거 = 조건마다 근거 프로젝트)
+const resultCard = (p: Result, i: number): Card => ({
+  id: p.employeeId, name: p.label, rank: i + 1, meta: p.sub, fit: ['현재', p.state],
+  chips: p.reasons.map(t => ({ t, hit: true })),
+  basis: { title: '추천 근거 · 만족한 조건', rows: p.basis.map(b => ({
+    kind: b.kind, note: b.n ? `근거 프로젝트 ${b.n}건` : '', text: <><b>{b.name}</b>{b.projects.length > 0 && <> · {b.projects.join(', ')}{b.n > b.projects.length && ' …'}</>}</>,
+  })) },
+  career: p.career,
+})
 
 const NOTICE: Record<string, string> = {
   OUT_OF_SCOPE: '인재 탐색과 관련 없는 질문이라 답할 수 없어요. 채용·교육 판단, 급여·평가·근태·개인정보는 다루지 않아요.',
@@ -22,8 +38,8 @@ const NOTICE: Record<string, string> = {
 }
 const EXPAND: Record<string, string> = { tech: '보유 기술', role: '역할', domain: '도메인', client: '고객사', proj: '프로젝트' }
 
-export function ReplyCard({ r, sel, onPick, onOption }: {
-  r: Reply; sel: string | null; onPick: (id: string) => void; onOption: (o: Option, pending: unknown) => void
+export function ReplyCard({ r, sel, onSelect, onExpand, onOption }: {
+  r: Reply; sel: string | null; onSelect: (id: string) => void; onExpand: (c: Card) => void; onOption: (o: Option, pending: unknown) => void
 }) {
   if (r.type === 'notice') return <p>{NOTICE[r.reason ?? ''] ?? '잠시 후 다시 물어봐 주세요.'}</p>
   if (r.type === 'clarify') return (
@@ -63,13 +79,7 @@ export function ReplyCard({ r, sel, onPick, onOption }: {
       {!r.aggregate && !lv && (
         <section className={styles.block}>
           <h4>{results.length ? `조건에 맞는 ${r.total}명${r.total! > results.length ? ` 중 ${results.length}명` : ''}` : '조건에 맞는 사람이 없어요'}</h4>
-          {results.map((p, i) => (
-            <button type="button" key={p.employeeId} className={`${styles.item} ${sel === p.employeeId ? styles.recOn : ''}`}
-              aria-pressed={sel === p.employeeId} onClick={() => onPick(p.employeeId)}>
-              <b>{i + 1}. {p.label}</b> <small>{p.sub}</small>
-              <span className={styles.skills}>{p.reasons.map(c => <span key={c} className={styles.hit}>{c}</span>)}<span>{p.state}</span></span>
-            </button>
-          ))}
+          {results.map((p, i) => <RecCard key={p.employeeId} c={resultCard(p, i)} on={sel === p.employeeId} onSelect={onSelect} onExpand={onExpand} />)}
         </section>
       )}
       {!r.aggregate && <p className={styles.rule}>그래프의 노드를 누르면 근거 경로를 강조하고, 한 번 더 누르면 그 노드로 이어서 물어봐요.</p>}

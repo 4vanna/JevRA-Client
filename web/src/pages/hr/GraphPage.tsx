@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react'
 import styles from './GraphPage.module.css'
-import { RecCard, ScenarioAnswer } from './GraphScenario'
+import { RecCard, ScenarioAnswer, type Card } from './GraphScenario'
 import { ReplyCard, type Option, type Reply } from './GraphView'
-import { PEOPLE, SCENARIO_Q, scenarioGraph } from './scenarioData'
+import { SCENARIO_Q, scenarioGraph } from './scenarioData'
 import { LevelAnswer } from './SkillLevel'
 import { LEVEL, LEVEL_Q, type LevelResult } from './skillLevelData'
 
@@ -46,7 +46,7 @@ export function GraphPage() {
   const [sel, setSel] = useState<string | null>(null) // 시나리오에서 고른 사람 (그래프 ↔ 카드 공유)
   const [open, setOpen] = useState(false) // 처음엔 그래프만, 말풍선 버튼으로 채팅을 그래프 위에 띄움
   const [width, setWidth] = useState(400) // 왼쪽 손잡이로 넓혀 이력서 보기
-  const [full, setFull] = useState<string | null>(null) // 채팅창 전체로 크게 본 사람 카드
+  const [full, setFull] = useState<Card | null>(null) // 채팅창 전체로 크게 본 사람 카드
   const placeholder = useExamplePlaceholder(open && !input && !messages.length) // 첫 질문 전까지만 예시
 
   useEffect(() => { // 채팅창이 열리면 그래프를 살짝 왼쪽으로
@@ -92,14 +92,10 @@ export function GraphPage() {
     setSel(next)
     frame.current?.contentWindow?.postMessage({ type: 'scFocus', id: next }, '*')
   }
-  function pick(id: string) { // 결과 항목 클릭 → 그래프에서 그 사람 근거 경로 강조
-    setSel(id)
-    frame.current?.contentWindow?.postMessage({ type: 'scFocus', id }, '*')
-  }
   const submit = (e: FormEvent) => { e.preventDefault(); ask(input) }
-  function expand(id: string) { // 크게 보기: 그 사람 근거 줄기도 함께 강조
-    setFull(id)
-    if (sel !== id) select(id)
+  function expand(c: Card) { // 크게 보기: 그 사람 근거 줄기도 함께 강조
+    setFull(c)
+    if (sel !== c.id) select(c.id)
   }
   function reset() {
     setFull(null)
@@ -115,7 +111,6 @@ export function GraphPage() {
     h.onpointerup = () => { h.onpointermove = null }
   }
 
-  const fullP = full ? PEOPLE.find(p => p.id === full) : undefined
   return (
     <div className={styles.page}>
       <iframe ref={frame} className={styles.graph} src="./graph/index.html" title="인재 관계 그래프" />
@@ -143,18 +138,18 @@ export function GraphPage() {
             <div key={i} className={m.role === 'user' ? styles.user : styles.bot}>
               {m.text && <p>{m.text}</p>}
               {m.scenario ? <ScenarioAnswer sel={sel} onSelect={select} onExpand={expand} />
-                : m.reply ? <ReplyCard r={m.reply} sel={i === messages.length - 1 ? sel : null} onPick={pick} onOption={(option, pending) => ask(option.label, { option, pending })} />
+                : m.reply ? <ReplyCard r={m.reply} sel={i === messages.length - 1 ? sel : null} onSelect={select} onExpand={expand} onOption={(option, pending) => ask(option.label, { option, pending })} />
                 : m.level && <LevelAnswer r={m.level} />}
             </div>
           ))}
           {waiting && <div className={`${styles.bot} ${styles.typing}`} role="status" aria-label="답변 작성 중"><i /><i /><i /></div>}
         </div>
-        {fullP && (
+        {full && (
           <div className={styles.fullView}>
             <button className={`${styles.icon} ${styles.shrink}`} onClick={() => setFull(null)} aria-label="작게 보기" title="작게 보기">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" /></svg>
             </button>
-            <RecCard key={fullP.id} p={fullP} on={sel === fullP.id} onSelect={select} full />
+            <RecCard key={full.id} c={full} on={sel === full.id} onSelect={select} full />
           </div>
         )}
         <form className={styles.composer} onSubmit={submit}>

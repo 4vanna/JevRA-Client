@@ -253,13 +253,13 @@ const SPIN = 2 * Math.PI / (360 * 60);  // rad/tick, 360초에 한 바퀴 (60fps
 const css = getComputedStyle(document.documentElement), tok = k => css.getPropertyValue('--n-' + k).trim();
 const COLOR = { job: tok('job'), tech: tok('skill'), client: tok('company'), done: tok('project'), active: tok('project-active'), person: tok('person'), busy: tok('person-active') };
 // 노드 종류: 색 + 아이콘(Material Symbols) + 이름. 데이터는 standard.yml에서 만든 graph-data.js(STD)
-COLOR.domain = tok('domain'); COLOR.cgroup = tok('cgroup'); COLOR.tkind = tok('tkind'); COLOR.career = '#64748b'; COLOR.role = '#b45309';
-const KIND = { cgroup: ['고객사 그룹', 'corporate_fare'], tkind: ['기술 분류', 'stacks'], domain: ['도메인', 'category'], job: ['직무', 'work'], client: ['고객사', 'apartment'], proj: ['프로젝트', 'folder_open'], tech: ['기술', 'code'], person: ['구성원', 'person'], career: ['경력 기록', 'description'], role: ['역할', 'badge'] };
+COLOR.domain = tok('domain'); COLOR.cgroup = tok('cgroup'); COLOR.tkind = tok('tkind'); COLOR.career = '#64748b'; COLOR.role = '#b45309'; COLOR.time = '#0891b2'; COLOR.team = '#475569';
+const KIND = { cgroup: ['고객사 그룹', 'corporate_fare'], tkind: ['기술 분류', 'stacks'], domain: ['도메인', 'category'], job: ['직무', 'work'], client: ['고객사', 'apartment'], proj: ['프로젝트', 'folder_open'], tech: ['기술', 'code'], person: ['구성원', 'person'], career: ['경력 기록', 'description'], role: ['역할', 'badge'], time: ['투입 시점', 'event'], team: ['팀', 'groups'] };
 // 관계 종류별 선 색 (양 끝 노드 종류로 정함)
 const REL = { 'person-proj': ['참여', '#16a34a'], 'job-person': ['직무', '#0d9488'], 'person-tech': ['보유 기술', '#2f6fed'], 'proj-tech': ['사용 기술', '#60a5fa'],
   'client-proj': ['고객사', '#7c3aed'], 'domain-proj': ['도메인', '#db2777'],
   'cgroup-client': ['고객사 그룹', '#4c1d95'], 'tech-tkind': ['기술 분류', '#1e3a8a'],
-  'person-role': ['역할', '#b45309'], 'client-person': ['고객사 경험', '#7c3aed'], 'domain-person': ['도메인 경험', '#db2777'] };
+  'person-role': ['역할', '#b45309'], 'person-time': ['투입 가능', '#0891b2'], 'person-team': ['팀원', '#475569'], 'client-person': ['고객사 경험', '#7c3aed'], 'domain-person': ['도메인 경험', '#db2777'] };
 const relOf = l => { const a = l.source.type, b = l.target.type; return REL[a < b ? a + '-' + b : b + '-' + a] || ['관계', '#94a3b8']; };
 const nodeColor = n => n.color ? n.color : n.type === 'proj' ? (n.busy ? COLOR.active : COLOR.done) : n.type === 'person' ? (n.busy ? COLOR.busy : COLOR.person) : COLOR[n.type];
 const kindOf = n => KIND[n.type];
@@ -391,6 +391,7 @@ function initGraph() {
     const [x, y] = at(e);
     drag = G.drag = hit(x, y);
     moved = false;
+    if (drag && G.sc?.pull) sim.force('link').strength(G.sc.pull);  // 챗봇 결과: 끄는 동안만 선이 이웃을 당김
     if (!drag) pan = { x: e.clientX - G.px, y: e.clientY - G.py, sx: e.clientX, sy: e.clientY };
     canvas.setPointerCapture(e.pointerId);
   };
@@ -424,6 +425,7 @@ function initGraph() {
     }
     else if (!moved) { G.focusNode = drag; magnetize(q.value); }  // 배경 노드도 클릭 가능 (시나리오 중이면 시나리오를 닫고 그 노드로)
     if (drag.level) { drag.fx = drag.fy = null; }  // 자석(level 0)은 놓은 자리에 고정
+    if (G.sc?.pull) { sim.force('link').strength(0); sim.alpha(.5); }  // 놓으면 선 힘을 끄고 제자리(동심원)로
     drag = G.drag = null;
   };
 
@@ -566,8 +568,8 @@ function draw() {
   // 평소(대기 화면)엔 선 없음. 검색·클릭·호버할 때만 관계선
   for (const l of active) {
     if (l.color) {  // 시나리오 근거 선
-      const on = !f || f.has(l.p);
-      ctx.setLineDash(l.dash ? [5 / G.k, 4 / G.k] : []); line(ctx, l, hexA(l.color, on ? .9 : .1), on && f ? l.w + 1 : l.w); ctx.setLineDash([]);
+      const on = !f || f.has(l.p), soft = G.sc?.result && !f;  // 챗봇 결과는 평소 선을 옅게, 고르면 그 사람 선만 진하게
+      ctx.setLineDash(l.dash ? [5 / G.k, 4 / G.k] : []); line(ctx, l, hexA(l.color, on ? (soft ? .4 : .9) : .06), on && f ? l.w + 1 : l.w); ctx.setLineDash([]);
       continue;
     }
     const near = Math.min(l.source.level, l.target.level) === 0;
@@ -830,7 +832,7 @@ function showScenario(sc) {
   });
   const by = Object.fromEntries(own.map(n => [n.sc.id, n]));
   const gx = Math.min(300, (w - 240) / 3), gy = Math.min(150, (h - 200) / 3);
-  const X = n => (n.sc.col - 1.5) * gx, Y = n => n.sc.row * gy;
+  const X = n => n.sc.x ?? (n.sc.col - 1.5) * gx, Y = n => n.sc.y ?? n.sc.row * gy;  // 좌표(x·y)를 주면 그 자리, 아니면 열·행
   nodes.forEach(n => { n.level = 3; n.r = 2; n.room = 0; });
   own.forEach(n => {
     n.level = n.sc.main ? 0 : 1; n.hidden = false; n.r = n.sc.r || (n.sc.main ? 22 : 14); n.fx = n.fy = null;
@@ -839,13 +841,17 @@ function showScenario(sc) {
   own.filter(n => n.sc.main).forEach(n => { n.fx = X(n); n.fy = Y(n); });
   G.active = sc.links.map(l => ({ source: by[l.s], target: by[l.t], color: l.color, dash: l.dash, w: l.w, p: l.p }));
   sim.nodes(nodes);
-  sim.force('link').links(G.active).distance(gx * .9).strength(.05);
-  sim.force('x').x(n => n.sc ? X(n) : 0).strength(n => n.sc ? .3 : .03);
-  sim.force('y').y(n => n.sc ? Y(n) : 0).strength(n => n.sc ? .3 : .03);
+  // 챗봇 결과: 자리(동심원)는 x·y 힘으로만 잡음 (밀어내기·충돌·선 힘이 있으면 동심원이 깨지고 서로 걸려 안 돌아옴)
+  // 선은 노드를 끄는 동안만 당김(G.sc.pull) → 이어진 노드가 따라오고, 놓으면 모두 제자리로
+  const R = !!sc.result, dist = l => Math.hypot(X(l.source) - X(l.target), Y(l.source) - Y(l.target));
+  G.sc.pull = R ? .25 : 0;
+  sim.force('link').links(G.active).distance(R ? dist : gx * .9).strength(R ? 0 : .05);
+  sim.force('x').x(n => n.sc ? X(n) : 0).strength(n => n.sc ? (R ? .12 : .3) : .03);
+  sim.force('y').y(n => n.sc ? Y(n) : 0).strength(n => n.sc ? (R ? .12 : .3) : .03);
   useCore(own);
-  sim.force('charge').strength(n => n.sc ? -250 : 0);  // 띠의 노드끼리는 밀지 않음
-  sim.force('collide').radius(n => n.sc ? n.r + 22 : 0).iterations(2);
-  G.bandR = Math.hypot(1.5 * gx + 130, gy + 70);  // 근거 열 배치 바깥 끝 + 이름표 여백
+  sim.force('charge').strength(n => n.sc && !R ? -250 : 0);  // 띠의 노드끼리는 밀지 않음
+  sim.force('collide').radius(n => n.sc && !R ? n.r + 22 : 0).iterations(2);
+  G.bandR = sc.band || Math.hypot(1.5 * gx + 130, gy + 70);  // 배치 바깥 끝 + 이름표 여백
   sim.force('radial').radius(n => dustR(n)).strength(n => n.sc ? 0 : .1);
   if (G.idle) saveHome();
   G.idle = false; G.manyLabels = false; G.tk = 1; G.autoFit = true; G.tpx = G.tpy = 0;
@@ -866,23 +872,54 @@ function clearScenario() {
 // 챗봇 질문 → api.js 가 해석(조건·찾는 것·펼칠 정보·보여주는 방식)·검색 → 응답의 graph 를 그대로 그리고, 응답 전체를 부모(챗봇 패널)에 보냄
 const API = JevApi.build(STD);
 const BADGE = { rank: '#facc15', expand: '#30332f' };
-// 응답 graph(nodes · edges)를 근거 줄기 배치로: 조건 열 → 결과(사람) 열 → 펼칠 정보 열. 선은 관계 종류 색, 사람 단위로 강조
+// 응답 graph(nodes · edges)를 동심원으로: 조건은 가운데, 결과(사람)는 안쪽 고리, 펼친 정보는 바깥 고리에서 이어진 사람 쪽 방향
+// 고리 반지름은 노드 사이가 최소 GAP px 이 되게 (이름표가 겹치지 않게). 선은 관계 종류 색, 사람 단위로 강조
+const GAP = 140;
 function showResult(graph) {
-  const COLS = ['condition', 'result', 'expand'].filter(r => graph.nodes.some(n => n.role === r));
-  const rows = {};
-  const sc = graph.nodes.map(d => {
-    const k = COLS.indexOf(d.role), list = graph.nodes.filter(n => n.role === d.role), i = list.indexOf(d), m = list.length;
-    rows[d.id] = (i - (m - 1) / 2) * Math.min(1, (d.role === 'expand' ? 3.4 : 2.6) / ((m - 1) || 1));
-    return { id: d.id, type: d.type, label: d.label.length > 18 ? d.label.slice(0, 17) + '…' : d.label, col: k + 1.5 - (COLS.length - 1) / 2, row: rows[d.id], main: d.role === 'condition', r: d.role === 'expand' ? 9 : undefined,
-      tip: d.tip || `${d.label.length > 18 ? d.label + ' · ' : ''}${(KIND[d.type] || ['관계'])[0]}${d.role === 'condition' ? ' · 조건' : d.role === 'expand' ? ' · 펼친 정보' : ''}`,
-      badge: d.rank ? String(d.rank) : d.badge || undefined, bc: d.rank ? BADGE.rank : BADGE.expand, bt: d.rank ? '#3d3300' : undefined };
-  });
   const type = Object.fromEntries(graph.nodes.map(n => [n.id, n.type]));
+  // 사람 고리 순서: 펼친 정보를 많이 공유하는 사람끼리 이웃하게 (선이 고리를 가로지르지 않게). 순위는 배지로 보임
+  const nb = id => new Set(graph.edges.filter(e => e.source === id && graph.nodes.find(n => n.id === e.target)?.role === 'expand').map(e => e.target));
+  const people = graph.nodes.filter(n => n.role === 'result'), chain = people.slice(0, 1);
+  while (chain.length < people.length) {
+    const last = nb(chain.at(-1).id), rest = people.filter(p => !chain.includes(p));
+    chain.push(rest.reduce((b, p) => [...nb(p.id)].filter(x => last.has(x)).length > [...nb(b.id)].filter(x => last.has(x)).length ? p : b));
+  }
+  const rings = [graph.nodes.filter(n => n.role === 'condition'), chain, graph.nodes.filter(n => n.role === 'expand')].filter(l => l.length);
+  const pos = {}, ang = {};
+  let R = 0;
+  rings.forEach((list, k) => {
+    const m = list.length;
+    R = k === 0 ? (m === 1 ? 0 : Math.max(70, m * 90 / (2 * Math.PI))) : Math.max(R + 150, m * GAP / (2 * Math.PI));
+    const near = list.map(d => {  // 바깥 고리: 이어진 안쪽 노드 각도의 평균 방향 (없으면 고르게)
+      const as = graph.edges.filter(e => e.target === d.id || e.source === d.id).map(e => ang[e.source === d.id ? e.target : e.source]).filter(a => a != null);
+      return d.role === 'expand' && as.length ? Math.atan2(as.reduce((s, a) => s + Math.sin(a), 0), as.reduce((s, a) => s + Math.cos(a), 0)) : null;
+    });
+    const even = i => -Math.PI / 2 + 2 * Math.PI * i / m;
+    if (near.every(a => a == null)) list.forEach((d, i) => ang[d.id] = even(i));
+    else {  // 고리에 같은 간격 자리를 만들고, 연결 많은 노드부터 원하는 방향에서 가장 가까운 빈자리에 (겹치지 않게)
+      const S = Math.max(m, Math.floor(2 * Math.PI * R / GAP)), free = new Set(Array.from({ length: S }, (_, i) => i));
+      const slot = i => -Math.PI / 2 + 2 * Math.PI * i / S, gap = (x, y) => Math.abs(Math.atan2(Math.sin(x - y), Math.cos(x - y)));
+      const deg = id => graph.edges.filter(e => e.source === id || e.target === id).length;
+      list.map((d, i) => [d.id, near[i] ?? even(i)]).sort((x, y) => deg(y[0]) - deg(x[0])).forEach(([id, want]) => {
+        const best = [...free].reduce((p, c) => gap(slot(c), want) < gap(slot(p), want) ? c : p);
+        free.delete(best); ang[id] = slot(best);
+      });
+    }
+    list.forEach(d => pos[d.id] = [R * Math.cos(ang[d.id]), R * Math.sin(ang[d.id])]);
+    if (!R) list.forEach(d => delete ang[d.id]);  // 가운데 노드는 방향이 없음 (바깥 고리를 고르게)
+  });
+  const sc = graph.nodes.map(d => ({
+    id: d.id, type: d.type, label: d.label.length > 16 ? d.label.slice(0, 15) + '…' : d.label, x: pos[d.id][0], y: pos[d.id][1],
+    main: d.role === 'condition' || rings[0][0] === d && rings[0].length === 1,
+    r: d.role === 'expand' ? 8 : d.role === 'result' && !(rings[0][0] === d && rings[0].length === 1) ? 12 : 22,  // 가운데 노드는 크게
+    tip: d.tip || `${d.label.length > 16 ? d.label + ' · ' : ''}${(KIND[d.type] || ['관계'])[0]}${d.role === 'condition' ? ' · 조건' : d.role === 'expand' ? ' · 펼친 정보' : ''}`,
+    badge: d.rank ? String(d.rank) : d.badge || undefined, bc: d.rank ? BADGE.rank : BADGE.expand, bt: d.rank ? '#3d3300' : undefined,
+  }));
   const links = graph.edges.map(e => {
     const [a, b] = [type[e.source], type[e.target]], rel = REL[a < b ? a + '-' + b : b + '-' + a] || ['관계', '#94a3b8'];
-    return { s: e.source, t: e.target, color: rel[1], w: 1.6, p: type[e.source] === 'person' ? e.source : e.target };
+    return { s: e.source, t: e.target, color: rel[1], w: 1.2, p: type[e.source] === 'person' ? e.source : e.target };
   });
-  showScenario({ nodes: sc, links, result: true });
+  showScenario({ nodes: sc, links, result: true, band: R + 90 });
 }
 function chat(req) {
   const r = API.chat(req);
