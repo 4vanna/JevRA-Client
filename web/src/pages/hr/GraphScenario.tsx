@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { sections, type CareerEntries, type Section } from '../../config/careerFields'
 import { templateGroups } from '../../domain/careerTemplate'
 import styles from './GraphPage.module.css'
+import { ProfileMarkdown } from '../../components/ProfileMarkdown'
 import { careerOf, EXCLUDED, FUNNEL, holds, PEOPLE, PROJECT, QUERY, RULE } from './scenarioData'
 
 /* 경력 입력 페이지에서 저장한 이력(template.md 섹션 구조)을 이력서처럼 그림. 섹션 이름·순서는 경력 입력과 같은 sections 정의를 씀 */
@@ -34,10 +35,11 @@ function Resume({ entries }: { entries: CareerEntries }) {
    발표 시나리오(PEOPLE)와 챗봇 목업 API 결과가 같은 카드를 씀: 각자 Card 로 바꿔 넘김 */
 export type Card = {
   id: string; name: string; rank: number; meta: string; score?: string
-  fit?: [label: string, text: string]; chips: { t: string; l?: string; hit?: boolean }[]
+  fit?: [label: string, text: string]; chips: { t: string; l?: string; hit?: boolean; kind?: string; color?: string }[]
   jev?: { conf: number; route: string; title: string }
   basis: { title: string; rows: { kind: string; note: ReactNode; route?: string; text: ReactNode }[]; std?: [kind: string, id: string, name: string][] }
   career: CareerEntries
+  profileId?: string   // local: 있으면 크게 보기(full)에서 경력 기술서 MD 전체 (서버). 카드 안 펼치기는 구조화 이력 그대로
 }
 type Person = (typeof PEOPLE)[number]
 const personCard = (p: Person): Card => ({
@@ -67,7 +69,12 @@ export function RecCard({ c, on, onSelect, onExpand, full }: { c: Card; on: bool
         {c.score && <strong>{c.score}</strong>}
       </button>
       {c.fit && <p className={styles.fit}><small>{c.fit[0]}</small> {c.fit[1]}</p>}
-      <p className={styles.skills}>{c.chips.map(x => <span key={x.t} className={x.hit ? styles.hit : ''}>{x.t}{x.l && <> <small>{x.l}</small></>}</span>)}</p>
+      {c.chips.length > 0 && <p className={styles.skills}>{c.chips.map(x => (
+        // local: color 가 있으면 종류(고객사·기술 …)를 글자 대신 색으로. 종류는 툴팁·스크린리더로
+        <span key={x.kind ? x.kind + x.t : x.t} className={x.hit && !x.color ? styles.hit : ''} title={x.kind}
+          aria-label={x.kind ? `${x.kind} ${x.t}` : undefined}
+          style={x.color ? { color: x.color, background: `${x.color}14`, boxShadow: `inset 0 0 0 1px ${x.color}33`, fontWeight: 600 } : undefined}>
+          {x.t}{x.l && <> <small>{x.l}</small></>}</span>))}</p>}
       {c.jev && (
         <div className={styles.jev} title={c.jev.title}>
           <span>Jev 확신도</span>
@@ -87,7 +94,7 @@ export function RecCard({ c, on, onSelect, onExpand, full }: { c: Card; on: bool
           ))}
           {c.basis.std && <p className={styles.std}>{c.basis.std.map(([k, id, name]) => <span key={k + name}><small>{k}{id && ` ${id}`}</small>{name}</span>)}</p>}
         </section>
-        <Resume entries={c.career} />
+        {full && c.profileId ? <ProfileMarkdown id={c.profileId} fallback={<Resume entries={c.career} />} /> : <Resume entries={c.career} />}
       </details>
     </article>
   )

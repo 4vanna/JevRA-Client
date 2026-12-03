@@ -5,6 +5,9 @@ import { ReplyCard, type Option, type Reply } from './GraphView'
 import { SCENARIO_Q, scenarioGraph } from './scenarioData'
 import { LevelAnswer } from './SkillLevel'
 import { LEVEL, LEVEL_Q, type LevelResult } from './skillLevelData'
+import { askChat } from '../../services/chat'
+import { loadGraph } from '../../services/graph'
+import { useServiceQuery } from '../../hooks/useServiceQuery'
 
 /* 인재 그래프 + 챗봇 (발표 시연용 시안)
    그래프: final_front/talent.html 2D 그래프를 public/graph 에 두고 iframe 으로 띄움.
@@ -48,6 +51,9 @@ export function GraphPage() {
   const [width, setWidth] = useState(400) // 왼쪽 손잡이로 넓혀 이력서 보기
   const [full, setFull] = useState<Card | null>(null) // 채팅창 전체로 크게 본 사람 카드
   const placeholder = useExamplePlaceholder(open && !input && !messages.length) // 첫 질문 전까지만 예시
+  // local: 배경 그래프는 Neo4j(서버). 받은 뒤 iframe 을 띄우고, iframe 은 parent.__JEVRA_GRAPH__ 를 읽음
+  const graph = useServiceQuery(loadGraph)
+  if (graph.data) (window as unknown as { __JEVRA_GRAPH__?: unknown }).__JEVRA_GRAPH__ = graph.data
 
   useEffect(() => { // 채팅창이 열리면 그래프를 살짝 왼쪽으로
     frame.current?.contentWindow?.postMessage({ type: 'inset', right: open ? width : 0 }, '*')
@@ -77,8 +83,14 @@ export function GraphPage() {
     setWaiting(true)
     setSel(null)
     const scenario = q === SCENARIO_Q, level = q === LEVEL_Q // 목업: 정확히 같은 문장만 고정 답변
-    if (!scenario && !level) { // 그 외는 챗봇 목업 API(그래프 iframe)에 물어봄 → 'reply' 메시지로 답이 옴. 고른 보기는 option·pending 그대로
-      setTimeout(() => frame.current?.contentWindow?.postMessage({ type: 'chat', question: q, ...chosen }, '*'), 700)
+    if (!scenario && !level) { // local: 서버 챗봇(AI 질문 해석 → 그래프 검색). 되묻기에서 고른 보기(chosen)는 보기·이어받을 상태를 함께 보냄
+      // local: 배경 그래프의 사람별 지표 → 질문 기준 스킬셋으로 추천 1명 고르기 (그래프는 산점도로 바뀜)
+      const people = (graph.data?.nodes ?? []).filter(n => n.m)
+      askChat(q, people, chosen).then(({ reply, graph }) => {
+        frame.current?.contentWindow?.postMessage({ type: 'result', graph }, '*')   // 그래프는 iframe 이 그림
+        setMessages(list => [...list, { role: 'bot', reply }])
+      }, () => setMessages(list => [...list, { role: 'bot', reply: { type: 'notice', reason: 'TEMPORARY_ERROR' } }]))
+        .finally(() => setWaiting(false))
       return
     }
     setTimeout(() => {
@@ -93,12 +105,20 @@ export function GraphPage() {
     frame.current?.contentWindow?.postMessage({ type: 'scFocus', id: next }, '*')
   }
   const submit = (e: FormEvent) => { e.preventDefault(); ask(input) }
+  // local: 크게 보기 → 채팅창을 화면의 70%로 넓혀 경력 기술서(MD)를 봄. 작게 보기면 원래 너비로
+  const page = useRef<HTMLDivElement>(null), narrow = useRef<number | null>(null)
+  function closeFull() {
+    setFull(null)
+    if (narrow.current != null) { setWidth(narrow.current); narrow.current = null }
+  }
   function expand(c: Card) { // 크게 보기: 그 사람 근거 줄기도 함께 강조
+    if (narrow.current == null) narrow.current = width
+    setWidth(w => Math.max(w, Math.round((page.current?.clientWidth ?? 0) * .7)))
     setFull(c)
     if (sel !== c.id) select(c.id)
   }
   function reset() {
-    setFull(null)
+    closeFull()
     setMessages([])
     setSel(null)
     frame.current?.contentWindow?.postMessage({ type: 'search', q: '' }, '*')
@@ -112,8 +132,10 @@ export function GraphPage() {
   }
 
   return (
-    <div className={styles.page}>
-      <iframe ref={frame} className={styles.graph} src="./graph/index.html" title="인재 관계 그래프" />
+    <div ref={page} className={styles.page}>
+      {graph.data ? <iframe ref={frame} className={styles.graph} src="./graph/index.html" title="인재 관계 그래프" />
+        : <p className={styles.graph} role="status" style={{ display: 'grid', placeItems: 'center' }}>
+          {graph.error ? '그래프를 불러오지 못했어요. 서버 연결을 확인해 주세요.' : '그래프를 불러오는 중…'}</p>}
       <button className={`${styles.fab} ${open ? styles.fabHide : ''}`} onClick={() => setOpen(true)} aria-label="챗봇 열기" title="JevRA 어시스턴트">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12Z" /></svg>
       </button>
@@ -146,7 +168,7 @@ export function GraphPage() {
         </div>
         {full && (
           <div className={styles.fullView}>
-            <button className={`${styles.icon} ${styles.shrink}`} onClick={() => setFull(null)} aria-label="작게 보기" title="작게 보기">
+            <button className={`${styles.icon} ${styles.shrink}`} onClick={closeFull} aria-label="작게 보기" title="작게 보기">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" /></svg>
             </button>
             <RecCard key={full.id} c={full} on={sel === full.id} onSelect={select} full />
