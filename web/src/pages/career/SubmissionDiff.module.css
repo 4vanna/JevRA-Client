@@ -57,5 +57,4 @@
 .deleted .cell, .deleted .value { text-decoration: line-through; }
 .level { justify-self: start; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; color: #8c6100; background: #fff1c7; white-space: nowrap; }
 .level strong { color: #262626; }
-.history { font-size: 11px; color: #c22929; white-space: nowrap; }
 @media (max-width: 760px) { .row { grid-template-columns: 26px repeat(auto-fit, minmax(80px, 1fr)) !important; } .line { flex-wrap: wrap; } .pair { flex-basis: 100% !important; } }
