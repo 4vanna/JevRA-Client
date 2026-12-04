@@ -174,3 +174,42 @@
 .lvVerdict[data-tone='low'] { color: #b91c1c; }
 .lvVerdict[data-tone='high'] { color: #1a7f37; }
 
+
+/* 챗봇 응답: 결과(사람) 목록 · 되묻기 보기 · 집계 막대 */
+.item, .bar { display: block; width: 100%; margin-top: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.item:hover, .bar:hover { border-color: #86c79a; }
+.item small { color: var(--mute); }
+.item .skills { margin-top: 4px !important; }
+.bar { display: grid; grid-template-columns: minmax(0, 1fr) 2fr auto; align-items: center; gap: 8px; padding: 5px 10px; }
+.bar > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar > i { height: 6px; border-radius: 3px; background: var(--auto); overflow: hidden; }
+.bar > i > i { display: block; height: 100%; background: #2f6fed; }
+.bar b { font-weight: 500; color: var(--mute); font-variant-numeric: tabular-nums; }
+
+/* local: 분포 트리맵 (Treemap.tsx). 좌표는 % 라 채팅창 너비를 따라감 */
+.treemap { position: relative; width: 100%; aspect-ratio: 16 / 9; margin-top: 8px; }
+.tile { position: absolute; box-sizing: border-box; border: 2px solid var(--card, #fff); border-radius: 8px; padding: 6px 10px;
+  display: flex; align-items: center; overflow: hidden; font: inherit; color: #1f2328; text-align: left; container-type: size;
+  transition: opacity .15s, transform .15s, box-shadow .15s, filter .15s; }
+button.tile { cursor: pointer; }
+button.tile:focus-visible, div.tile:focus-visible { outline: 2px solid #1f2328; outline-offset: -2px; }
+.treeLegend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; font-size: 12px; color: var(--mute); }
+.treeLegend i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 2px; vertical-align: -1px; }
+.bot:has(.treemap) { width: 100%; box-sizing: border-box; }   /* 말풍선이 내용 너비라 % 트리맵이 쪼그라듦 → 채팅창 너비로 */
+.tileDim { opacity: .35; }
+.tileOn { z-index: 2; transform: scale(1.03); filter: saturate(1.4) brightness(.97); box-shadow: 0 6px 16px rgb(0 0 0 / .18); }
+.treeTip { position: absolute; z-index: 3; transform: translate(-50%, calc(-100% - 8px)); pointer-events: none;
+  display: flex; flex-direction: column; gap: 2px; min-width: 120px; padding: 8px 10px; border-radius: 8px;
+  background: #1f2328; color: #fff; font-size: 12px; box-shadow: 0 6px 18px rgb(0 0 0 / .25); white-space: nowrap; }
+.treeTipBelow { transform: translate(-50%, 8px); }
+.treeTip b { font-size: 13px; }
+.treeTip small { color: #c9ced6; }
+.treeTip small i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 2px; }
+.treeLegend span { cursor: default; transition: opacity .15s; }
+.treeLegend small { color: var(--mute); opacity: .7; }
+/* 타일 글자: 타일(컨테이너) 안쪽 실제 크기에 맞춰 두 줄 → 한 줄 → 숨김 (숨기면 말풍선으로) */
+.tileBody { display: flex; flex-direction: column; gap: 4px; min-width: 0; width: 100%; }
+.tileBody b { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tileBody span { font-size: 13px; color: #3d4148; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@container (max-height: 44px) { .tileBody { flex-direction: row; align-items: baseline; gap: 6px; } }
+@container (max-height: 18px) or (max-width: 36px) or ((max-height: 44px) and (max-width: 96px)) { .tileBody { display: none; } }   /* 낮고 좁으면 한 줄도 안 들어감 */
