@@ -111,7 +111,6 @@ export function ReplyCard({ r, sel, onSelect, onExpand, onOption }: {
           })}
         </section>
       )}
-      {<p className={styles.rule}>그래프의 노드를 누르면 근거 경로를 강조하고, 한 번 더 누르면 그 노드로 이어서 물어봐요.</p>}
     </div>
   )
 }
