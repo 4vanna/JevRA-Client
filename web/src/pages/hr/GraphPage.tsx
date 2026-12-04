@@ -89,6 +89,8 @@ export function GraphPage() {
       askChat(q, people, chosen).then(({ reply, graph }) => {
         frame.current?.contentWindow?.postMessage({ type: 'result', graph }, '*')   // 그래프는 iframe 이 그림
         setMessages(list => [...list, { role: 'bot', reply }])
+        if (reply.aggregates) widen()                 // local: 분포(트리맵)는 채팅창을 넓혀 크게
+        else if (!full) restore()
       }, () => setMessages(list => [...list, { role: 'bot', reply: { type: 'notice', reason: 'TEMPORARY_ERROR' } }]))
         .finally(() => setWaiting(false))
       return
@@ -105,15 +107,21 @@ export function GraphPage() {
     frame.current?.contentWindow?.postMessage({ type: 'scFocus', id: next }, '*')
   }
   const submit = (e: FormEvent) => { e.preventDefault(); ask(input) }
-  // local: 크게 보기 → 채팅창을 화면의 70%로 넓혀 경력 기술서(MD)를 봄. 작게 보기면 원래 너비로
+  // local: 크게 보기·분포 답 → 채팅창을 화면의 70%로 넓힘 (경력 기술서 MD·트리맵). 작게 보기·다른 답이면 원래 너비로
   const page = useRef<HTMLDivElement>(null), narrow = useRef<number | null>(null)
-  function closeFull() {
-    setFull(null)
-    if (narrow.current != null) { setWidth(narrow.current); narrow.current = null }
-  }
-  function expand(c: Card) { // 크게 보기: 그 사람 근거 줄기도 함께 강조
+  function widen() { // 화면의 70%로 (원래 너비는 기억해 둠)
     if (narrow.current == null) narrow.current = width
     setWidth(w => Math.max(w, Math.round((page.current?.clientWidth ?? 0) * .7)))
+  }
+  function restore() {
+    if (narrow.current != null) { setWidth(narrow.current); narrow.current = null }
+  }
+  function closeFull() {
+    setFull(null)
+    restore()
+  }
+  function expand(c: Card) { // 크게 보기: 그 사람 근거 줄기도 함께 강조
+    widen()
     setFull(c)
     if (sel !== c.id) select(c.id)
   }
