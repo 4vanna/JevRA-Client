@@ -1,6 +1,7 @@
 // local: 챗봇 질문 → 서버 POST /api/v1/chat (AI 에이전트 → 그래프 검색 → 사람별 상세)
 // → 그래프 화면의 응답 모양(Reply)과 iframe 그래프(조건·결과·펼친 정보 노드)로 바꿈. 모양은 public/graph/api.js 목업과 같음
 import { api } from './api'
+import { getStandards } from './standards'
 import type { Reply } from '../pages/hr/GraphView'
 import { metricsFor, recommend, type Metrics, type Person } from '../pages/hr/skillLevelData'
 
@@ -45,7 +46,7 @@ const VIEW: Record<string, string> = { graph: 'graph', average: 'compare', aggre
 export const recKeys = (f?: Focus | null) => f?.via === '기술' && f.skillIds?.length ? ['techProjects', 'techYears'] : ['level', 'years']
 const REVIEW = new Set(['project_review', 'skill_distribution'])
 const NO_RANK = new Set([...REVIEW, 'growth_check'])   // 성장 확인: 한 명 + 평균 비교 (추천 없음)
-const PER = 3, EXPAND_MAX = 15, TOP = 10   // 사람마다 펼칠 정보 3개, 그래프에는 여러 사람이 공유하는 것부터 15개 (api.js와 같음)
+const PER = 3, EXPAND_MAX = 15, TOP = 10, AGG_MAX = 30   // 사람마다 펼칠 정보 3개, 그래프에는 여러 사람이 공유하는 것부터 15개 (api.js와 같음)
 
 const recent = (ps: Project[]) => [...ps].sort((a, b) => (b.start ?? '').localeCompare(a.start ?? ''))
 const uniq = <T,>(xs: T[]) => [...new Set(xs)]
@@ -170,6 +171,8 @@ export async function askChat(question: string, people: Person[] = [], chosen?: 
   }
 
   if (view === 'aggregate') {   // ponytail: 검색 결과(최대 20명) 안에서만 셈. 전사 집계는 BE 집계 쿼리가 생기면 교체
+    // 기술은 표준 표의 종류(프로그래밍 언어·클라우드 …)로 묶음. 보유기술(MS…)은 ID가 달라 이름으로 찾음
+    const kinds = new Map((await getStandards('skill').catch(() => [] as string[][])).flatMap(r => [[r[0], r[2]], [(r[1] ?? '').toLowerCase(), r[2]]]))
     reply.total = details.length
     reply.aggregates = (review ? expand : [expand[0] ?? 'tech']).map(kind => {   // 사람 수 = 그 기술·역할을 쓴 사람
       const count = new Map<string, { label: string; n: number }>()
@@ -178,7 +181,8 @@ export async function askChat(question: string, people: Person[] = [], chosen?: 
         count.set(id, { label, n: (count.get(id)?.n ?? 0) + 1 })
       }))
       return { kind, field: '', name: { tech: review ? '기술' : '보유 기술', proj: '프로젝트', role: '역할', domain: '도메인', client: '고객사' }[kind] ?? kind,
-        items: [...count].sort((x, y) => y[1].n - x[1].n).slice(0, 12).map(([id, c]) => ({ id, label: c.label, n: c.n, pct: c.n / (details.length || 1) })) }
+        items: [...count].sort((x, y) => y[1].n - x[1].n).slice(0, AGG_MAX).map(([id, c]) => ({ id, label: c.label, n: c.n, pct: c.n / (details.length || 1),
+          group: kind === 'tech' ? kinds.get(id) ?? kinds.get(c.label.toLowerCase()) : undefined })) }
     })
     if (!review || details.length > TOP) return { reply, graph: none }   // 점검은 그래프도 (사람 ─ 그 프로젝트에서 쓴 기술·역할). 10명 넘으면(전사 분포) 막대만
   }

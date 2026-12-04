@@ -3,6 +3,7 @@ import styles from './GraphPage.module.css'
 import { RecCard, type Card } from './GraphScenario'
 import { LevelAnswer } from './SkillLevel'
 import { levelResult, type Holder } from './skillLevelData'
+import { Treemap } from './Treemap'
 import type { Score, ScoreRow } from '../../services/chat'
 
 /* 챗봇 응답 하나를 그대로 그림 (JEV-141). 응답 모양은 public/graph/api.js 목업 = AI POST /api/v1/chat(query·clarify·notice) + BE 그래프 검색
@@ -16,7 +17,7 @@ export type Reply = {
   results?: Result[]
   recommend?: string   // local: 추천 1명 (산점도 ◆, 카드 '추천')
   score?: Score        // local: 조건별 적합도 (순위·근거·프롬프트·Jev 원본 답)
-  aggregates?: { kind: string; field: string; name: string; items: { id: string; label: string; n: number; pct: number }[] }[]   // 끝난 프로젝트 점검: 기술·역할 두 개
+  aggregates?: { kind: string; field: string; name: string; items: { id: string; label: string; n: number; pct: number; group?: string }[] }[]   // 끝난 프로젝트 점검: 기술·역할 두 개
   compare?: { skillset: { id: string; name: string; job: string }; target: Holder; holders: Holder[] }
 }
 
@@ -59,6 +60,8 @@ const NOTICE: Record<string, string> = {
   INVALID_INPUT: '질문은 2자 이상 500자 이하로 적어 주세요.',
   NO_TEAM: '로그인한 계정에 연결된 팀이 없어 팀원 안에서 찾을 수 없어요.',
 }
+// local: 트리맵 색 = 그래프 노드·칩 색 (public/graph/index.html --n-*, services/chat.ts CHIP_COLOR)
+const KIND_COLOR: Record<string, string> = { tech: '#2f6fed', role: '#b45309', domain: '#db2777', client: '#7c3aed', proj: '#3f3f3f' }
 const EXPAND: Record<string, string> = { tech: '보유 기술', role: '역할', domain: '도메인', client: '고객사', proj: '프로젝트' }
 
 export function ReplyCard({ r, sel, onSelect, onExpand, onOption }: {
@@ -94,13 +97,9 @@ export function ReplyCard({ r, sel, onSelect, onExpand, onOption }: {
       {r.aggregates?.map(ag => (
         <section key={ag.kind} className={styles.block}>
           <h4>{r.total}명이 쓴 {ag.name}{ag.field && ` · 막대를 누르면 그 ${ag.name}를 가진 사람`}</h4>
-          {ag.items.map(c => {
-            const bar = <><span>{c.label}</span><i><i style={{ width: `${c.pct * 100}%` }} /></i><b>{c.n}명 · {Math.round(c.pct * 100)}%</b></>
-            return ag.field
-              ? <button type="button" key={c.id} className={styles.bar}
-                  onClick={() => onOption({ label: c.label, searchType: 'employee_search', view: 'graph', expand: [], where: { [ag.field]: [c.id] } }, q)}>{bar}</button>
-              : <div key={c.id} className={styles.bar}>{bar}</div>
-          })}
+          {/* local: 분포 = 트리맵 (면적 = 사람 수, 기술은 종류별 색). 막대 목록 대신 */}
+          <Treemap items={ag.items} color={KIND_COLOR[ag.kind] ?? '#2f6fed'} onPick={ag.field
+            ? c => onOption({ label: c.label, searchType: 'employee_search', view: 'graph', expand: [], where: { [ag.field]: [c.id] } }, q) : undefined} />
         </section>
       ))}
       {!r.aggregates && !lv && (
