@@ -1,0 +1,61 @@
+.diff { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1; }
+.summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
+.nav { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.nav :global(.btn) { padding: 4px 10px; font-size: 11px; }
+.chip { padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; color: var(--mute); background: var(--recheck); }
+.addedChip { color: #1a853d; background: #e3f6e6; }
+.deletedChip { color: #c22929; background: #fdeaea; }
+.levelChip { color: #8c6100; background: #fff1c7; }
+
+.scrollArea { position: relative; flex: 1; display: flex; min-height: 0; }
+/* 스크롤바 옆 변경 위치 표시 */
+.rail { position: absolute; top: 1px; right: 1px; bottom: 1px; width: 12px; pointer-events: none; }
+.mark { position: absolute; right: 0; width: 12px; height: 3px; padding: 0; border: 0; border-radius: 1px; pointer-events: auto; cursor: pointer; }
+.addedMark { background: #2ea854; }
+.deletedMark { background: #e04d4d; }
+.scroll {
+  flex: 1; min-height: 240px; max-height: max(240px, calc(100vh - 330px)); overflow-x: hidden; overflow-y: auto;
+  border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card);
+}
+/* 세로 스크롤바 (Figma 08-1: 6px, 막대 #b8b8b8, 트랙 #f0f0f0) */
+.scroll::-webkit-scrollbar { width: 12px; }
+.scroll::-webkit-scrollbar-track { background: #f0f0f0; border: 3px solid var(--card); border-radius: 6px; }
+.scroll::-webkit-scrollbar-thumb { background: #b8b8b8; border: 3px solid transparent; border-radius: 6px; background-clip: padding-box; }
+.scroll::-webkit-scrollbar-thumb:hover { background-color: #9a9a9a; }
+@supports not selector(::-webkit-scrollbar) { .scroll { scrollbar-width: thin; scrollbar-color: #b8b8b8 #f0f0f0; } }
+/* 첫 제출은 요약 줄·설명이 없어 그만큼 내용 영역을 늘린다(08-3). */
+.firstDiff .scroll { max-height: max(240px, calc(100vh - 258px)); }
+.section h3 {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px;
+  margin: 0; padding: 9px 12px; font-size: 13px; color: #4d4d4d; background: #f5f5f5;
+}
+.section h3.changedTitle { color: #1a1a1a; background: #ececec; }
+.section h3.changedTitle::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #f29a1a; }
+.badges { display: flex; gap: 6px; margin-left: auto; }
+.sameChip { color: #808080; background: #ebebeb; }
+.partTitle { margin: 0; padding: 10px 0 4px 26px; font-size: 11px; font-weight: 700; color: #666; }
+
+/* 표 줄: 부호 26px + 열 너비는 Figma 08-1 기준 */
+.row { display: grid; align-items: center; padding: 9px 12px 9px 0; border-top: 1px solid #f0f0f0; font-size: 12px; color: #4d4d4d; }
+.row.head { padding-block: 6px; border-top: 0; font-size: 10px; font-weight: 500; color: #8c8c8c; }
+.cell { min-width: 0; padding-right: 8px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.sign { display: flex; justify-content: center; font-size: 14px; font-weight: 700; line-height: 16px; }
+
+/* 이름·값 쌍 줄 (프로필 요약·프로젝트·핵심역량) */
+.item { display: grid; gap: 6px; padding: 8px 12px 10px 0; border-top: 1px solid #f0f0f0; }
+.line { display: flex; align-items: flex-start; }
+.line > .sign { flex: 0 0 26px; }
+.pair { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; flex: 0 1 auto; min-width: 0; }
+.label { font-size: 11px; font-weight: 500; color: #8c8c8c; }
+.value { font-size: 12px; color: #4d4d4d; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.added { background: #e3f6e6; box-shadow: inset 4px 0 #2ea854; }
+.added .sign, .added .label { color: #1a853d; }
+.added .cell, .added .value { color: #1a1a1a; font-weight: 500; }
+.deleted { background: #feeaea; box-shadow: inset 4px 0 #e04d4d; }
+.deleted .sign, .deleted .cell, .deleted .value, .deleted .label { color: #c22929; }
+.deleted .cell, .deleted .value { text-decoration: line-through; }
+.level { justify-self: start; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; color: #8c6100; background: #fff1c7; white-space: nowrap; }
+.level strong { color: #262626; }
+.history { font-size: 11px; color: #c22929; white-space: nowrap; }
+@media (max-width: 760px) { .row { grid-template-columns: 26px repeat(auto-fit, minmax(80px, 1fr)) !important; } .line { flex-wrap: wrap; } .pair { flex-basis: 100% !important; } }

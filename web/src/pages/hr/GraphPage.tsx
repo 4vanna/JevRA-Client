@@ -53,13 +53,15 @@ export function GraphPage() {
   const placeholder = useExamplePlaceholder(open && !input && !messages.length) // 첫 질문 전까지만 예시
   // local: 배경 그래프는 Neo4j(서버). 받은 뒤 iframe 을 띄우고, iframe 은 parent.__JEVRA_GRAPH__ 를 읽음
   const graph = useServiceQuery(loadGraph)
-  if (graph.data) (window as unknown as { __JEVRA_GRAPH__?: unknown }).__JEVRA_GRAPH__ = graph.data
+  useEffect(() => { if (graph.data) Object.assign(window, { __JEVRA_GRAPH__: graph.data }) }, [graph.data])   // iframe 은 커밋 뒤에 불러오므로 그 전에 들어감
+  const answer = useRef<number | undefined>(undefined) // 답변 대기 타이머. 새 대화·화면 이탈 때 이전 답변이 끼어들지 않게 정리
+  const turn = useRef(0) // 서버 챗봇 답도 같은 원칙: 새 대화·화면 이탈 뒤에 온 이전 답은 버림
+  useEffect(() => () => { clearTimeout(answer.current); turn.current++ }, [])
 
   useEffect(() => { // 채팅창이 열리면 그래프를 살짝 왼쪽으로
     frame.current?.contentWindow?.postMessage({ type: 'inset', right: open ? width : 0 }, '*')
   }, [open, width])
-  const askRef = useRef(ask)
-  useEffect(() => { askRef.current = ask })
+  const askRef = useRef<((text: string) => void) | null>(null)   // 아래 ask 를 그래프 메시지 핸들러에서 최신으로 부름
   useEffect(() => { // 그래프 → 챗봇: API 응답, 그래프에서 고른 노드, 고른 노드를 한 번 더 눌러 이어서 질문
     const on = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return
@@ -68,7 +70,7 @@ export function GraphPage() {
         setWaiting(false)
       }
       if (e.data?.type === 'pick') setSel(e.data.id)
-      if (e.data?.type === 'drill') askRef.current(DRILL[e.data.nodeType]?.(e.data) ?? `${e.data.label} 경험 있는 사람`)
+      if (e.data?.type === 'drill') askRef.current?.(DRILL[e.data.nodeType]?.(e.data) ?? `${e.data.label} 경험 있는 사람`)
     }
     addEventListener('message', on)
     return () => removeEventListener('message', on)
@@ -85,22 +87,24 @@ export function GraphPage() {
     const scenario = q === SCENARIO_Q, level = q === LEVEL_Q // 목업: 정확히 같은 문장만 고정 답변
     if (!scenario && !level) { // local: 서버 챗봇(AI 질문 해석 → 그래프 검색). 되묻기에서 고른 보기(chosen)는 보기·이어받을 상태를 함께 보냄
       // local: 배경 그래프의 사람별 지표 → 질문 기준 스킬셋으로 추천 1명 고르기 (그래프는 산점도로 바뀜)
-      const people = (graph.data?.nodes ?? []).filter(n => n.m)
+      const people = (graph.data?.nodes ?? []).filter(n => n.m), mine = turn.current
       askChat(q, people, chosen).then(({ reply, graph }) => {
+        if (mine !== turn.current) return
         frame.current?.contentWindow?.postMessage({ type: 'result', graph }, '*')   // 그래프는 iframe 이 그림
         setMessages(list => [...list, { role: 'bot', reply }])
         if (reply.aggregates) widen()                 // local: 분포(트리맵)는 채팅창을 넓혀 크게
         else if (!full) restore()
-      }, () => setMessages(list => [...list, { role: 'bot', reply: { type: 'notice', reason: 'TEMPORARY_ERROR' } }]))
-        .finally(() => setWaiting(false))
+      }, () => { if (mine === turn.current) setMessages(list => [...list, { role: 'bot', reply: { type: 'notice', reason: 'TEMPORARY_ERROR' } }]) })
+        .finally(() => { if (mine === turn.current) setWaiting(false) })
       return
     }
-    setTimeout(() => {
+    answer.current = window.setTimeout(() => {
       if (scenario) frame.current?.contentWindow?.postMessage({ type: 'scenario', ...scenarioGraph }, '*') // 그래프에 근거 줄기
       setMessages(list => [...list, scenario ? { role: 'bot', scenario: true } : { role: 'bot', level: LEVEL }])
       setWaiting(false)
     }, scenario ? 1800 : 1350)
   }
+  useEffect(() => { askRef.current = ask })
   function select(id: string) { // 카드 클릭 → 그래프에서 그 사람 근거 줄기 강조 (다시 누르면 해제)
     const next = sel === id ? null : id
     setSel(next)
@@ -126,6 +130,9 @@ export function GraphPage() {
     if (sel !== c.id) select(c.id)
   }
   function reset() {
+    clearTimeout(answer.current)
+    turn.current++
+    setWaiting(false)
     closeFull()
     setMessages([])
     setSel(null)

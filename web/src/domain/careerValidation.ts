@@ -1,10 +1,16 @@
 import { groups, sections, type CareerEntries, type Field, type Section } from '../config/careerFields'
 
-export type CareerFieldError = { group: Section; entryId: string; field: string; message: string }
+/** required는 행의 필수 항목이 비어 있는 오류다(E-05). */
+export type CareerFieldError = { group: Section; entryId: string; field: string; message: string; required?: boolean }
 
 /** 사용자가 입력을 고쳐야 하는 제출 오류. 연결 실패와 구분해 메시지를 그대로 안내한다. */
 export class CareerSubmitError extends Error {
   name = 'CareerSubmitError'
+}
+
+/** 승인된 md와 내용이 같아 제출하지 않은 경우(E-09). 화면은 문구가 아니라 이 종류로 구분한다. */
+export class SameCareerError extends CareerSubmitError {
+  name = 'SameCareerError'
 }
 
 /** 화면이 오류 위치(그룹·행·필드)로 안내할 수 있도록 검증 오류 정보를 함께 전달한다. */
@@ -26,7 +32,7 @@ export function validateCareerRow(group: Section, row: { id: string; values: Rec
   const value = (name: string) => row.values[name]?.trim() ?? ''
   const error = (field: string, message: string) => ({ group, entryId: row.id, field, message })
   const [first] = fields
-  if (group !== 'profile' && !value(first.name)) return error(first.name, `${sections[group].title}의 ${first.name}을(를) 입력해 주세요.`)
+  if (group !== 'profile' && !value(first.name)) return { ...error(first.name, `${sections[group].title}의 ${first.name}을(를) 입력해 주세요.`), required: true }
   // 프로젝트 종료일은 필수이며, 진행 중인 프로젝트는 "현재" 대신 예정 종료일(미래 날짜 가능)을 적는다.
   const projectEnd = (name: string) => group === 'projects' && name === '종료일'
   for (const { name, kind } of fields) {
@@ -61,6 +67,10 @@ export function trimDateFields(entries: CareerEntries): CareerEntries {
 }
 
 /** 제출할 행만 받아 섹션 순서대로 첫 번째 오류를 돌려준다. */
+/** 필수 항목이 비어 있는 행 수 */
+export const countMissingRequired = (entries: CareerEntries) =>
+  groups.reduce((sum, group) => sum + (entries[group] ?? []).filter(row => validateCareerRow(group, row)?.required).length, 0)
+
 export function validateCareerEntries(entries: CareerEntries): CareerFieldError | null {
   for (const group of groups) {
     for (const row of entries[group] ?? []) {

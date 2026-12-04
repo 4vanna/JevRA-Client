@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import type { UserRole } from '../types'
 import { ROLE_LABEL } from '../domain/profile'
@@ -9,6 +9,8 @@ import evaluationIcon from '../assets/figma/nav-evaluation.svg'
 import entryIcon from '../assets/figma/nav-entry.svg'
 import logo from '../assets/logo.png'
 import { readSidebarClosed, saveSidebarClosed } from '../services/preferences'
+import { RevisionNotice } from './RevisionNotice'
+import { Toast } from './Feedback'
 import styles from './Layout.module.css'
 
 type Item = { to: string; label: string; icon: string; end?: boolean; match?: (path: string) => boolean }
@@ -35,12 +37,38 @@ const NAV: Record<UserRole, Item[]> = {
 
 
 export function Layout() {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const mainRef = useRef<HTMLElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const avatarRef = useRef<HTMLButtonElement>(null)
   const [closed, setClosed] = useState(readSidebarClosed) // 사이드바 접힘 상태는 이 기기에서만 기억
+  // 사이드바는 스크롤 영역이라 메뉴가 잘리지 않도록 화면 기준(fixed)으로 아바타 오른쪽에 연다.
+  const [menu, setMenu] = useState<{ left: number; bottom: number } | null>(null)
+  const menuOpen = menu !== null
+  const [loggingOut, setLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState(false)
   useLayoutEffect(() => { mainRef.current?.scrollTo(0, 0) }, [pathname])
+  // 프로필 메뉴가 열리면 첫 항목으로 포커스를 옮기고, 바깥을 누르거나 Esc로 닫는다. Esc로 닫으면 아바타 버튼으로 포커스를 돌려준다.
+  useEffect(() => {
+    if (!menuOpen) return
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+    const outside = (event: PointerEvent) => { if (!menuRef.current?.contains(event.target as Node)) setMenu(null) }
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { setMenu(null); avatarRef.current?.focus() } }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
+  }, [menuOpen])
   if (!user) return <Navigate to="/login" replace />
+
+  async function signOut() {
+    if (loggingOut) return
+    setLoggingOut(true)
+    try { await logout(); navigate('/login', { replace: true }) }
+    catch { setLogoutError(true) }
+    finally { setLoggingOut(false) }
+  }
 
   function toggle() {
     setClosed(!closed)
@@ -70,19 +98,29 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
-        <NavLink
-          to="/me"
-          className={styles.avatar}
-          title={`${user.name} · 마이페이지`}
-          aria-label="마이페이지"
-        >
-          <span className={styles.avatarCircle}>{user.name[0]}</span>
-          <span>{ROLE_LABEL[user.role]}</span>
-        </NavLink>
+        {/* Figma에 로그아웃 위치가 없어 프로필 아바타 메뉴에 둔다. */}
+        <div ref={menuRef}>
+          <button ref={avatarRef} type="button" className={`${styles.avatar} ${pathname.startsWith('/me') ? styles.avatarActive : ''}`}
+            title={`${user.name} · 프로필 메뉴`} aria-label="프로필 메뉴" aria-haspopup="menu" aria-expanded={menuOpen}
+            onClick={event => {
+              const rect = event.currentTarget.getBoundingClientRect()
+              setMenu(menu ? null : { left: rect.right + 8, bottom: window.innerHeight - rect.bottom })
+            }}>
+            <span className={styles.avatarCircle}>{user.name[0]}</span>
+            <span>{ROLE_LABEL[user.role]}</span>
+          </button>
+          {menu && <div className={styles.menu} role="menu" style={menu}>
+            <strong>{user.name}</strong>
+            <Link role="menuitem" to="/me" onClick={() => setMenu(null)}>마이페이지</Link>
+            <button type="button" role="menuitem" disabled={loggingOut} onClick={() => void signOut()}>{loggingOut ? '로그아웃 중…' : '로그아웃'}</button>
+          </div>}
+        </div>
       </aside>
       <main ref={mainRef} className={styles.main}>
         <Outlet />
       </main>
+      <RevisionNotice key={user.id} userId={user.id} />
+      {logoutError && <Toast title="로그아웃하지 못했습니다." onClose={() => setLogoutError(false)} />}
     </div>
   )
 }

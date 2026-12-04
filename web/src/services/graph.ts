@@ -1,7 +1,7 @@
 // local: 그래프 화면 배경(전체 그래프)을 Neo4j에서. 서버 GET /api/v1/graph/overview(구성원·참여·프로젝트·고객사)
 // + 표준 목록(이름·고객사 그룹·기술 분류) → iframe(public/graph/index.html)이 읽는 STD 모양 { groups, nodes, links }
 // 노드 ID는 표준 ID 그대로(V001 · P0296 · S001 · C18 · D07 · J05) — 챗봇 결과 노드가 같은 ID의 배경 노드를 재사용함
-import { api } from './api'
+import { apiFetch } from './api'
 import { getStandards } from './standards'
 
 type Overview = {
@@ -15,7 +15,7 @@ export type Std = { groups: { key: string; name: string; labels: string[] }[]; n
 
 export async function loadGraph(): Promise<Std> {
   const [ov, companies, skills, domains, jobs] = await Promise.all([
-    api<Overview>('/api/v1/graph/overview'), getStandards('company'), getStandards('skill'), getStandards('domain'), getStandards('job')])
+    apiFetch<Overview>('/api/v1/graph/overview'), getStandards('company'), getStandards('skill'), getStandards('domain'), getStandards('job')])
   const row = (rows: string[][]) => new Map(rows.map(r => [r[0], r]))
   const company = row(companies), skill = row(skills), domain = row(domains), job = row(jobs)
   const today = new Date().toISOString().slice(0, 10)

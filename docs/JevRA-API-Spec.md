@@ -12,6 +12,17 @@
 
 ## 2026-11-23 v3.0 대조 결과
 
+### 2026-12-01 #23 프론트 로컬 구현
+
+최신 외부 API 기준은 [Notion API 기본 명세](https://app.notion.com/p/423dc7eddff1813b883ae9fe20cd5b91)다. 현재 Notion의 경력 파일 경로는 `/api/v1/profile-files`이며, 아래 8장의 `/api/files`는 예전 협의안이다. 이번 변경은 서버를 연결하지 않으며 로컬 화면용 타입을 서버 DTO로 확정하지 않는다.
+
+- API-019(목록)·020(상태)에 대응할 서비스는 `getProfileFiles`·`getProfileFile`. 승인된 제출과 이관 파일을 공통 목록으로 반환한다.
+- API-022(AI 처리 재시도)와 API-026(그래프 반영 재시도)에 대응할 경계는 `retryFileProcessing`. 실제 HTTP 분기는 서버 연동 단계에 구현한다. 그래프만 실패한 경우 완료된 앞 단계를 유지하고, 파싱 실패는 수정 재업로드한다.
+- API-023(원문 행)에 대응하는 `getFileExtraction`은 파일 ID로 보존된 원문·전체 행을 조회한다. 구성원 ID가 같아도 다른 파일 버전의 결과를 대신 표시하지 않는다.
+- 정규화 검토 목록은 `getReviewList(fileId?)`로 해당 파일 출처를 가진 항목만 반환한다. 같은 원문에 대한 판정 적용 범위는 기존 전체 출처 규칙을 유지한다.
+- 대시보드·처리 목록·선택 상세는 동일한 로컬 데이터에서 집계한다. 제출의 처리 상태는 기존 `submission.processing`을 공유하며 재처리는 승인 상태를 바꾸지 않는다. 수동 횟수와 자동 재시도 횟수는 구분한다.
+- 실제 상태 폴링, 출처·요약·재시도 가능 필드의 서버 DTO 매핑, 업로드·S3·AI·DB·그래프 처리 엔진과 일괄 이관 실행은 연결하지 않았다.
+
 최신 기준은 [요구사항정의서](https://jevra.atlassian.net/wiki/spaces/4/pages/5701637)와 [데이터 정리 v3.0](https://jevra.atlassian.net/wiki/spaces/4/pages/12058626/v+3.0) 두 문서다. 아래 기존 본문은 이전 화면에서 도출한 협의안으로, 다른 Confluence 문서나 현재 AI 데이터의 확정 계약을 뜻하지 않는다. [상세 점검](model.md)을 먼저 확인한다.
 
 | 기존 절 | 재작성/확인할 부분 |
@@ -60,7 +71,7 @@ FR-04의 대화형 분석과 FR-05·06의 집계/비교/추천은 기존 검색 
 | 비동기 작업 | 접수는 `202`. 작업 식별자 및 조회 URL을 반환한다. 최종 완료 여부는 작업 조회 응답으로 판단한다. |
 | 목록 | `page`는 1부터 시작. 기본 `pageSize=20`, 최대 100. HR 사용자 목록은 창 높이에 맞춘 값을 보낸다. 대량 데이터 변경 중에는 페이지 경계가 달라질 수 있으므로 고정 목록이 필요한 백그라운드 작업에는 배치 식별자를 사용한다. `total`은 검색·필터 적용 후 전체 개수다. |
 | 정렬 | 기본 정렬은 리소스별로 명시하며 동률은 ID로 정렬한다. 페이지 범위를 벗어나면 `200`과 빈 목록을 반환한다. |
-| 변경 충돌 | 사용자 관리, 사전 입력, 제출 검토·재제출, 정규화 검토에는 리소스의 `version`을 보낸다. 서버는 현재 버전과 상태를 함께 검사한다. |
+| 변경 충돌 | 사용자 관리, 제출 검토·재제출, 정규화 검토에는 리소스의 `version`을 보낸다. 서버는 현재 버전과 상태를 함께 검사한다. |
 | 요청 중복 | 파일 업로드, 제출, 승인·작업 재시도 같은 POST에 `Idempotency-Key`를 사용한다. 동일 호출자·경로·키·내용은 기존 결과를 반환하며 같은 키에 내용이 다르면 `409`. |
 | 추적 | 응답에 `X-Request-Id`를 제공한다. 오류 응답 본문에도 같은 식별자를 넣는다. |
 | 민감정보 | 이력 원문, 접근 토큰, 암호, 개인정보는 일반 로그나 분석 이벤트에 남기지 않는다. 민감 리소스 응답은 `Cache-Control: no-store`를 사용한다. |
@@ -122,9 +133,7 @@ type ApiError = {
 | `/hr/graph`, `/pm/graph` | HR·PM·상급자 | 그래프 요약·관계 조회, 자연어 검색·근거 |
 | `/career/upload` | 전체 로그인 역할 | 본인 프로필, 입력 옵션, 직접 입력·파일 제출, 보완 재제출 |
 | `/me`, `/me/submissions/:id`, `/me/submissions/:id/saved` | 본인 | 프로필, 제출 목록, 원본·저장본 비교, 로그아웃 |
-| `/manager/review` | 상급자 | 담당 팀원 제출 목록·상세, 승인, 보완 요청 |
-| `/manager/prefill/:personId` | 상급자 | 담당 팀원 사전 입력 조회·저장 |
-| `/manager/processing/:personId/:id` | 상급자 | 승인 후 처리 상태·재시도 |
+| `/manager/review` | 상급자 | 담당 팀원 제출 목록·상세(승인된 md와 제출 md를 비교한 변경 표시, 스크롤바 변경 위치), HR 전송(최종 승인), 보완 요청. 승인 후 처리 상태는 HR 경력 처리 현황에서만 본다 |
 | `/career/file-processing`, `/career/extraction`, `/career/normalization` | HR·상급자 | 파일 검증·작업, 항목 추출, 정규화 결과 조회 |
 
 목업 계정은 `hr`, `pm`, `employee`, `manager`이며 실제 로그인에는 사번 또는 이메일을 사용한다. 현재 `pm` 부여·회수는 일반 구성원과 PM 간 전환 UI다. HR·상급자 기본 역할 부여는 별도 관리자 업무로 확정이 필요하다.
@@ -246,13 +255,23 @@ Content-Type: application/json
 
 | 메서드 | 경로 | 요청 및 응답 |
 |---|---|---|
-| GET | `/api/me/profile` | 읽기 전용 소속 팀·직무·직무등급·스킬셋 수준 |
-| GET | `/api/me/career/latest` | 입력 화면에 복원할 최근 직접 입력 내용. 기록이 없으면 `{ entries: {}, sourceSubmissionId: null }` |
-| POST | `/api/me/submissions` | `{ kind: "direct", entries }` 또는 `{ kind: "file", fileId }`. 201 · `Submission` |
+| GET | `/api/me/profile` | 읽기 전용 소속 팀·직무·직무등급·스킬셋 수준. 서버 `users/me`에 `team`이 오기 전까지 화면은 HR 사용자 목록의 팀을 쓴다 |
+| GET | `/api/me/career/latest` | 입력창을 채울 최신 md `{ markdown, source: 'approved' \| 'submitted', submissionId, status }`. 승인 대기·보완 요청 건이 있으면 그 제출 md, 없으면 승인된 md(S3). 기록이 없으면 `{ markdown: null, source: null, submissionId: null, status: null }` |
+| POST | `/api/me/submissions` | `{ kind: "markdown", markdown, fileName? }`. 201 · `Submission`. 승인 대기 건이 있으면 409 `SUBMISSION_PENDING`, 승인된 md와 해시가 같으면 409 `SAME_AS_APPROVED`. 이전 `{ kind: "direct", entries }`·`{ kind: "file", fileId }`는 기존 제출 조회용으로만 남긴다 |
 | GET | `/api/me/submissions` | `status`, `kind`, `page`, `pageSize`. 최신 제출순 |
 | GET | `/api/me/submissions/{submissionId}` | 최신 제출 버전의 읽기 전용 상세 |
-| POST | `/api/me/submissions/{submissionId}/resubmit` | `version`과 직접 입력 `entries` 또는 교체한 `fileId`. 200 · 같은 제출 ID의 새 버전 |
+| POST | `/api/me/submissions/{submissionId}/resubmit` | 보완 요청 건만. `{ version, markdown, fileName? }`. 200 · 같은 제출 ID의 새 버전. 409 규칙은 새 제출과 같다 |
 | GET | `/api/me/submissions/{submissionId}/comparison` | 반영 완료 건의 `original`, `saved`, `changes` |
+
+**12/1 확정 제출 흐름.** 프론트는 입력창 전체를 md 하나로 만들어 언제나 md 전체를 보낸다. md 해석(업로드 → 입력창 채우기), 입력창 → md 생성, 임시 저장(이 PC), 승인된 md와 같은지 사전 검사는 프론트가 한다. md 업로드는 입력창만 채우고 표준값 비교·'확인 필요' 표시는 하지 않는다(표준 대조는 HR 전송 뒤 정규화). 필수 항목·날짜 형식 검사는 제출할 때 한다. 행 단위 삭제 요청(`deletedRows`)과 '이미 등록됨' 제외는 없앴다.
+
+- 한 번에 한 건만 제출한다. 승인 대기 중에는 입력·제출을 막는다. 보완 요청 중이면 그 제출 건을 고쳐 다시 낸다.
+- 승인 전 제출 md는 S3 정식 위치가 아니라 제출 건 데이터(DB 또는 S3 임시 위치)에 둔다.
+- 팀장 HR 전송 때 제출 md를 정식 md로 S3에 저장하고, 이 사람에게 이어진 연결관계(엣지)만 모두 지운 뒤 파싱·전처리·정규화를 다시 해서 새로 만든다. 프로젝트·고객사·기술 같은 엔티티 노드는 다른 사람과도 이어져 있어 지우지 않는다.
+- 새 md가 승인된 md와 완전히 같으면 프론트가 먼저 막고("이미 제출된 내용과 같아요"), 서버도 해시로 다시 검사한다.
+- 스킬셋 레벨 이력은 남기지 않는다.
+
+아래 6.2의 항목별 `entries` 페이로드는 이전 직접 입력 협의안이다. md 표의 열 이름이 같은 필드를 뜻한다.
 
 직접 입력과 파일 제출은 공통 제출 리소스를 사용한다. 파일은 먼저 `POST /api/files`로 업로드하고, 받은 `fileId`를 제출에 연결한다. 업로드 상태와 상급자 승인 상태는 독립적이다. 서버는 파일 소유권과 파일 처리 상태를 검사하며, 파싱이 진행 중이면 승인 버튼을 열 수 있는지 여부를 응답에 표시한다. 화면에서 항목을 추가·접기·삭제하는 편집 상태는 전송하지 않는다.
 
@@ -299,16 +318,26 @@ type Submission = {
   author: { id: string; name: string }
   kind: 'direct' | 'file'
   title: string
-  status: 'pending' | 'revision' | 'approved' | 'graph-error' | 'applied'
+  status: 'pending' | 'revision' | 'approved'
   version: number
   revisionNumber: number
   createdAt: string
   submittedAt: string
   updatedAt: string
-  reviewNote: string | null
+  approvedAt: string | null
+  revisionReason: string | null  // 보완 요청 사유
+  levelReason: string | null     // 레벨 부여 사유 (HR 전송 때만)
   file: { id: string; name: string; sizeBytes: number } | null
   canApprove?: boolean
-  processingJobId: string | null
+  processing: Processing | null  // 승인 완료 이후에만 값이 있다
+}
+
+type StageStatus = 'waiting' | 'running' | 'done' | 'failed' | 'skipped'
+type Processing = {
+  jobId: string
+  stages: { normalize: StageStatus; hrReview: StageStatus; store: StageStatus; graph: StageStatus }
+  failure: { stage: 'normalize' | 'hrReview' | 'store' | 'graph'; reason: string } | null
+  retries: number  // 자동 재시도 횟수
 }
 ```
 
@@ -316,39 +345,24 @@ type Submission = {
 
 | 상태 | 화면 표시 | 허용되는 다음 동작 |
 |---|---|---|
-| `pending` | 승인 대기 | 담당 상급자 승인 또는 보완 요청 |
+| `pending` | 승인 대기 | 담당 상급자 HR 전송 또는 보완 요청 |
 | `revision` | 보완 요청 | 제출자가 같은 방식으로 재제출 → `pending` |
-| `approved` | 승인 완료 | 서버가 정규화·DB 저장·그래프 반영 처리 |
-| `graph-error` | 그래프 반영 실패 | 실패 단계 재시도 → `applied` 또는 실패 유지 |
-| `applied` | 반영 완료 | 원문과 저장본 비교 가능 |
+| `approved` | 승인 완료 | 서버가 정규화 → HR 정규화 검토(애매한 값만) → DB 저장 → 그래프 반영 처리 |
 
-그래프 이전 단계 오류는 제출 상태 `approved`와 작업 상태 `failed`를 함께 반환해 구분한다. 재제출은 동일 ID에 새 버전을 생성하고 이전 제출 및 보완 의견 기록을 유지한다. 비교 API는 `{ submissionId, sourceRevisionNumber, original, saved, changes: [{ entryId, field, before, after }] }`을 반환한다. 파일 원문이 보존되지 않는 정책이라면 `original`에 추출 시점의 스냅샷을 사용하고 화면에 출처를 표시한다. 비교할 내용이 아직 없으면 `409 COMPARISON_NOT_READY`.
+처리 진행 상황은 승인 상태에 섞지 않고 `processing.stages`로 따로 보낸다. 단계 상태 `skipped`는 'HR 정규화 검토 해당 없음'이다. 처리 실패가 있어도 승인 상태는 `approved`로 유지되고, 모든 단계가 `done`이면 반영 완료로 보고 원문과 저장본을 비교할 수 있다. 재제출은 동일 ID에 새 버전을 생성하고 이전 제출 및 보완 의견 기록을 유지한다. 비교 API는 `{ submissionId, sourceRevisionNumber, original, saved, changes: [{ entryId, field, before, after }] }`을 반환한다. 파일 원문이 보존되지 않는 정책이라면 `original`에 추출 시점의 스냅샷을 사용하고 화면에 출처를 표시한다. 비교할 내용이 아직 없으면 `409 COMPARISON_NOT_READY`.
 
 ## 7. 상급자 평가·승인 후 처리
 
 | 메서드 | 경로 | 요청 및 응답 |
 |---|---|---|
 | GET | `/api/manager/submissions` | 본인 담당 팀원 범위. `status`, `kind`, `memberId`, `page`, `pageSize`. 최신 제출순 |
-| GET | `/api/manager/submissions/{submissionId}` | 직접 입력 또는 파일 추출 내용, 검토 의견·이력, `canApprove`, 버전 |
-| GET | `/api/manager/members/{memberId}/prefill` | 소속 팀·직무·직무등급·스킬셋 수준, 레벨 부여 사유, 버전 |
-| PATCH | `/api/manager/members/{memberId}/prefill` | 변경 필드와 `version`. 200 · 갱신된 사전 입력 값 |
-| POST | `/api/manager/submissions/{submissionId}/request-revision` | `{ version, note }`. 200 · `revision` 상태. 공백만 있는 의견은 422 |
-| POST | `/api/manager/submissions/{submissionId}/approve` | `{ version, note? }`. 202 · 승인된 제출과 처리 작업 ID·조회 경로 |
-| GET | `/api/manager/submissions/{submissionId}/processing` | 최신 작업 상태 및 단계별 결과 |
-| POST | `/api/manager/submissions/{submissionId}/processing/retry` | `{ jobId, version }`. 202 · 실패 지점에서 재시작한 작업 |
+| GET | `/api/manager/submissions/{submissionId}` | 제출 md 전체 `markdown`, 비교 기준인 그 팀원의 승인된 최신 md `approvedMarkdown`(첫 제출이면 `null`), 검토 의견·이력, `canApprove`, 버전. 비교(diff)는 프론트가 두 md로 계산한다 |
+| POST | `/api/manager/submissions/{submissionId}/request-revision` | `{ version, revisionReason }`. 200 · `revision` 상태. 공백만 있는 사유는 422 |
+| POST | `/api/manager/submissions/{submissionId}/send-to-hr` | `{ version, levelReason }`. 202 · 승인된 제출과 처리 작업. 공백만 있는 레벨 부여 사유는 422 |
 
-```json
-{
-  "teamId": "T001",
-  "jobId": "J02",
-  "gradeId": "G2",
-  "skillsetLevel": 3,
-  "levelReason": "프로젝트 수행 범위와 검토 결과를 근거로 지정",
-  "version": 4
-}
-```
+제출 검토는 정규화 결과가 아니라 팀원이 입력한 md를 보여 준다. 승인된 md와 다른 표 줄만 추가·삭제로 표시하고(같은 내용이면 행 순서가 같을 때 유지), 레벨만 바뀐 스킬셋은 삭제 줄 바로 뒤에 추가 줄을 붙여 '레벨 변경'을 단다. 첫 제출은 강조·요약 없이 전체를 보여 준다. 팀장용 승인 후 처리 상태 화면과 API는 없앴다.
 
-사전 입력 값은 경력 입력의 읽기 전용 프로필에 반영된다. HR이 바꾸는 팀·직무와 상급자 사전 입력에서 공유하는 필드는 같은 프로필 서비스에서 동시성 제어하는 것을 제안한다.
+레벨 부여 사유는 HR 전송 때만, 보완 요청 사유는 보완 요청 때만 받는다. 팀장이 레벨 부여 사유를 따로 쓰던 사전 입력 API는 없앴다. 직무·직무등급·스킬셋·스킬셋 수준은 팀원이 경력 입력에서 직접 입력하고, 승인되어 등록된 값을 마이페이지 프로필에 보여 준다. 처리 실패 재시도는 상급자가 아니라 HR 경력 처리 현황에서 한다.
 
 ```json
 {
@@ -583,14 +597,14 @@ type GraphEdge = {
 | 사용자 목록·마이페이지 조회 실패 | 5xx 또는 연결 실패 | 오류 상태와 다시 시도 표시 |
 | 직접 입력 필수값·파일 누락 | 422 또는 전송 전 검사 | 해당 필드 아래 오류 표시 |
 | 직접 입력·파일 제출 실패 | 4xx/5xx | 작성 내용과 선택 파일을 보존. 결과가 불명확하면 같은 멱등 키로 재시도 |
-| 승인 실패 | 4xx/5xx | 검토 의견 유지. 승인 버튼을 다시 사용할 수 있게 복구 |
-| 보완 요청 성공 | 200 | 상급자에게 완료 토스트. 제출자의 마이페이지에 보완 상태와 의견 반영 |
-| 승인 접수 | 202 | 승인 완료 토스트와 처리 상태 화면으로 이동 |
-| 그래프 반영 실패 | 처리 조회 200, 작업 `failed` | 실패 단계·이유, 재시도 버튼 표시 |
+| HR 전송 실패 | 4xx/5xx | 모달과 입력한 레벨 부여 사유 유지. 전송 버튼을 다시 사용할 수 있게 복구 |
+| 보완 요청 성공 | 200 | 상급자에게 완료 토스트. 제출자의 마이페이지에 보완 상태와 사유 반영, 다음 접속 때 보완 요청 알림 모달 |
+| HR 전송 접수 | 202 | 'HR로 전송했어요' 토스트. 처리 상태는 HR 경력 처리 현황과 팀원 마이페이지에서 확인 |
+| 그래프 반영 실패 | 처리 조회 200, 단계 `failed` | 상급자 화면에는 실패 단계·사유·자동 재시도 횟수만 표시. 재처리는 HR |
 | 그래프 반영 완료 | 처리 조회 200, 작업 `done` | 반영 완료 토스트, 제출자에게 저장본 비교 제공 |
 | 인증 만료·실패 | 401 / 연결 실패 | 인증 오류와 연결 오류를 구분. 만료 시 로그인 화면으로 이동 |
 
-현재 UI의 팝업·토스트는 API 결과를 해석해 표시하며 별도 알림함은 없다. 화면을 닫은 뒤에도 보완·승인·반영 알림을 남겨야 한다면 별도 확장으로 `GET /api/me/notifications`와 `PATCH /api/me/notifications/{id}`를 둔다. 이 경우 `type`, `resourceId`, `createdAt`, `readAt` 및 중복 제거 기준을 함께 확정한다.
+보완 요청 알림은 제출자가 확인하지 않은 보완 요청 건을 다음 접속 때 한 번 모달로 보여 준다. 서버 연동 시 `GET /api/me/notifications?type=revision&unread=true`와 `PATCH /api/me/notifications/{id}`(`readAt` 기록)를 둔다. 데스크톱 OS 알림과 알림 받기 설정은 GitHub #41에서 다룬다.
 
 ### 11.2 백엔드 협의 항목
 

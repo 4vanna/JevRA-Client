@@ -1,6 +1,6 @@
 // local: 챗봇 질문 → 서버 POST /api/v1/chat (AI 에이전트 → 그래프 검색 → 사람별 상세)
 // → 그래프 화면의 응답 모양(Reply)과 iframe 그래프(조건·결과·펼친 정보 노드)로 바꿈. 모양은 public/graph/api.js 목업과 같음
-import { api } from './api'
+import { apiFetch } from './api'
 import { getStandards } from './standards'
 import type { Reply } from '../pages/hr/GraphView'
 import { metricsFor, recommend, type Metrics, type Person } from '../pages/hr/skillLevelData'
@@ -54,7 +54,7 @@ const uniq = <T,>(xs: T[]) => [...new Set(xs)]
 // people: 배경 그래프의 사람(지표·스킬셋별 수준). 질문 기준 스킬셋으로 지표를 계산해 추천 1명을 맨 앞으로, 산점도에도 같은 값
 // chosen: 되묻기에서 고른 보기와 이어받을 상태 (AI가 다시 해석하지 않고 이어서 검색)
 export async function askChat(question: string, people: Person[] = [], chosen?: { option: unknown; pending: unknown }): Promise<{ reply: Reply; graph: ChatGraph }> {
-  const a = await api<Answer>('/api/v1/chat', { method: 'POST', body: JSON.stringify({ question, ...chosen }) })
+  const a = await apiFetch<Answer>('/api/v1/chat', { method: 'POST', body: { question, ...chosen } })
   const none: ChatGraph = { nodes: [], edges: [] }
   if (a.ai.type !== 'query') return { reply: { type: a.ai.type, reason: a.ai.reason, question: a.ai.question, options: a.ai.options, pending: a.ai.pending }, graph: none }
 
