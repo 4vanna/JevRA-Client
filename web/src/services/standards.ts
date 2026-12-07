@@ -1,6 +1,7 @@
 import { readRows, registerStandard } from '../mock/standards'
 import { USE_MOCK_AUTH } from '../config/api'
-import type { Category, RegisterCategory } from '../config/standards'
+import { isCategory, type Category, type RegisterCategory } from '../config/standards'
+import type { EntityType } from '../types'
 import { ApiError, apiFetch, apiFetchAll } from './api'
 import { clearStandardCache } from './graph'
 
@@ -53,6 +54,24 @@ export async function getStandards(type: Category): Promise<string[][]> {
   return structuredClone(readRows(type))
 }
 
+/**
+ * 정규화 검토에서 연결할 수 있는 표준 [ID, 이름, …]. 표준 목록 화면에 없는 보유기술·자격증은 서버에서 이름만 읽는다.
+ */
+export async function getReviewStandards(type: EntityType): Promise<string[][]> {
+  if (isCategory(type)) return getStandards(type)
+  if (USE_MOCK_AUTH) return []
+  return (await serverList(type === 'memberSkill' ? 'MEMBER_SKILL' : 'CERTIFICATION')).map(item => [item.standardId, item.name])
+}
+
+// 이름과 화면에 있는 칸만으로 서버에 등록할 수 있는 종류. 프로젝트(계약 시작월 등 필수)·보유기술·자격증은 칸이 없어 막는다.
+// 직무등급은 서버가 G1~G5만 허용하고 이미 다 있어 새로 등록할 수 없다.
+const SERVER_REGISTRABLE: RegisterCategory[] = ['company', 'skillset', 'skill', 'role', 'domain', 'job', 'team']
+const MOCK_REGISTRABLE: RegisterCategory[] = ['company', 'skillset', 'project', 'skill', 'role']
+
+/** 정규화 검토에서 '신규 표준으로 등록'을 보여 줄 종류인지 */
+export const canRegisterStandard = (type: EntityType): type is RegisterCategory =>
+  (USE_MOCK_AUTH ? MOCK_REGISTRABLE : SERVER_REGISTRABLE).some(item => item === type)
+
 export interface StandardOption { id: string; name: string }
 
 /** ID가 필요한 선택 목록(팀·직무). 목록 행은 [ID, 이름, …] 순서다. */
@@ -62,7 +81,7 @@ export async function getStandardOptions(type: 'team' | 'job'): Promise<Standard
 }
 
 /** 등록 화면 입력값([이름, …추가 열])을 서버 속성으로 바꾼다. 스킬셋의 연결 직무는 이름으로 골라 ID로 보낸다. */
-async function serverAttributes(type: RegisterCategory, [, ...rest]: string[]): Promise<Record<string, string>> {
+async function serverAttributes(type: RegisterCategory, [, ...rest]: string[]): Promise<Record<string, string | number>> {
   const filled = (entries: [string, string | undefined][]) => Object.fromEntries(entries.filter((entry): entry is [string, string] => Boolean(entry[1])))
   if (type === 'company') return filled([['legalName', rest[0]], ['englishAbbreviation', rest[1]], ['groupName', rest[2]]])
   if (type === 'skillset') {
@@ -70,6 +89,12 @@ async function serverAttributes(type: RegisterCategory, [, ...rest]: string[]): 
     return filled([['jobId', job?.standardId ?? rest[0]], ['skillsetScope', rest[1]]])
   }
   if (type === 'skill') return filled([['kind', rest[0]]])
+  if (type === 'job') return filled([['jobDefinition', rest[0]]])
+  if (type === 'team') {
+    // 사용 시작·종료 연도는 숫자로 보낸다.
+    const year = (value: string | undefined) => value && /^\d{4}$/.test(value.trim()) ? Number(value.trim()) : undefined
+    return Object.fromEntries([['fromYear', year(rest[0])], ['toYear', year(rest[1])]].filter(([, value]) => value !== undefined))
+  }
   if (type === 'project') throw new Error('프로젝트 표준은 아직 이 화면에서 등록할 수 없습니다.')
   return {}
 }

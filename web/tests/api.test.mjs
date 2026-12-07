@@ -176,12 +176,16 @@ function app(server, store = new Map()) {
     const code = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2023 },
     }).outputText
-    vm.runInContext(`(function(exports, require) {\n${code}\n})`, context, { filename })(
-      exports, specifier => load(path.resolve(path.dirname(filename), `${specifier}.ts`)))
+    vm.runInContext(`(function(exports, require) {\n${code}\n})`, context, { filename })(exports, specifier => {
+      const target = path.resolve(path.dirname(filename), specifier)
+      // JSON(표준 목록 정의 등)은 그대로 읽는다.
+      if (target.endsWith('.json')) return cache.get(target) ?? cache.set(target, JSON.parse(fs.readFileSync(target, 'utf8'))).get(target)
+      return load(`${target}.ts`)
+    })
     return exports
   }
   const service = name => load(path.resolve(root, `services/${name}.ts`))
-  return { auth: service('auth'), api: service('api'), users: service('users'), standards: service('standards'), career: service('career'),
+  return { auth: service('auth'), api: service('api'), users: service('users'), standards: service('standards'), career: service('career'), reviews: service('reviews'),
     graph: service('graph'), chat: service('chat'), files: service('files'), domain: name => load(path.resolve(root, `domain/${name}.ts`)), localCareer, store }
 }
 
@@ -1074,4 +1078,119 @@ test('retrying a failed file asks the server to process it again (graph-only fai
   const extraction = await files.getFileExtraction('file-2')
   assert.deepEqual(plain(extraction.rows.map(r => ({ ...r, cells: { ...r.cells } }))), [{ rowId: 'row-1', line: 12, cells: { 프로젝트명: '물류 플랫폼 구축', 인원: '5', 비고: '' } }])
   assert.deepEqual(plain(extraction.decisions.map(d => `${d.rawText}→${d.standardId}`)), ['물류 플랫폼→P0079'])
+})
+
+// 정규화 검토 (#65): 서버 묶음(기술 등)과 묶이지 않는 한 건짜리 판정(고객사·프로젝트·팀)
+const suggestion = (standardId, name, probability) => ({ standardId, name, probability })
+const reviewCluster = (overrides = {}) => ({ clusterId: 'rc-1', entityType: 'SKILL', clusterKey: 'react', representativeText: 'React.js', mentionCount: 3, employeeCount: 2,
+  status: 'PENDING', resolvedStandardId: null, resolvedStandardName: null, version: 4, resolvedAt: null,
+  topSuggestions: [suggestion('S120', 'React', 0.72), suggestion('S121', 'React Native', 0.2)], ...overrides })
+const mention = (decisionId, employeeId, fileId, line) => ({ decisionId, fileId, employeeId, sourceRowId: `row-${decisionId}`, line, section: '보유기술',
+  rawText: 'React.js', status: 'REVIEW_REQUIRED', hrReason: 'LOW_CONFIDENCE', reason: '표기가 비슷해요', sourceRowCells: { '보유 기술': 'React.js', 숙련도: 3 } })
+const singleDecision = (overrides = {}) => ({ decisionId: 'dl-9', fileId: 'file-2', employeeId: 'V026', sourceRowId: 'row-9', line: 40, reviewClusterId: null,
+  entityType: 'CLIENT', rawText: '에스케이티', standardId: null, standardName: null, status: 'REVIEW_REQUIRED', hrReason: 'UNDECIDABLE', method: 'JEV',
+  confidence: 0.41, suggestions: [suggestion('C02', 'SK텔레콤', 0.41)], reason: '약칭', actorUserName: null, createdAt: '2026-12-07T01:00:00Z', ...overrides })
+
+function reviewServer(server, { clusters = [reviewCluster()], singles = [singleDecision()], history = [] } = {}) {
+  server.route = ({ method, pathname, query, data }) => {
+    if (pathname === '/api/v1/review-clusters') return pageOf(clusters, query)
+    if (pathname === '/api/v1/review-clusters/rc-1') return json(200, { ...clusters[0], suggestions: clusters[0].topSuggestions,
+      mentions: [mention('dl-1', 'V010', 'file-1', 12), mention('dl-2', 'V012', 'file-1', 30), mention('dl-3', 'V012', 'file-3', 8)] })
+    if (pathname === '/api/v1/review-clusters/rc-1/resolve') return server.resolve?.(data) ?? json(200, { clusterId: 'rc-1', status: 'CONFIRMED', version: 5 })
+    if (pathname === '/api/v1/decisions' && method === 'GET') {
+      if (query.method === 'HR' && query.latestOnly === 'false') return pageOf(history, query)
+      return pageOf(singles.filter(item => (!query.status || item.status === query.status) && (!query.method || item.method === query.method)), query)
+    }
+    if (pathname === '/api/v1/decisions/dl-9') return json(200, { ...singles[0], sourceRow: { sourceRowId: 'row-9', line: 40, cells: { 고객사: '에스케이티' } } })
+    if (pathname === '/api/v1/decisions/dl-9/reviews') return server.review?.(data) ?? json(200, { decisionId: 'dl-10', status: 'HR_CONFIRMED' })
+    if (pathname.startsWith('/api/v1/profile-files/')) return json(200, { fileId: pathname.split('/').at(-1), fileName: `${pathname.split('/').at(-1)}.md`, employeeId: 'V010', version: 1, status: 'REVIEW_REQUIRED', autoRetryCount: 0, uploadedAt: null })
+  }
+}
+const review = { decision: 'link', standardId: 'S120', note: '', actor: 'HR' }
+
+test('the review list shows groups and single reviews together, with every server type on the screen', async () => {
+  const { server, reviews } = await loggedIn()
+  reviewServer(server, { clusters: [reviewCluster(), reviewCluster({ clusterId: 'rc-2', entityType: 'JOB', representativeText: '개발', status: 'CONFIRMED', resolvedStandardId: 'J04', resolvedStandardName: 'Backend 개발', topSuggestions: [suggestion('J05', 'Software Development', 0.5)] })],
+    singles: [singleDecision(), singleDecision({ decisionId: 'dl-7', reviewClusterId: 'rc-1' }),
+      // 철회된 판정: HR이 만든 '검토 대기' 행이라 두 목록에 모두 나온다
+      singleDecision({ decisionId: 'dl-8', method: 'HR', rawText: '철회된 표기' })] })
+  const items = await reviews.getReviews()
+  assert.deepEqual(plain(items.map(item => [item.id, item.entityType, item.originalText, item.status, item.occurrenceCount, item.standardId, item.confidence, item.version ?? null])), [
+    ['c:rc-1', 'skill', 'React.js', 'pending', 3, 'S120', 0.72, 4],
+    ['c:rc-2', 'job', '개발', 'modified', 3, 'J05', 0.5, 4],
+    ['d:dl-9', 'company', '에스케이티', 'pending', 1, 'C02', 0.41, null],
+    ['d:dl-8', 'company', '철회된 표기', 'pending', 1, 'C02', 0.41, null],
+  ])
+  assert.equal(items[1].correctedStandardId, 'J04')
+  assert.equal(items[1].correctedStandardName, 'Backend 개발')
+})
+
+test('a group opens with every place it appears; a single review with its source row', async () => {
+  const { server, reviews } = await loggedIn()
+  reviewServer(server)
+  const group = await reviews.getReview('c:rc-1')
+  assert.deepEqual(plain(group.memberIds), ['V010', 'V012'])
+  assert.deepEqual(plain(group.candidates.map(item => [item.standardId, item.score])), [['S120', 0.72], ['S121', 0.2]])
+  const contexts = await reviews.getReviewContexts('c:rc-1', group)
+  assert.deepEqual(plain(contexts.map(item => [item.fileName, item.line, item.row.cells['보유 기술'], item.row.cells.숙련도])),
+    [['file-1.md', 12, 'React.js', '3'], ['file-1.md', 30, 'React.js', '3'], ['file-3.md', 8, 'React.js', '3']])
+  const single = await reviews.getReview('d:dl-9')
+  assert.deepEqual(plain([single.entityType, single.context.row.cells, single.sources[0].line]), ['company', { 고객사: '에스케이티' }, 40])
+  assert.equal(await reviews.getReview('x:unknown'), null)
+})
+
+test('judgments go to the group or the single review with the right action, and a judgment made elsewhere first is reported', async () => {
+  const { server, reviews } = await loggedIn()
+  reviewServer(server)
+  // 화면에서 연 버전으로 판정한다. 저장 직전에 다시 읽지 않는다.
+  const group = await reviews.getReview('c:rc-1')
+  const calls = server.calls.length
+  assert.equal(await reviews.submitReview('c:rc-1', review, group), 'c:rc-1')
+  assert.equal(server.calls.length, calls + 1)
+  assert.deepEqual(server.calls.at(-1).data, { action: 'APPROVE', standardId: 'S120', expectedVersion: 4 })
+  await reviews.submitReview('c:rc-1', { ...review, standardId: 'S121', note: ' 모바일 앱 ' }, group)
+  assert.deepEqual(server.calls.at(-1).data, { action: 'OVERRIDE', standardId: 'S121', reason: '모바일 앱', expectedVersion: 4 })
+  // 방금 등록한 표준에 연결하면 서버가 요구하는 사유를 채워 보낸다.
+  await reviews.submitReview('c:rc-1', { ...review, decision: 'register', standardId: 'S900' }, group)
+  assert.deepEqual(server.calls.at(-1).data, { action: 'OVERRIDE', standardId: 'S900', reason: '신규 표준 등록', expectedVersion: 4 })
+  // 한 건짜리는 판정하면 서버가 새 판정 ID를 만든다.
+  const single = await reviews.getReview('d:dl-9')
+  assert.equal(await reviews.submitReview('d:dl-9', { decision: 'exclude', standardId: null, note: '회사 이름이 아님', actor: 'HR' }, single), 'd:dl-10')
+  assert.deepEqual(server.calls.at(-1).data, { action: 'EXCLUDE', reason: '회사 이름이 아님' })
+  server.resolve = () => json(409, { status: 409, detail: '다른 사용자가 이미 묶음을 수정했습니다.', code: 'REVIEW_CLUSTER_VERSION_CONFLICT', currentVersion: 5 })
+  await assert.rejects(reviews.submitReview('c:rc-1', review, group), { name: 'ReviewConflictError', message: '다른 HR이 먼저 판정한 항목이에요. 목록을 새로 불러왔어요.' })
+  server.review = () => json(409, { status: 409, detail: '이미 후속 판정으로 대체된 판정입니다.', code: 'DECISION_ALREADY_SUPERSEDED' })
+  await assert.rejects(reviews.submitReview('d:dl-9', { ...review, standardId: 'C02' }, single), { name: 'ReviewConflictError' })
+})
+
+test('judgment history shows one line per group judgment and one per single review', async () => {
+  const { server, reviews } = await loggedIn()
+  const hr = (decisionId, overrides) => singleDecision({ decisionId, method: 'HR', status: 'HR_CONFIRMED', actorUserName: '김HR', createdAt: '2026-12-07T03:00:00.120Z', ...overrides })
+  reviewServer(server, { history: [
+    hr('dl-21', { reviewClusterId: 'rc-1', entityType: 'SKILL', rawText: 'React.js', standardId: 'S120', standardName: 'React', employeeId: 'V010', suggestions: [suggestion('S120', 'React', 0.72)] }),
+    hr('dl-22', { reviewClusterId: 'rc-1', entityType: 'SKILL', rawText: 'React.js', standardId: 'S120', standardName: 'React', employeeId: 'V012', suggestions: [suggestion('S120', 'React', 0.72)], createdAt: '2026-12-07T03:00:00.480Z' }),
+    hr('dl-10', { status: 'EXCLUDED', reason: '회사 이름이 아님', createdAt: '2026-12-07T04:00:00Z' }),
+    hr('dl-11', { status: 'REVIEW_REQUIRED', createdAt: '2026-12-07T05:00:00Z' }),
+  ] })
+  const entries = await reviews.getReviewHistory()
+  assert.deepEqual(plain(entries.map(entry => [entry.reviewId, entry.action, entry.actor, entry.toStandardId, entry.scope.occurrenceCount, entry.scope.memberIds])), [
+    ['d:dl-10', 'excluded', '김HR', null, 1, ['V026']],
+    ['c:rc-1', 'approved', '김HR', 'S120', 2, ['V010', 'V012']],
+  ])
+})
+
+test('review results of one file come from the file decisions only, so a team lead can open them too', async () => {
+  const { server, reviews } = await loggedIn()
+  server.route = ({ pathname }) => {
+    if (pathname.startsWith('/api/v1/review-clusters')) return json(403, { status: 403, detail: '권한 없음' })
+    if (pathname === '/api/v1/profile-files/file-1/decisions') return json(200, { items: [
+      { ...singleDecision({ decisionId: 'dl-1', fileId: 'file-1', reviewClusterId: 'rc-1', entityType: 'SKILL', rawText: 'React.js', line: 12, suggestions: [suggestion('S120', 'React', 0.72)] }) },
+      { ...singleDecision({ decisionId: 'dl-2', fileId: 'file-1', reviewClusterId: 'rc-1', entityType: 'SKILL', rawText: 'React.js', line: 30, status: 'HR_CONFIRMED', method: 'HR', standardId: 'S121', standardName: 'React Native', suggestions: [suggestion('S120', 'React', 0.72)] }) },
+      { ...singleDecision({ decisionId: 'dl-3', fileId: 'file-1', status: 'AUTO_CONFIRMED', method: 'JEV' }) },
+    ] })
+  }
+  const items = await reviews.getReviewList('file-1')
+  assert.deepEqual(plain(items.map(item => [item.id, item.originalText, item.occurrenceCount, item.sources.map(source => source.line), item.status, item.correctedStandardName ?? null])),
+    [['c:rc-1', 'React.js', 2, [12, 30], 'modified', 'React Native']])
+  assert.deepEqual(plain(await reviews.getReviewList()), [])
 })

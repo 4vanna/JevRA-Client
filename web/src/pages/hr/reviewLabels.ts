@@ -2,7 +2,10 @@ import type { EntityType, ReviewItem } from '../../types'
 
 export const ENTITY_LABEL: Record<EntityType, string> = {
   project: '프로젝트', company: '고객사', skill: '기술', role: '수행역할',
+  domain: '도메인', job: '직무', grade: '직무등급', skillset: '스킬셋', memberSkill: '보유기술', certificate: '자격증', team: '팀',
 }
+/** 유형 필터 버튼에 따로 두는 유형. 나머지는 '그 외'로 모은다. */
+export const MAIN_ENTITY_TYPES = ['company', 'project', 'skill', 'role'] as const
 
 /** Figma 01-1 Jev 확신도 배지. 검토가 끝나면 'HR 확인' */
 export function confidenceBadge(r: Pick<ReviewItem, 'confidence' | 'status'>) {

@@ -30,7 +30,8 @@ export interface FileItem {
 }
 
 export type ReviewStatus = 'pending' | 'approved' | 'modified' | 'excluded' | 'rejected'
-export type EntityType = 'company' | 'skill' | 'role' | 'project'
+/** 정규화 검토 대상. 고객사·프로젝트·기술·역할 외 7종은 서버 검토에만 있다. */
+export type EntityType = 'company' | 'skill' | 'role' | 'project' | 'domain' | 'job' | 'grade' | 'skillset' | 'memberSkill' | 'certificate' | 'team'
 export type ReviewReason = 'undecidable' | 'new'
 
 export interface SourceRef {
@@ -56,6 +57,10 @@ export interface ReviewItem {
   createdAt: string
   reviewedAt: string | null
   isMock?: boolean
+  /** 서버 묶음 판정의 버전. 판정할 때 보내 다른 HR이 먼저 판정했는지 서버가 확인한다. */
+  version?: number
+  /** 1순위 후보와 다른 표준에 연결했을 때 그 표준 이름 (서버가 함께 준다) */
+  correctedStandardName?: string
 }
 
 export interface StandardCandidate {

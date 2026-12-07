@@ -31,8 +31,8 @@ export function registerStandard(type: RegisterCategory, fields: string[]): stri
   if (current.some(row => normalize(row[1]) === normalize(fields[0]))) {
     throw new Error('같은 이름의 표준이 이미 등록되어 있습니다.')
   }
-  const prefix = { company: 'C', skillset: 'SS', project: 'P', skill: 'S', role: 'R' }[type]
-  const digits = { company: 2, skillset: 2, project: 4, skill: 3, role: 2 }[type]
+  const prefix = { company: 'C', skillset: 'SS', project: 'P', skill: 'S', role: 'R', domain: 'D', job: 'J', grade: 'G', team: 'T' }[type]
+  const digits = { company: 2, skillset: 2, project: 4, skill: 3, role: 2, domain: 2, job: 2, grade: 1, team: 3 }[type]
   const next = Math.max(0, ...current.map(row => Number(row[0].slice(prefix.length)) || 0)) + 1
   const id = `${prefix}${String(next).padStart(digits, '0')}`
   const added = current.slice(catalog[type].rows.length)
