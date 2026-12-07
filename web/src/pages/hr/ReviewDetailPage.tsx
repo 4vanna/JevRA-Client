@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { getReview, getReviewContexts, submitReview } from '../../services/reviews'
-import { getStandards } from '../../services/standards'
+import { getReview, getReviewContexts, ReviewConflictError, submitReview } from '../../services/reviews'
+import { canRegisterStandard, getReviewStandards } from '../../services/standards'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 import { useAuth } from '../../contexts/AuthContext'
 import { EmptyState, FieldError, RetryState } from '../../components/Feedback'
@@ -11,22 +11,23 @@ import type { ReviewDecision } from '../../domain/reviews'
 import type { ReviewDetail, SourceRow } from '../../types'
 import styles from './ReviewWorkspace.module.css'
 
-export function ReviewDetailPanel({ id, registeredId, onSaved }: { id: string; registeredId: string | null; onSaved: () => void }) {
+/** onStale: 다른 HR이 먼저 판정했을 때 목록을 새로 불러온다. */
+export function ReviewDetailPanel({ id, registeredId, onSaved, onStale }: { id: string; registeredId: string | null; onSaved: () => void; onStale?: () => void }) {
   const query = useServiceQuery(useCallback(async () => {
     const item = await getReview(id)
-    const [standards, contexts] = item ? await Promise.all([getStandards(item.entityType), getReviewContexts(id)]) : [[], []]
+    const [standards, contexts] = item ? await Promise.all([getReviewStandards(item.entityType), getReviewContexts(id, item)]) : [[], []]
     return { item, standards, contexts }
   }, [id]))
   if (query.loading) return <p role="status">불러오는 중…</p>
   if (query.error) return <RetryState title="검토 상세를 불러오지 못했습니다." onRetry={query.refresh} />
   if (!query.data?.item) return <div><EmptyState>검토 항목을 찾을 수 없습니다.</EmptyState><Link className="btn" to="/hr/review">정규화 검토 목록</Link></div>
-  return <Detail data={query.data as DetailData} registeredId={registeredId} onSaved={() => { query.refresh(); onSaved() }} />
+  return <Detail data={query.data as DetailData} registeredId={registeredId} onSaved={() => { query.refresh(); onSaved() }} onStale={onStale} />
 }
 type DetailData = { item: ReviewDetail; standards: string[][]; contexts: Awaited<ReturnType<typeof getReviewContexts>> }
 
 function rowText(row: SourceRow | null) { return row ? Object.entries(row.cells).filter(([, value]) => value && value !== '-').map(([key, value]) => `${key}: ${value.replaceAll('<br>', '\n')}`).join(' / ') : '원문 문맥을 조회할 수 없습니다.' }
 
-function Detail({ data: { item, standards, contexts }, registeredId, onSaved }: { data: DetailData; registeredId: string | null; onSaved: () => void }) {
+function Detail({ data: { item, standards, contexts }, registeredId, onSaved, onStale }: { data: DetailData; registeredId: string | null; onSaved: () => void; onStale?: () => void }) {
   const { user } = useAuth()
   const [params] = useSearchParams()
   const registrationParams = new URLSearchParams({ review: item.id })
@@ -53,7 +54,10 @@ function Detail({ data: { item, standards, contexts }, registeredId, onSaved }: 
     try {
       await submitReview(item.id, { decision, standardId: decision === 'exclude' ? null : standardId, note, actor: user?.name ?? '' })
       onSaved()
-    } catch (error) { setError(error instanceof Error ? error.message : '판정 결과를 저장하지 못했습니다.') }
+    } catch (error) {
+      setError(error instanceof Error ? error.message : '판정 결과를 저장하지 못했습니다.')
+      if (error instanceof ReviewConflictError) onStale?.()
+    }
     finally { setSaving(false) }
   }
   return <>
@@ -70,7 +74,7 @@ function Detail({ data: { item, standards, contexts }, registeredId, onSaved }: 
     <p className="small muted">적용 범위: 같은 원문 {item.occurrenceCount}건 · 대상 {item.memberIds.join(', ') || '없음'}<br />같은 원문 전체에 적용되며 원문과 출처를 보관합니다.</p>
     <label className="label" htmlFor="review-note">판정 메모{requiresReason ? ' (사유 필수)' : ' (선택)'}</label>
     <textarea id="review-note" className="input" value={note} disabled={saving} aria-required={requiresReason} onChange={event => setNote(event.target.value)} />
-    <div className={styles.actions}><button className="btn" disabled={saving} aria-pressed={exclude} onClick={() => setExclude(!exclude)}>엔티티로 만들지 않음</button><Link className="btn" aria-disabled={saving} onClick={event => { if (saving) event.preventDefault() }} to={`/hr/standards/new?${registrationParams}`}>신규 표준으로 등록</Link><button className="btn" disabled={saving} aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>다른 표준 검색</button>
+    <div className={styles.actions}><button className="btn" disabled={saving} aria-pressed={exclude} onClick={() => setExclude(!exclude)}>엔티티로 만들지 않음</button>{canRegisterStandard(item.entityType) && <Link className="btn" aria-disabled={saving} onClick={event => { if (saving) event.preventDefault() }} to={`/hr/standards/new?${registrationParams}`}>신규 표준으로 등록</Link>}<button className="btn" disabled={saving} aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>다른 표준 검색</button>
       <button className="btn btn-primary" disabled={saving || (!exclude && !standardId) || (requiresReason && !note.trim())} onClick={() => void save(exclude ? 'exclude' : newlyRegistered ? 'register' : 'link')}>{saving ? '저장 중…' : exclude ? `만들지 않음 · ${item.occurrenceCount}건 저장` : `${standardId || '표준'}에 연결 · ${item.occurrenceCount}건`}</button></div>
     {exclude && <p className="small muted">표준 엔티티를 만들거나 연결하지 않고 원문을 보관합니다.</p>}
     <FieldError>{error}</FieldError>

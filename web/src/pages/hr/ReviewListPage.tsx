@@ -5,7 +5,7 @@ import { getProfileFiles } from '../../services/files'
 import { fileSummary } from '../../domain/profileFiles'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 import { EmptyState, RetryState } from '../../components/Feedback'
-import { ENTITY_LABEL } from './reviewLabels'
+import { ENTITY_LABEL, MAIN_ENTITY_TYPES } from './reviewLabels'
 import { REVIEW_STATUS } from '../../domain/reviews'
 import type { EntityType } from '../../types'
 import { ReviewDetailPanel } from './ReviewDetailPage'
@@ -15,7 +15,8 @@ export function ReviewListPage() {
   const { id } = useParams()
   const [params, setParams] = useSearchParams()
   const fileId = params.get('fileId')
-  const [type, setType] = useState<EntityType | ''>('')
+  // 'other': 고객사·프로젝트·기술·역할 외 유형(도메인·직무·자격증 등)을 한꺼번에
+  const [type, setType] = useState<EntityType | '' | 'other'>('')
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState(params.get('status') === 'pending' ? 'pending' : 'all')
   const [sort, setSort] = useState('count')
@@ -26,7 +27,8 @@ export function ReviewListPage() {
     return { items, files }
   }, [fileId]))
   const all = result.data?.items ?? []
-  const items = all.filter(item => (!type || type === item.entityType)
+  const isMain = (value: EntityType) => (MAIN_ENTITY_TYPES as readonly EntityType[]).includes(value)
+  const items = all.filter(item => (!type || (type === 'other' ? !isMain(item.entityType) : type === item.entityType))
     && item.originalText.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
     && (status === 'all' || (status === 'pending' ? item.status === 'pending' : item.status !== 'pending')))
     .sort((a, b) => sort === 'confidence' ? a.confidence - b.confidence : sort === 'recent' ? b.createdAt.localeCompare(a.createdAt) : b.occurrenceCount - a.occurrenceCount)
@@ -51,7 +53,7 @@ export function ReviewListPage() {
         <div className={styles.actions}><span className="badge">처리 중 {summary.running}파일</span>
           <span className="badge badge-recheck">검토 대기 {all.filter(item => item.status === 'pending').length}개</span>
           <span className="badge badge-human">처리 실패 {summary.failed}파일</span></div>
-        <div className={styles.filters}><nav aria-label="엔티티 유형">{(['', 'company', 'project', 'skill', 'role'] as const).map(value => <button key={value} aria-pressed={type === value} className={type === value ? styles.activeChip : styles.chip} onClick={() => { setType(value); setPage(1) }}>{value ? ENTITY_LABEL[value] : '전체'}</button>)}</nav>
+        <div className={styles.filters}><nav aria-label="엔티티 유형">{(['', ...MAIN_ENTITY_TYPES, 'other'] as const).map(value => <button key={value} aria-pressed={type === value} className={type === value ? styles.activeChip : styles.chip} onClick={() => { setType(value); setPage(1) }}>{value === 'other' ? '그 외' : value ? ENTITY_LABEL[value] : '전체'}</button>)}</nav>
           <input type="search" className="input" aria-label="원문 표기 검색" placeholder="원문 표기 검색" value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} /></div>
         <div className={styles.filters}><label>검토 상태 <select value={status} onChange={event => { setStatus(event.target.value); setPage(1) }}><option value="all">전체</option><option value="pending">검토 대기</option><option value="done">검토 완료</option></select></label></div>
         {result.loading ? <p role="status">불러오는 중…</p> : result.error ? <RetryState title="검토 목록을 불러오지 못했습니다." onRetry={result.refresh} /> : !items.length ? <EmptyState>검토 대상이 없습니다.</EmptyState> : <div className={styles.tableWrap}><table className={`table ${styles.table}`}>
@@ -60,7 +62,7 @@ export function ReviewListPage() {
           </tr>)}</tbody></table></div>}
         <footer className={styles.pagination}><label>정렬 <select value={sort} onChange={event => { setSort(event.target.value); setPage(1) }}><option value="count">발생 건수 많은 순</option><option value="confidence">확신도 낮은 순</option><option value="recent">최신순</option></select></label><span>{currentPage} / {pages} 페이지</span><button className="btn" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>이전</button><button className="btn" disabled={currentPage >= pages} onClick={() => setPage(currentPage + 1)}>다음</button></footer>
       </section>
-      <section className={styles.panel} aria-label="선택 항목 상세">{selected ? <ReviewDetailPanel key={`${selected}:${params.get('standard')}`} id={selected} registeredId={params.get('standard')} onSaved={() => { setParams(selectionParams(selected), { replace: true }); setNotice('판정 결과를 저장했습니다.'); result.refresh() }} /> : <EmptyState>목록에서 검토할 원문을 선택해 주세요.</EmptyState>}</section>
+      <section className={styles.panel} aria-label="선택 항목 상세">{selected ? <ReviewDetailPanel key={`${selected}:${params.get('standard')}`} id={selected} registeredId={params.get('standard')} onSaved={() => { setParams(selectionParams(selected), { replace: true }); setNotice('판정 결과를 저장했습니다.'); result.refresh() }} onStale={result.refresh} /> : <EmptyState>목록에서 검토할 원문을 선택해 주세요.</EmptyState>}</section>
     </div>
   </div>
 }

@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { EmptyState, FieldError, RetryState } from '../../components/Feedback'
 import { getReview } from '../../services/reviews'
 import { standardDefinitions as catalog, type Category, type RegisterCategory } from '../../config/standards'
-import { getStandards, createStandard } from '../../services/standards'
+import { canRegisterStandard, getStandards, createStandard } from '../../services/standards'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 import styles from './StandardsPage.module.css'
 
@@ -85,8 +85,12 @@ export function StandardRegisterPage() {
 }
 
 function StandardRegister({ review }: { review: Awaited<ReturnType<typeof getReview>> }) {
-  const [type, setType] = useState<RegisterCategory>(review?.entityType ?? 'company')
-  const available = review ? [review.entityType] : registrationTypes
+  // 검토에서 넘어왔으면 그 유형만 등록한다. 등록할 칸이 없는 유형(프로젝트·보유기술·자격증)은 기존 표준 연결만 할 수 있다.
+  const reviewType = review && canRegisterStandard(review.entityType) ? review.entityType : null
+  const [type, setType] = useState<RegisterCategory>(reviewType ?? 'company')
+  if (review && !reviewType) return <div className={styles.page}><PageHeading title="신규 표준 등록" subtitle="표준 유형을 선택하고 경력 입력에 사용할 값을 등록합니다." />
+    <EmptyState>이 유형은 여기서 신규 표준으로 등록할 수 없어요. 검토 화면에서 기존 표준에 연결하거나 만들지 않음으로 판정해 주세요.</EmptyState></div>
+  const available = reviewType ? [reviewType] : registrationTypes
   return (
     <div className={styles.page}>
       <PageHeading title="신규 표준 등록" subtitle="표준 유형을 선택하고 경력 입력에 사용할 값을 등록합니다." />
@@ -113,7 +117,8 @@ function RegistrationForm({ type, reviewId, original }: { type: RegisterCategory
   const skillset = type === 'skillset'
   const [saving, setSaving] = useState(false)
   const [name, setName] = useState(original ?? '')
-  const additional = catalog[type].columns.slice(2)
+  // 도메인의 '프로젝트 수'는 목록에서 세는 값이라 입력받지 않는다.
+  const additional = catalog[type].columns.slice(2).filter(label => !(type === 'domain' && label === '프로젝트 수'))
   const [job, setJob] = useState('')
   const [error, setError] = useState('')
   const query = useServiceQuery(useCallback(async () => {

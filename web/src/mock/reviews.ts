@@ -1,5 +1,6 @@
 import { mockReviewDetails, mockReviewItems } from './index'
 import { readRows } from './standards'
+import { isCategory } from '../config/standards'
 import { currentStandardId, normalizeReview, reviewAction, reviewStatus, standardName, type ReviewInput } from '../domain/reviews'
 import type { ReviewHistory } from '../types'
 
@@ -48,7 +49,7 @@ export function saveReview(id: string, input: ReviewInput) {
   const detail = mockReviewDetails[id]
   if (!detail || !mockReviewItems.some(row => row.id === id)) throw new Error('Missing review')
   const action = reviewAction(detail, input)
-  const standards = readRows(detail.entityType)
+  const standards = isCategory(detail.entityType) ? readRows(detail.entityType) : []
   const target = input.standardId && (standards.find(row => row[0] === input.standardId)
     ?? detail.candidates.find(row => row.standardId === input.standardId))
   if (input.decision !== 'exclude' && !target) throw new Error('연결할 표준을 찾을 수 없습니다.')
