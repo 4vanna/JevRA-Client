@@ -11,7 +11,7 @@ import type { Score, ScoreRow } from '../../services/chat'
 export type Option = { label: string; other?: boolean; where?: Record<string, unknown>; [k: string]: unknown }
 export type Reply = {
   type: 'query' | 'clarify' | 'notice'
-  label?: string; reason?: string; question?: string; options?: Option[]; pending?: unknown; total?: number
+  label?: string; reason?: string; message?: string; question?: string; options?: Option[]; pending?: unknown; total?: number
   query?: { searchType: string; expand: string[]; view: string; limit: number }
   resolved?: { text: string; field: string | null; name?: string; status: string; color?: string; kind?: string }[]
   results?: Result[]
@@ -67,7 +67,7 @@ const EXPAND: Record<string, string> = { tech: '보유 기술', role: '역할', 
 export function ReplyCard({ r, sel, onSelect, onExpand, onOption }: {
   r: Reply; sel: string | null; onSelect: (id: string) => void; onExpand: (c: Card) => void; onOption: (o: Option, pending: unknown) => void
 }) {
-  if (r.type === 'notice') return <p>{NOTICE[r.reason ?? ''] ?? '잠시 후 다시 물어봐 주세요.'}</p>
+  if (r.type === 'notice') return <p>{NOTICE[r.reason ?? ''] ?? r.message ?? '잠시 후 다시 물어봐 주세요.'}</p>
   if (r.type === 'clarify') return (
     <div className={styles.answer}>
       <p>{r.question}</p>

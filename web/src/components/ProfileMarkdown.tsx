@@ -3,7 +3,7 @@
 // ponytail: 작은 자체 렌더러. 코드 블록·링크·중첩 목록이 필요해지면 markdown 라이브러리로 교체
 import { useCallback, type CSSProperties, type ReactNode } from 'react'
 import { useServiceQuery } from '../hooks/useServiceQuery'
-import { apiFetch } from '../services/api'
+import { getProfileMarkdown } from '../services/profiles'
 
 const entity = (s: string) => s.replace(/&#124;/g, '|').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
 const emph = (s: string, k: string): ReactNode[] => s.split(/(\*\*[^*]+\*\*|(?<!\w)_[^_]+_(?!\w))/).map((x, i) =>
@@ -61,8 +61,7 @@ function renderMarkdown(md: string): ReactNode[] {
 }
 
 export function ProfileMarkdown({ id, fallback }: { id: string; fallback: ReactNode }) {
-  const query = useServiceQuery(useCallback(() =>
-    apiFetch<{ markdown: string }>(`/api/v1/employees/${encodeURIComponent(id)}/profile`).then(r => r.markdown), [id]))
+  const query = useServiceQuery(useCallback(() => getProfileMarkdown(id), [id]))
   if (query.loading) return <p role="status" style={S.doc}>경력 기술서를 불러오는 중…</p>
   if (query.error || !query.data) return <>{fallback}</>
   return <section style={{ ...S.doc, paddingTop: 12, marginTop: 12, borderTop: '1px solid var(--line, #e5e5e0)' }} aria-label="경력 기술서">
