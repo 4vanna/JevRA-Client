@@ -269,7 +269,8 @@ export async function getManagerReview(id: string): Promise<QueueItem | null> {
   }
   const entry = toQueueEntry(detail)
   if (!entry) return null
-  const approved = detail.approvedMarkdown ?? null
+  // HR이 올린 원본 형식 md처럼 경력 템플릿이 아니면 비교하지 않고 제출 내용 전체를 보여 준다.
+  const approved = Object.keys(entriesOf(detail.approvedMarkdown)).length ? detail.approvedMarkdown ?? null : null
   return { ...entry, deletions: [], approved, registered: entriesOf(approved) }
 }
 

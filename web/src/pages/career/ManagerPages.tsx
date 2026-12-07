@@ -87,7 +87,7 @@ function ReviewPanel({ person, submission, registered, approved, onDone, onStale
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  const [failure, setFailure] = useState<{ title: string; detail?: string } | null>(null)
+  const [failure, setFailure] = useState<{ title: string; detail: string; retry: boolean } | null>(null)
   const status = statusOf(submission)
   const diff = submissionDiff(submission, registered, approved)
   const levels = diff.groups.find(({ group }) => group === 'jobs')?.rows.filter(row => row.kind !== 'deleted') ?? []
@@ -96,6 +96,12 @@ function ReviewPanel({ person, submission, registered, approved, onDone, onStale
     setAction(next)
     setReason('')
     setError('')
+  }
+
+  // 모달을 닫으면 [다시 제출]할 사유도 없으니 실패 토스트도 닫는다.
+  function close() {
+    setAction(null)
+    setFailure(null)
   }
 
   async function submit() {
@@ -118,8 +124,10 @@ function ReviewPanel({ person, submission, registered, approved, onDone, onStale
       onDone(next)
     } catch (caught) {
       if (caught instanceof ReviewConflictError) { setAction(null); onStale(caught.message); return }
-      setFailure({ title: action === 'send' ? 'HR로 전송하지 못했습니다.' : '보완 요청을 보내지 못했습니다.',
-        detail: caught instanceof CareerSubmitError ? caught.message : undefined })
+      // Figma 08-E2: 서버 오류면 [다시 제출]로 같은 사유를 다시 보낸다. 같은 경력 파일처럼 다시 보내도 안 되는 경우는 이유만 알린다.
+      const fixed = caught instanceof CareerSubmitError
+      setFailure({ title: action === 'send' ? 'HR로 전송하지 못했어요' : '보완 요청을 보내지 못했어요',
+        detail: fixed ? caught.message : '서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요.', retry: !fixed })
     } finally { setSaving(false) }
   }
 
@@ -138,7 +146,7 @@ function ReviewPanel({ person, submission, registered, approved, onDone, onStale
         </div>
       )}
       {action && (
-        <Modal title={action === 'send' ? 'HR 전송' : '보완 요청'} onClose={() => !saving && setAction(null)}>
+        <Modal title={action === 'send' ? 'HR 전송' : '보완 요청'} onClose={() => !saving && close()}>
           <form className={styles.modalForm} onSubmit={event => { event.preventDefault(); void submit() }}>
             <p className={styles.modalDesc}>{action === 'send'
               ? `${person.name}님의 제출 건을 최종 승인하고 HR로 전송해요. 전송하면 정규화 → DB 저장 → 그래프 반영이 진행돼요.`
@@ -162,15 +170,17 @@ function ReviewPanel({ person, submission, registered, approved, onDone, onStale
             <FieldError>{error}</FieldError>
             <p className="small muted">{action === 'send' ? '레벨 부여 사유를 입력하면 전송할 수 있어요.' : '보내면 팀원에게 보완 요청 알림이 가요. 레벨 부여 사유는 입력하지 않아요.'}</p>
             <div className={styles.actions}>
-              <button className="btn" type="button" disabled={saving} onClick={() => setAction(null)}>취소</button>
+              <button className="btn" type="button" disabled={saving} onClick={close}>취소</button>
               <button className="btn btn-primary" type="submit" disabled={saving || (action === 'send' && !reason.trim())}>
                 {action === 'send' ? 'HR 전송' : '보완 요청 보내기'}
               </button>
             </div>
           </form>
+          {/* 모달이 열려 있으면 바깥은 누를 수 없어서 실패 토스트를 모달 안에 둔다 (Figma 08-E2: 모달 위 오른쪽 아래). */}
+          {failure && <Toast title={failure.title} detail={failure.detail} onClose={() => setFailure(null)}
+            action={failure.retry ? { label: '다시 제출', onClick: () => void submit() } : undefined} />}
         </Modal>
       )}
-      {failure && <Toast title={failure.title} detail={failure.detail} onClose={() => setFailure(null)} />}
     </section>
   )
 }

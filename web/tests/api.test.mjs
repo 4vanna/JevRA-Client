@@ -662,3 +662,15 @@ test('revision and HR send go to the server with their reasons; an already handl
   server.lead = () => json(409, { status: 409, detail: '동일한 내용의 경력 파일이 이미 등록되어 있습니다.', code: 'CLIENT_DUPLICATE_FILE' })
   await assert.rejects(career.sendToHr('V010', 'sub-3', '사유'), error => error instanceof CareerSubmitError && /같은 내용/.test(error.message))
 })
+
+test('an approved md that is not the career template is not used for comparison, so the review still opens', async () => {
+  const { server, career, domain } = await loggedIn()
+  const { careerTemplate } = domain('careerTemplate')
+  const original = '# 구성원 V010\n## 프로필\n\n| 전체 경력 | 근속연수 |\n| --- | --- |\n| 9년 | 7년 |\n'
+  server.route = ({ pathname }) => pathname === '/api/v1/team-lead/profile-submissions/sub-1'
+    ? json(200, { ...leadItem('sub-1', 'SUBMITTED'), submittedMarkdown: careerTemplate(projectEntries('제출 프로젝트')), approvedMarkdown: original }) : undefined
+  const review = await career.getManagerReview('sub-1')
+  assert.equal(review.approved, null)
+  const { submissionDiff } = domain('career')
+  assert.equal(submissionDiff(review.submission, review.registered, review.approved).first, true)
+})
