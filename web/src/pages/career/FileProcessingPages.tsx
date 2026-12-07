@@ -1,4 +1,4 @@
-import { useCallback, useState, type ChangeEvent } from 'react'
+import { useCallback, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { checkUpload, getFileExtraction, getProfileFiles, uploadProfileFile } from '../../services/files'
 import { useAuth } from '../../contexts/AuthContext'
@@ -13,7 +13,7 @@ const DECISION_LABEL: Record<string, string> = { AUTO_CONFIRMED: '자동 확정'
 
 // HR 경력 업로드 (#64, JEV-213): md 여러 개를 골라 올리기 전에 검사하고, 통과한 파일만 서버로 보낸다(API-017).
 // 서버가 바로 경력 파일로 만들고 정규화를 시작하므로 올린 파일은 경력 처리 현황에 나타난다.
-type Picked = { key: string; file: File; text: string; employeeId: string; problem: string | null; duplicate: boolean
+type Picked = { key: string; file: File; text: string; employeeId: string; problem: string | null
   result?: { ok: boolean; message: string; fileId?: string } }
 const EMPLOYEE_ID = /^V\d{3,}$/
 const kb = (size: number) => size < 1024 ? `${size}B` : `${Math.round(size / 1024)}KB`
@@ -22,18 +22,20 @@ export function FileValidationPage() {
   const { user } = useAuth()
   const [picked, setPicked] = useState<Picked[]>([])
   const [sending, setSending] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
   const hr = user?.role === 'hr'
-  const ready = (row: Picked) => !row.problem && !row.duplicate && !row.result?.ok && EMPLOYEE_ID.test(row.employeeId)
+  // 같은 직원에게 같은 내용을 두 번 고르면 뒤의 것은 중복 (서버도 같은 직원·같은 내용만 막는다)
+  const duplicate = (row: Picked) => picked.findIndex(other => other.text === row.text && other.employeeId === row.employeeId) < picked.indexOf(row)
+  const ready = (row: Picked) => !row.problem && !duplicate(row) && !row.result?.ok && EMPLOYEE_ID.test(row.employeeId)
   async function pick(event: ChangeEvent<HTMLInputElement>) {
     const files = [...(event.target.files ?? [])]
     event.target.value = ''
     const rows = await Promise.all(files.map(async (file, i) => {
       const text = await file.text()
-      return { key: `${Date.now()}-${i}-${file.name}`, file, text, problem: checkUpload(file.name, file.size, text), duplicate: false,
+      return { key: `${Date.now()}-${i}-${file.name}`, file, text, problem: checkUpload(file.name, file.size, text),
         employeeId: /V\d{3,}/i.exec(file.name)?.[0].toUpperCase() ?? '' }   // 파일 이름에 사번이 있으면 미리 채움
     }))
-    // 같은 내용의 파일을 두 번 고르면 뒤의 것은 중복 (서버도 같은 사람의 같은 내용은 막는다)
-    setPicked(previous => [...previous, ...rows].map((row, i, all) => ({ ...row, duplicate: all.findIndex(other => other.text === row.text) < i })))
+    setPicked(previous => [...previous, ...rows])
   }
   async function upload() {
     setSending(true)
@@ -56,7 +58,9 @@ export function FileValidationPage() {
       <div className={`${styles.reviewLayout} ${styles.batchLayout}`}>
         <section className="card"><h2 className="section-title">올릴 파일</h2>
           {!hr ? <p className={styles.sampleSummary}>경력 파일은 HR만 올릴 수 있어요.</p> : <>
-            <label className="btn">md 파일 고르기<input type="file" accept=".md,text/markdown" multiple hidden onChange={event => void pick(event)} /></label>
+            {/* 경력 입력 화면처럼 버튼이 숨긴 입력을 연다 (label 로 감싸면 Tab 으로 이동되지 않음) */}
+            <button type="button" className="btn" disabled={sending} onClick={() => input.current?.click()}>md 파일 고르기</button>
+            <input ref={input} type="file" accept=".md,text/markdown" multiple hidden onChange={event => void pick(event)} />
             {!picked.length ? <p className={styles.sampleSummary}>고른 파일이 없습니다. JevRA 경력 템플릿으로 작성한 md를 골라 주세요.</p>
               : <div className={styles.tableArea}><table className="table">
                 <thead><tr><th scope="col">파일</th><th scope="col">직원 사번</th><th scope="col">형식·용량</th><th scope="col">결과</th></tr></thead>
@@ -65,10 +69,10 @@ export function FileValidationPage() {
                   <td><input className="input" aria-label={`${row.file.name} 직원 사번`} placeholder="예: V072" value={row.employeeId} disabled={sending || row.result?.ok}
                     aria-invalid={!!row.employeeId && !EMPLOYEE_ID.test(row.employeeId)}
                     onChange={event => setPicked(previous => previous.map(item => item.key === row.key ? { ...item, employeeId: event.target.value.trim().toUpperCase(), result: undefined } : item))} /></td>
-                  <td>{row.problem ?? (row.duplicate ? '같은 내용의 파일을 이미 골랐어요.' : `md · ${kb(row.file.size)}`)}</td>
+                  <td>{row.problem ?? (duplicate(row) ? '같은 직원에게 같은 내용의 파일을 이미 골랐어요.' : `md · ${kb(row.file.size)}`)}</td>
                   <td>{row.result ? <span role={row.result.ok ? 'status' : 'alert'}>{row.result.message}
                     {row.result.fileId && <> · <Link to={`/hr/processing?${fileContext(row.result.fileId)}`}>처리 현황</Link></>}</span>
-                    : row.problem || row.duplicate ? '올릴 수 없음' : EMPLOYEE_ID.test(row.employeeId) ? '올릴 수 있음' : '사번을 입력해 주세요'}</td>
+                    : row.problem || duplicate(row) ? '올릴 수 없음' : EMPLOYEE_ID.test(row.employeeId) ? '올릴 수 있음' : '사번을 입력해 주세요'}</td>
                 </tr>)}</tbody>
               </table></div>}
           </>}
@@ -76,7 +80,7 @@ export function FileValidationPage() {
         <section className="card">
           <h2 className="section-title">검증 요약</h2>
           <p>고른 파일 {picked.length}개</p><p>전송 가능 {sendable}개</p>
-          <p>중복 {picked.filter(row => row.duplicate).length}개 · 올릴 수 없음 {picked.filter(row => row.problem).length}개</p>
+          <p>중복 {picked.filter(duplicate).length}개 · 올릴 수 없음 {picked.filter(row => row.problem).length}개</p>
           <p>올림 {picked.filter(row => row.result?.ok).length}개 · 실패 {picked.filter(row => row.result && !row.result.ok).length}개</p>
           {hr && <button className="btn btn-primary" disabled={!sendable || sending} onClick={() => void upload()}>{sending ? '올리는 중…' : `${sendable}개 올리기`}</button>}
           {picked.length > 0 && !sending && <button className="btn" onClick={() => setPicked([])}>목록 비우기</button>}

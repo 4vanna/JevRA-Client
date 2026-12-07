@@ -838,7 +838,13 @@ function profileFileRoutes(server, files = structuredClone(serverFiles)) {
     const file = files.find(f => f.fileId === m[1])
     if (!file) return problem(404, '경력 파일을 찾을 수 없습니다.')
     if (!m[2]) return json(200, { ...file, ...(fileDetail[file.fileId] ?? { summary: null, graphSync: { status: file.graphSyncStatus, updatedAt: null }, failure: null }) })
-    if (m[2] === '/processing-jobs' && method === 'POST') {
+    if (m[2] === '/graph-sync-retries' && method === 'POST') {   // 서버: COMPLETED·활성 파일만
+      if (file.status !== 'COMPLETED') return problem(409, '확정 완료(COMPLETED) 상태의 경력 파일만 그래프 반영을 재시도할 수 있습니다.')
+      file.graphSyncStatus = 'PENDING'
+      return json(202, { fileId: file.fileId, status: 'PENDING' })
+    }
+    if (m[2] === '/processing-jobs' && method === 'POST') {   // 서버: FAILED 파일만
+      if (file.status !== 'FAILED') return problem(409, '재처리할 수 없는 상태입니다.')
       file.status = 'PROCESSING'; delete fileDetail[file.fileId]
       return json(202, { jobId: 'job-9', fileId: file.fileId, attempt: 2, status: 'QUEUED', fileStatus: 'PROCESSING' })
     }
@@ -879,7 +885,9 @@ test('server file and graph status map to the processing stages; extraction and 
   assert.equal(parse.failure.reason, 'PARSE_FAILED')
   assert.equal(canRetryFile(parse), false)   // 원문을 못 읽은 파일은 다시 올려야 한다
   const graph = fromServerFile({ ...serverFiles[0], graphSyncStatus: 'FAILED' })
-  assert.deepEqual(plain({ ...graph.failure }), { stage: 'graph', reason: '처리하지 못했어요.' })
+  assert.deepEqual(plain({ ...graph.failure }), { stage: 'graph', reason: '그래프 반영에 실패했어요.' })
+  assert.equal(canRetryFile(graph), true)
+  assert.equal(canRetryFile(fromServerFile({ ...serverFiles[0], graphSyncStatus: 'FAILED', isActive: false })), false)   // 활성 파일만 그래프 반영 재시도
 })
 
 test('HR upload sends the md as a file with the employee ID; non-template md is stopped before sending; server errors reach the screen', async () => {
@@ -898,12 +906,19 @@ test('HR upload sends the md as a file with the employee ID; non-template md is 
   await assert.rejects(files.uploadProfileFile(new File([md], 'V999.md'), 'V999'), /등록되지 않은 직원/)
 })
 
-test('retrying a failed file asks the server to process it again and returns the new status; rows and decisions come from the file', async () => {
+test('retrying a failed file asks the server to process it again (graph-only failures retry the graph) and returns the new status; rows and decisions come from the file', async () => {
   const { server, files, domain } = await loggedIn()
   profileFileRoutes(server)
   const file = await files.retryFileProcessing('file-3')
   assert.equal(domain('profileFiles').fileState(file), 'running')
   assert.equal(server.callsTo('/api/v1/profile-files/file-3/processing-jobs'), 1)
+  // 그래프 반영만 실패한 파일(COMPLETED)은 재처리가 아니라 그래프 반영만 다시
+  profileFileRoutes(server, [{ ...serverFiles[0], graphSyncStatus: 'FAILED' }])
+  const graph = await files.retryFileProcessing('file-1')
+  assert.equal(domain('profileFiles').fileState(graph), 'running')
+  assert.equal(server.callsTo('/api/v1/profile-files/file-1/graph-sync-retries'), 1)
+  assert.equal(server.callsTo('/api/v1/profile-files/file-1/processing-jobs'), 0)
+  profileFileRoutes(server)
   const extraction = await files.getFileExtraction('file-2')
   assert.deepEqual(plain(extraction.rows.map(r => ({ ...r, cells: { ...r.cells } }))), [{ rowId: 'row-1', line: 12, cells: { 프로젝트명: '물류 플랫폼 구축', 인원: '5', 비고: '' } }])
   assert.deepEqual(plain(extraction.decisions.map(d => `${d.rawText}→${d.standardId}`)), ['물류 플랫폼→P0079'])

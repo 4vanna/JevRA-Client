@@ -61,7 +61,7 @@ export type ServerFileStatus = 'QUEUED' | 'PROCESSING' | 'REVIEW_REQUIRED' | 'CO
 export type ServerGraphSync = 'NOT_REQUESTED' | 'PENDING' | 'RUNNING' | 'SYNCED' | 'FAILED' | 'SUPERSEDED'
 export type ServerProfileFile = {
   fileId: string; submissionId?: string | null; employeeId: string; fileName: string; version: number
-  status: ServerFileStatus; autoRetryCount: number; uploadedAt: string | null; approvedAt?: string | null
+  status: ServerFileStatus; isActive?: boolean; autoRetryCount: number; uploadedAt: string | null; approvedAt?: string | null
   graphSyncStatus?: ServerGraphSync; graphSync?: { status: ServerGraphSync; updatedAt: string | null } | null
   summary?: { autoConfirmed: number; reviewRequired: number; hrConfirmed: number; excluded: number } | null
   failure?: { stage: string | null; code: string | null; message: string | null; retryable: boolean | null } | null
@@ -82,7 +82,9 @@ export function serverStages(status: ServerFileStatus, graph: ServerGraphSync, f
     : k === done && status !== 'QUEUED' ? 'running' : 'waiting' }))
 }
 
-/** 서버 파일 → 화면 모델. 원문 행은 따로 읽는다(rows). 그래프 반영 실패도 실패로 보여 준다. */
+/** 서버 파일 → 화면 모델. 원문 행은 따로 읽는다(rows). 그래프 반영 실패도 실패로 보여 준다.
+ *  다시 처리: 정규화까지의 실패는 재처리(processing-jobs, 서버가 재시도 불가로 표시한 실패 제외),
+ *  그래프 반영만 실패한 파일(상태 COMPLETED)은 그래프 반영 재시도(graph-sync-retries, 활성 파일만) */
 export function fromServerFile(file: ServerProfileFile): ProfileFile {
   const graph = file.graphSync?.status ?? file.graphSyncStatus ?? 'NOT_REQUESTED'
   const failedAt = file.status === 'FAILED' ? FAILED_AT[file.failure?.stage ?? ''] ?? 'normalize'
@@ -92,7 +94,9 @@ export function fromServerFile(file: ServerProfileFile): ProfileFile {
     name: file.fileName, title: `${file.employeeId} · ${file.submissionId ? '제출 건' : file.fileName}`,
     receivedAt: file.approvedAt ?? file.uploadedAt, rows: [], stages: serverStages(file.status, graph, failedAt),
     retries: file.autoRetryCount, manualRetries: 0,
-    ...(failedAt ? { failure: { stage: failedAt, reason: file.failure?.message || file.failure?.code || '처리하지 못했어요.' } } : {}),
-    retryAllowed: Boolean(failedAt) && file.failure?.retryable !== false, pendingReviewCount: file.summary?.reviewRequired ?? 0,
+    ...(failedAt ? { failure: { stage: failedAt, reason: file.failure?.message || file.failure?.code
+      || (failedAt === 'graph' ? '그래프 반영에 실패했어요.' : '처리하지 못했어요.') } } : {}),
+    retryAllowed: failedAt === 'graph' ? file.isActive !== false : Boolean(failedAt) && file.failure?.retryable !== false,
+    pendingReviewCount: file.summary?.reviewRequired ?? 0,
   }
 }

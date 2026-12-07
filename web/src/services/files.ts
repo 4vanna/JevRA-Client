@@ -39,10 +39,14 @@ export async function getProfileFile(fileId: string): Promise<ProfileFile | null
   catch (error) { if (error instanceof ApiError && error.status === 404) return null; throw error }
 }
 
-/** 실패한 파일을 다시 처리한다. 서버는 작업을 접수만 하므로(202) 접수 뒤 상태를 다시 읽어 돌려준다. */
+/** 실패한 파일을 다시 처리한다. 서버는 작업을 접수만 하므로(202) 접수 뒤 상태를 다시 읽어 돌려준다.
+ *  그래프 반영만 실패한 파일은 상태가 COMPLETED 라 재처리(processing-jobs)를 서버가 거절한다 → 그래프 반영만 다시 (API-026) */
 export async function retryFileProcessing(fileId: string): Promise<ProfileFile> {
   if (USE_MOCK_AUTH) return retryProfileFile(fileId)
-  await apiFetch(`${FILES}/${encodeURIComponent(fileId)}/processing-jobs`, { method: 'POST' })
+  const current = await getProfileFile(fileId)
+  if (!current) throw new Error('경력 파일을 찾을 수 없습니다.')
+  const step = current.failure?.stage === 'graph' ? 'graph-sync-retries' : 'processing-jobs'
+  await apiFetch(`${FILES}/${encodeURIComponent(fileId)}/${step}`, { method: 'POST' })
   const file = await getProfileFile(fileId)
   if (!file) throw new Error('경력 파일을 찾을 수 없습니다.')
   return file
