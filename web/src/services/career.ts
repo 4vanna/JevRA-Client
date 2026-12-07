@@ -138,14 +138,43 @@ function requiredReason(reason: string, message: string) {
   return trimmed
 }
 
+/** 다른 창이나 다른 팀장이 먼저 처리해 지금은 보완 요청·HR 전송을 할 수 없다. 목록을 다시 불러와야 한다. */
+export class ReviewConflictError extends Error {
+  name = 'ReviewConflictError'
+}
+
+/** 팀장 처리 결과. 화면은 상태만 쓰므로 나머지는 비워 둔다. */
+const reviewed = (id: string, status: CareerStatus): Submission => ({ id, kind: 'direct', createdAt: null, status, entries: {} })
+
+async function reviewOnServer(id: string, action: 'request-revision' | 'approve', body: Record<string, string>) {
+  try {
+    await apiFetch(`/api/v1/team-lead/profile-submissions/${encodeURIComponent(id)}/${action}`, { method: 'POST', body })
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error
+    if (error.code === 'SUBMISSION_INVALID_STATE' || error.status === 404) throw new ReviewConflictError('이미 처리됐거나 없는 제출이에요. 목록을 새로 불러왔어요.')
+    if (error.code === 'CLIENT_DUPLICATE_FILE') throw new CareerSubmitError('같은 내용의 경력 파일이 이미 등록돼 있어 HR로 전송하지 않았어요.')
+    throw error
+  }
+}
+
 /** 보완 요청: 보완 요청 사유만 받는다. */
 export async function requestRevision(userId: string, id: string, reason: string): Promise<Submission> {
-  return structuredClone(local.requestRevision(userId, id, requiredReason(reason, '보완 요청 사유를 입력해 주세요.')))
+  const trimmed = requiredReason(reason, '보완 요청 사유를 입력해 주세요.')
+  if (!USE_MOCK_AUTH) {
+    await reviewOnServer(id, 'request-revision', { reason: trimmed })
+    return reviewed(id, 'revision')
+  }
+  return structuredClone(local.requestRevision(userId, id, trimmed))
 }
 
 /** HR 전송(최종 승인): 레벨 부여 사유만 받는다. */
 export async function sendToHr(userId: string, id: string, levelReason: string): Promise<Submission> {
-  return structuredClone(local.sendToHr(userId, id, requiredReason(levelReason, '레벨 부여 사유를 입력해 주세요.')))
+  const trimmed = requiredReason(levelReason, '레벨 부여 사유를 입력해 주세요.')
+  if (!USE_MOCK_AUTH) {
+    await reviewOnServer(id, 'approve', { levelGrantReason: trimmed })
+    return reviewed(id, 'approved')
+  }
+  return structuredClone(local.sendToHr(userId, id, trimmed))
 }
 
 /**
@@ -174,8 +203,36 @@ export function watchRevisionNotices(userId: string, onCheck: () => void): () =>
   return () => { clearInterval(timer); stop() }
 }
 
+type Person = Pick<User, 'id' | 'name'>
+/** 팀장 제출 목록의 한 줄. 서버 목록에는 제출 내용이 없어 고른 건만 getManagerReview로 읽는다. */
+export type QueueEntry = { person: Person; submission: Submission }
 /** approved: 비교 기준인 승인된 최신 md. 없으면 첫 제출이다. */
-export type QueueItem = SubmissionView & { person: User; registered: CareerRecord['registered']; approved: string | null }
+export type QueueItem = SubmissionView & { person: Person; registered: CareerRecord['registered']; approved: string | null }
+
+/** 서버 TeamLeadSubmissionListItem. 상세(TeamLeadSubmissionDetailResponse)에는 제출 md와 승인된 md가 더 있다. */
+interface LeadSubmission {
+  submissionId: string
+  employeeId: string
+  employeeName: string
+  status: ServerSubmissionStatus
+  submittedAt: string
+  reviewedAt: string | null
+  revisionReason?: string | null
+  submittedMarkdown?: string
+  approvedMarkdown?: string | null
+}
+
+const LEAD_PATH = '/api/v1/team-lead/profile-submissions'
+
+function toQueueEntry(item: LeadSubmission): QueueEntry | null {
+  const submission = toSubmission({ ...item, revisionReason: item.revisionReason ?? null, levelGrantReason: null, approvedAt: null,
+    reflectionStatus: 'NOT_STARTED' }, item.submittedMarkdown)
+  if (!submission) return null
+  // 보완 요청 건은 팀장이 보완을 요청한 날을 보여 준다.
+  if (submission.status === 'revision' && item.reviewedAt) submission.revisionAt = item.reviewedAt
+  return { person: { id: item.employeeId, name: item.employeeName }, submission }
+}
+const isEntry = (entry: QueueEntry | null): entry is QueueEntry => entry !== null
 
 export async function getManagerReports(): Promise<User[]> {
   return structuredClone(managerReports)
@@ -191,9 +248,29 @@ async function reportViews() {
   return records.flat()
 }
 
-/** 팀장 제출 검토 목록: 승인 대기·보완 요청 건 */
-export async function getManagerQueue(): Promise<QueueItem[]> {
+/** 팀장 제출 검토 목록: 승인 대기·보완 요청 건. 서버는 팀장이 맡은 팀원의 제출만 준다. */
+export async function getManagerQueue(): Promise<QueueEntry[]> {
+  if (!USE_MOCK_AUTH) {
+    const lists = await Promise.all(['SUBMITTED', 'REVISION_REQUESTED'].map(status => apiFetchAll<LeadSubmission>(LEAD_PATH, { status })))
+    return lists.flat().map(toQueueEntry).filter(isEntry)
+  }
   return (await reportViews()).filter(({ submission }) => statusOf(submission) !== 'approved')
+}
+
+/** 고른 제출의 내용과 비교 기준(승인된 md). 없거나 맡지 않은 팀원의 제출이면 null이다. */
+export async function getManagerReview(id: string): Promise<QueueItem | null> {
+  if (USE_MOCK_AUTH) return (await reportViews()).find(({ submission }) => submission.id === id) ?? null
+  let detail: LeadSubmission
+  try {
+    detail = await apiFetch<LeadSubmission>(`${LEAD_PATH}/${encodeURIComponent(id)}`)
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 403)) return null
+    throw error
+  }
+  const entry = toQueueEntry(detail)
+  if (!entry) return null
+  const approved = detail.approvedMarkdown ?? null
+  return { ...entry, deletions: [], approved, registered: entriesOf(approved) }
 }
 
 /** 제출 이력이 아닌 구성원별 현재 등록 경력의 프로젝트로 후보를 만든다. */

@@ -466,3 +466,69 @@ test('a submission the server accepted stays submitted even if the local draft c
   await career.submitCareerTemplate('V072', { entries: projectEntries('새 프로젝트') })
   assert.equal(server.callsTo('/api/v1/profile-submissions'), 1)
 })
+
+// 서버 팀장 검토 응답. 목록에는 md가 없고 상세에 제출 md와 승인된 md가 있다.
+function leadItem(id, status, overrides = {}) {
+  return { submissionId: id, employeeId: 'V010', employeeName: '민호도', teamName: '플랫폼팀', status, isNewProfile: false,
+    submittedAt: '2026-12-05T01:00:00Z', reviewedAt: null, ...overrides }
+}
+
+function leadServer(server, template, items) {
+  server.route = ({ method, pathname, query, data }) => {
+    const base = '/api/v1/team-lead/profile-submissions'
+    if (pathname === base) return pageOf(items.filter(item => !query.status || item.status === query.status), query)
+    const [id, action] = pathname.slice(base.length + 1).split('/')
+    const item = items.find(row => row.submissionId === id)
+    if (!pathname.startsWith(base) || !item) return pathname.startsWith(base) ? json(404, { status: 404, detail: '없음', code: 'SUBMISSION_NOT_FOUND' }) : undefined
+    if (method === 'GET') return json(200, { ...item, revisionReason: null, levelGrantReason: null,
+      submittedMarkdown: template(projectEntries('제출 프로젝트')), approvedMarkdown: item.isNewProfile ? null : template(projectEntries('승인 프로젝트')), approvedFileId: null })
+    if (item.status !== 'SUBMITTED') return json(409, { status: 409, detail: '검토 대기 상태만 처리할 수 있습니다.', code: 'SUBMISSION_INVALID_STATE' })
+    if (server.lead) return server.lead(action, data)
+    item.status = action === 'approve' ? 'APPROVED_TO_HR' : 'REVISION_REQUESTED'
+    return json(action === 'approve' ? 202 : 200, { submissionId: id, status: item.status })
+  }
+}
+
+test('the team lead queue lists waiting and revision-requested submissions of their team members', async () => {
+  const { server, career } = await loggedIn()
+  leadServer(server, () => '', [
+    leadItem('sub-3', 'SUBMITTED', { submittedAt: '2026-12-06T01:00:00Z' }),
+    leadItem('sub-2', 'REVISION_REQUESTED', { employeeId: 'V011', employeeName: '서지우', reviewedAt: '2026-12-04T01:00:00Z' }),
+    leadItem('sub-1', 'RESUBMITTED'), leadItem('sub-0', 'APPROVED_TO_HR'),
+  ])
+  const queue = await career.getManagerQueue()
+  assert.deepEqual(plain(queue.map(({ person, submission }) => [person.id, person.name, submission.id, submission.status, submission.revisionAt ?? null])), [
+    ['V010', '민호도', 'sub-3', 'pending', null],
+    ['V011', '서지우', 'sub-2', 'revision', '2026-12-04T01:00:00Z'],
+  ])
+  assert.deepEqual(plain(server.calls.filter(call => call.pathname === '/api/v1/team-lead/profile-submissions').map(call => call.query.status)), ['SUBMITTED', 'REVISION_REQUESTED'])
+})
+
+test('a chosen submission is compared with the approved md; a first submission has none', async () => {
+  const { server, career, domain } = await loggedIn()
+  const { careerTemplate } = domain('careerTemplate')
+  leadServer(server, careerTemplate, [leadItem('sub-1', 'SUBMITTED'), leadItem('sub-2', 'SUBMITTED', { isNewProfile: true })])
+  const review = await career.getManagerReview('sub-1')
+  assert.equal(review.person.name, '민호도')
+  assert.equal(review.submission.entries.projects[0].values.프로젝트명, '제출 프로젝트')
+  assert.match(review.approved, /승인 프로젝트/)
+  const { submissionDiff } = domain('career')
+  assert.equal(submissionDiff(review.submission, review.registered, review.approved).first, false)
+  assert.equal((await career.getManagerReview('sub-2')).approved, null)
+  assert.equal(await career.getManagerReview('missing'), null)
+})
+
+test('revision and HR send go to the server with their reasons; an already handled submission is reported as such', async () => {
+  const { server, career, domain } = await loggedIn()
+  const { CareerSubmitError } = domain('careerValidation')
+  const items = [leadItem('sub-1', 'SUBMITTED'), leadItem('sub-2', 'SUBMITTED')]
+  leadServer(server, () => '', items)
+  assert.equal((await career.requestRevision('V010', 'sub-1', ' 기간 확인 ')).status, 'revision')
+  assert.deepEqual(server.calls.at(-1).data, { reason: '기간 확인' })
+  assert.equal((await career.sendToHr('V010', 'sub-2', ' 레벨 인정 ')).status, 'approved')
+  assert.deepEqual(server.calls.at(-1).data, { levelGrantReason: '레벨 인정' })
+  await assert.rejects(career.sendToHr('V010', 'sub-1', '사유'), { name: 'ReviewConflictError' })
+  items.push(leadItem('sub-3', 'SUBMITTED'))
+  server.lead = () => json(409, { status: 409, detail: '동일한 내용의 경력 파일이 이미 등록되어 있습니다.', code: 'CLIENT_DUPLICATE_FILE' })
+  await assert.rejects(career.sendToHr('V010', 'sub-3', '사유'), error => error instanceof CareerSubmitError && /같은 내용/.test(error.message))
+})
