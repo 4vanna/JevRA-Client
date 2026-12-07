@@ -264,7 +264,7 @@ test('the HR user list reads every page and keeps team and job IDs next to their
   assert.deepEqual(server.calls.filter(call => call.pathname === '/api/v1/admin/users').map(call => call.query), [{ page: '0', size: '100' }, { page: '1', size: '100' }])
 })
 
-test('saving a user sends only the changed fields in server terms, and deleting sends DELETE', async () => {
+test('saving a user sends only the changed fields in server terms and does not reload the list; deleting sends DELETE', async () => {
   const { server, users } = await loggedIn()
   let rows = [adminUser(7)]
   server.route = ({ method, pathname, query, data }) => {
@@ -276,13 +276,18 @@ test('saving a user sends only the changed fields in server terms, and deleting 
     if (pathname === '/api/v1/admin/users/7' && method === 'DELETE') { rows = []; return new Response(null, { status: 204 }) }
   }
   const [before] = await users.getUsers()
-  const afterRole = await users.updateUser(before, { ...before, role: 'manager' })
-  assert.deepEqual(server.calls.at(-2).data, { role: 'TEAM_LEAD' })
-  assert.equal(afterRole[0].role, 'manager')
-  await users.updateUser(afterRole[0], { ...afterRole[0], team: '데이터팀', teamId: 'T002' })
-  assert.deepEqual(server.calls.at(-2).data, { teamId: 'T002' })
-  assert.equal((await users.updateUser(before, null)).length, 0)
-  assert.equal(server.calls.at(-2).method, 'DELETE')
+  const reads = () => server.callsTo('/api/v1/admin/users')
+  const readsBefore = reads()
+  await users.updateUser(before, { ...before, role: 'manager' })
+  assert.deepEqual(server.calls.at(-1).data, { role: 'TEAM_LEAD' })
+  assert.equal(reads(), readsBefore)
+  const [afterRole] = await users.getUsers()
+  assert.equal(afterRole.role, 'manager')
+  await users.updateUser(afterRole, { ...afterRole, team: '데이터팀', teamId: 'T002' })
+  assert.deepEqual(server.calls.at(-1).data, { teamId: 'T002' })
+  await users.updateUser(before, null)
+  assert.equal(server.calls.at(-1).method, 'DELETE')
+  assert.equal((await users.getUsers()).length, 0)
 })
 
 test('server error codes reach the screen with the server message', async () => {
