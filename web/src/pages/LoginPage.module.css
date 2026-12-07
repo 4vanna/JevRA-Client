@@ -4,10 +4,12 @@
   min-height: calc(100dvh - var(--window-bar-height));
   grid-template-columns: minmax(0, 1fr) minmax(0, 556px);
   background: var(--bg);
+  overflow-x: clip; /* 오른쪽에서 들어오는 카드가 가로 스크롤을 만들지 않게 */
 }
 .stage { position: relative; background: var(--bg); overflow: hidden; }
 
-.canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+.canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; animation: fade 1.2s ease both; }
+@keyframes fade { from { opacity: 0; } }
 /* macOS 앱: 로그인 화면엔 작업 화면의 상단 바가 없어 창 끌기 영역이 신호등 옆 60px뿐이라, 위쪽 한 줄을 끌기 영역으로.
    Windows 는 전역 .window-bar(36px)가 이미 전체 폭 끌기 영역 */
 .drag { display: none; position: fixed; inset: 0 0 auto 0; z-index: 1; height: 36px; -webkit-app-region: drag; }
@@ -30,6 +32,21 @@
   border-radius: var(--panel-radius);
   background: var(--card);
 }
+.panels { display: grid; min-width: 0; }
+.panels > .form { grid-area: 1 / 1; will-change: transform, opacity; }
+/* 보이는 카드는 오른쪽에서 들어오고, 넘어가는 카드는 작아지며 뒤로 사라진다.
+   안 보이는 카드도 visibility 대신 투명도로만 숨겨 미리 그려 둔다 — 처음 전환할 때 카드를 새로 그리느라 끊기지 않게.
+   keyframe은 transform·opacity만 써야 말 애니메이션으로 바쁜 메인 스레드 대신 GPU에서 돈다. 숨은 카드의 클릭·포커스는 inert가 막는다. */
+.enter { z-index: 1; animation: enter .6s cubic-bezier(.22, 1, .36, 1) both; }
+.leave { animation: leave .4s ease both; }
+.idle { opacity: 0; }
+@keyframes enter { from { transform: translateX(calc(100% + var(--panel-space))); } }
+@keyframes leave { to { transform: scale(.92); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .canvas, .enter { animation: none; }
+  .leave { animation: none; opacity: 0; }
+}
+
 .formContent { margin-block: auto; }
 .heading { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -.025em; line-height: 1.2; }
 .heading img { width: 36px; height: 54px; flex-shrink: 0; object-fit: contain; }
@@ -37,25 +54,20 @@
 
 .field { margin-bottom: 18px; }
 .field label { display: block; font-size: 13px; color: #3d3c39; margin-bottom: 6px; font-weight: 500; }
-.reset { display: block; width: fit-content; margin: 16px auto 0; color: #2a78d6; font-size: 13px; text-decoration: none; }
-.reset:hover { text-decoration: underline; }
-.field input {
+.field :is(input, select) {
   width: 100%; height: 46px; padding: 0 14px; border-radius: 8px; outline: none;
   border: 1px solid #e2e1dd; background: #f7f7f6; transition: border-color .15s, background .15s;
 }
-.field input:focus { border-color: #0b0b0b; background: #fff; }
-.field input.invalid { border-color: var(--bad); }
+.field :is(input, select):focus { border-color: #0b0b0b; background: #fff; }
+.field :is(input, select).invalid { border-color: var(--bad); }
 
 .btn { height: 48px; width: 100%; border-radius: 999px; font-weight: 700; font-size: 15px; transition: transform .12s, background .15s; }
 .btn:active { transform: scale(.985); }
 .pri { background: #0b0b0b; color: #fff; border: 0; margin-top: 6px; }
 .pri:hover { background: #2a2a2a; }
-.sec { background: none; border: 1px solid #e2e1dd; }
+.sec { background: none; border: 1px solid #e2e1dd; margin-top: 12px; }
 .sec:hover { border-color: #0b0b0b; }
-.or { display: flex; align-items: center; gap: 12px; color: var(--mute); font-size: 12px; margin: 20px 0; }
-.or::before, .or::after { content: ''; flex: 1; border-top: 1px solid #e2e1dd; }
 
-.hint { margin: 20px 0 0; color: var(--mute); font-size: 12px; }
 .foot {
   display: grid; gap: 2px; margin-top: 24px;
   text-align: center; color: var(--mute); font-size: 10px; line-height: 15px;

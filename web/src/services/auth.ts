@@ -27,6 +27,19 @@ export async function login(email: string, password: string): Promise<User> {
   return user
 }
 
+/** 가입할 수 있는 회사 이메일(sk.com)인지. 서버도 같은 규칙으로 다시 확인한다. */
+export const isCompanyEmail = (email: string) => /^[^\s@]+@sk\.com$/i.test(email.trim())
+
+export type SignupRole = 'EMPLOYEE' | 'TEAM_LEAD' | 'PM' | 'HR'
+
+/** 회원가입. 토큰은 주지 않으므로 가입 후 다시 로그인한다. 이미 가입된 이메일이면 ApiError(409) */
+export async function signup(form: { name: string; email: string; password: string; role: SignupRole }): Promise<void> {
+  if (USE_MOCK_AUTH) return // 테스트 로그인은 정해진 계정만 쓰므로 가입한 계정으로는 로그인할 수 없다.
+  await apiFetch<UserResponse>('/api/v1/auth/signup', {
+    method: 'POST', auth: false, body: { ...form, name: form.name.trim(), email: form.email.trim() },
+  })
+}
+
 /** 이 기기에서는 항상 로그아웃한다. 서버에 연결하지 못하면 서버의 Refresh 토큰은 만료될 때까지 남는다. */
 export async function logout(): Promise<void> {
   const refreshToken = await endSession()

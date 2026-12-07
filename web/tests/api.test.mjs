@@ -31,6 +31,9 @@ function fakeServer() {
     if (pathname === '/api/v1/auth/login') {
       return data.password === 'right' ? json(200, server.issue()) : problem(401, '이메일 또는 비밀번호가 올바르지 않습니다.')
     }
+    if (pathname === '/api/v1/auth/signup') {
+      return data.email === 'pm@sk.com' ? problem(409, '이미 가입된 이메일입니다.') : json(201, { ...users.pm, id: 2, email: data.email })
+    }
     if (pathname === '/api/v1/auth/refresh') {
       if (server.hold) await server.hold
       if (server.refreshStatus) return problem(server.refreshStatus, '서버 오류')
@@ -110,6 +113,18 @@ test('every server role has a screen role; accounts without an employee ID use t
   const { auth, store } = app(server)
   await assert.rejects(auth.login('a@sk.com', 'right'), /Unknown role/)
   assert.equal(store.size, 0)
+})
+
+test('signup accepts only sk.com emails and sends the trimmed form without a token', async () => {
+  const server = fakeServer()
+  const { auth, store } = app(server)
+  for (const email of ['', 'a@gmail.com', 'a@sk.com.evil', 'a@xsk.com', '@sk.com']) assert.equal(auth.isCompanyEmail(email), false, email)
+  assert.equal(auth.isCompanyEmail(' New@SK.com '), true)
+  await auth.signup({ name: ' 새 사람 ', email: ' new@sk.com ', password: 'password1', role: 'EMPLOYEE' })
+  assert.deepEqual(server.calls[0].data, { name: '새 사람', email: 'new@sk.com', password: 'password1', role: 'EMPLOYEE' })
+  assert.equal(server.calls[0].headers.Authorization, undefined)
+  assert.equal(store.size, 0)
+  await assert.rejects(auth.signup({ name: 'a', email: 'pm@sk.com', password: 'password1', role: 'PM' }), { name: 'ApiError', status: 409 })
 })
 
 test('a wrong password shows the server message without refreshing', async () => {
