@@ -147,7 +147,6 @@ export function GraphPage() {
   const expandRef = useRef<((id: string | null, type: string, label: string) => void) | null>(null)
   const cats = useServiceQuery(useCallback(() => USE_MOCK_AUTH ? Promise.resolve(new Map<string, string>()) : techCategories(), []))
   const groups = useRef(new Map<string, Group>())   // 대분류 노드 ID → 누른 노드와 그 분류의 기술 (서버를 다시 부르지 않고 펼침)
-  const centers = useRef(new Map<string, Rel>())    // 대분류에서 '전체'로 돌아갈 원래 노드
   function show(r: Rel) { // iframe: 그 노드를 가운데로, 주변에 보여 줄 이웃만
     const items = r.kinds.flatMap(k => k.items)
     frame.current?.contentWindow?.postMessage({ type: 'relations', center: r.id, nodes: items.map(x => x.node), edges: items.map(x => x.edge), show: items.map(x => x.node.id) }, '*')
@@ -192,13 +191,6 @@ export function GraphPage() {
     show(next)
     return true
   }
-  function openCenter(id: string) { // 대분류에서 '전체': 원래 노드를 받아 둔 그대로
-    const r = centers.current.get(id)
-    if (!r) return
-    relTurn.current++
-    setRel(r)
-    show(r)
-  }
   async function expandNode(id: string | null, type: string, label: string, focus = false) {
     if (id && openGroup(id)) return
     const mine = ++relTurn.current
@@ -228,7 +220,6 @@ export function GraphPage() {
       }
       if (mine !== relTurn.current) return
       const next: Rel = { id, type, label, loading: false, kinds: list.filter(k => k.items.length) }
-      centers.current.set(id, next)
       setRel(next)
       show(next)
     } catch {
@@ -244,11 +235,6 @@ export function GraphPage() {
     if (r.loading || r.error) return void expandNode(r.id, r.type, r.label, true)
     show(r)
   }
-  // 아래쪽 칩 = 지금 노드(또는 그 노드의 대분류를 보는 중이면 원래 노드)의 대분류 바로가기
-  const centerId = groups.current.get(rel?.id ?? '')?.center.id ?? rel?.id   // 묶음 노드를 보는 중이면 원래 노드
-  // 칩은 원래 노드에 바로 붙은 대분류만 (TOP_GROUPS 개 + 그 외)
-  const direct = new Set(centerId ? centers.current.get(centerId)?.kinds.flatMap(k => k.items.filter(it => it.node.id.startsWith('tcat:')).map(it => it.node.id)) : [])
-  const chips = [...groups.current].filter(([gid]) => direct.has(gid))
   function select(id: string) { // 카드 클릭 → 그래프에서 그 사람 근거 줄기 강조 (다시 누르면 해제)
     const next = sel === id ? null : id
     setSel(next)
@@ -311,7 +297,7 @@ export function GraphPage() {
                 return (
                   <li key={at} className={k && related(nav.list[at - 1], r) ? styles.linked : ''}>
                     <button type="button" className={on ? styles.trailOn : ''} aria-current={on ? 'true' : undefined} onClick={() => goTo(at)}>
-                      <i style={{ background: NODE_COLOR[r.type] }} /><span>{r.label}</span>
+                      <i style={{ background: NODE_COLOR[r.type] }} title={`${r.label}(으)로 이동`} /><span>{r.label}</span>
                     </button>
                     {on && r.loading && <small>불러오는 중…</small>}
                     {on && r.error && <small>불러오지 못했어요 · <button type="button" className={styles.relRetry} onClick={() => expandNode(r.id, r.type, r.label, true)}>다시 시도</button></small>}
@@ -322,14 +308,6 @@ export function GraphPage() {
           </div>
         )
       })()}
-      {chips.length > 0 && centerId && (
-        <div className={styles.cats} role="group" aria-label="기술 대분류">
-          <button type="button" aria-pressed={rel?.id === centerId} onClick={() => openCenter(centerId)}>전체<small>{chips.reduce((a, [, g]) => a + g.items.length, 0)}</small></button>
-          {chips.map(([gid, g]) => (
-            <button key={gid} type="button" aria-pressed={rel?.id === gid} onClick={() => openGroup(gid)}>{g.name}<small>{g.items.length}</small></button>
-          ))}
-        </div>
-      )}
       <button className={`${styles.fab} ${open ? styles.fabHide : ''}`} onClick={() => setOpen(true)} aria-label="챗봇 열기" title="JevRA 어시스턴트">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12Z" /></svg>
       </button>

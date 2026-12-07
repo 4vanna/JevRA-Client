@@ -161,7 +161,7 @@ try { if (parent !== window && parent.__JEVRA_GRAPH__) { window.STD = parent.__J
   </div>
 </header>
 <canvas id="cy"></canvas>
-<div class="legend" id="legend" style="display:none"></div><!-- 범례는 숨김: 그 자리에 부모 화면의 기술 대분류 선택이 옴 -->
+<div class="legend" id="legend" style="display:none"></div><!-- 범례는 숨김: 노드 아이콘·색으로 종류를 구분 -->
 <div id="tip" hidden></div>
 <div id="tools" hidden>
   <button id="axes" title="축 바꾸기"></button>
@@ -280,6 +280,51 @@ const COLOR = { job: tok('job'), tech: tok('skill'), client: tok('company'), don
 // 노드 종류: 색 + 아이콘(Material Symbols) + 이름. 데이터는 standard.yml에서 만든 graph-data.js(STD)
 COLOR.domain = tok('domain'); COLOR.cgroup = tok('cgroup'); COLOR.tkind = tok('tkind'); COLOR.career = '#64748b'; COLOR.role = '#b45309'; COLOR.time = '#0891b2'; COLOR.team = '#475569';
 const KIND = { cgroup: ['고객사 그룹', 'corporate_fare'], tkind: ['기술 분류', 'stacks'], domain: ['도메인', 'category'], job: ['직무', 'work'], client: ['고객사', 'apartment'], proj: ['프로젝트', 'folder_open'], tech: ['기술', 'code'], person: ['구성원', 'person'], career: ['경력 기록', 'description'], role: ['역할', 'badge'], time: ['투입 시점', 'event'], team: ['팀', 'groups'] };
+// 도메인 10개 · 기술 분류 10개 아이콘 대응표 (Material Symbols Rounded)
+const NODE_ICON = {
+  domain: {
+    '통신': 'cell_tower', '제조 대내 Hi-Tech': 'memory', '유통/물류/서비스': 'local_shipping',
+    '제조 대내 Process': 'factory', '제조 대외': 'precision_manufacturing', '공공': 'account_balance',
+    '제1금융': 'payments', '제2금융': 'savings', '미디어/콘텐츠': 'movie', 'Global': 'public',
+  },
+  tkind: {
+    '프로그래밍 언어': 'code', '백엔드': 'dns', '프론트엔드·모바일': 'devices', '데이터·DB': 'database', 'AI': 'psychology',
+    '클라우드·인프라': 'cloud', '네트워크·보안': 'security', 'DevOps·운영': 'settings', '테스트·품질': 'verified', '아키텍처·관리': 'account_tree',
+  },
+};
+const DOMAIN_ICONS = Object.values(NODE_ICON.domain);
+const SKIP_MARK = new Set(['고객사 미상', '그룹 없음', '기타 그룹']);
+const groupKey = (n, prefix) => {
+  if (n.id.startsWith(prefix)) { const i = n.id.indexOf(':', prefix.length); if (i >= 0) return n.id.slice(i + 1); }
+  return n.label.replace(/\s*\(\d+\)$/, '');
+};
+function nodeIcon(n) {
+  if (n.type === 'domain') {
+    const k = groupKey(n, 'pcat:');
+    return NODE_ICON.domain[k] || (/^D\d{2}$/.test(n.id) && DOMAIN_ICONS[+n.id.slice(1) - 1]) || KIND.domain[1];
+  }
+  if (n.type === 'tkind') return NODE_ICON.tkind[groupKey(n, 'tcat:')] || KIND.tkind[1];
+  if (n.type === 'tech') return (n.cat && NODE_ICON.tkind[n.cat]) || KIND.tech[1];
+  return kindOf(n)[1];
+}
+function clientMark(n) {
+  if (n.type !== 'client' && n.type !== 'cgroup') return null;
+  const raw = n.type === 'client' ? groupKey(n, 'pcat:') : n.label;
+  if (raw === '__rest') return '그외';
+  if (!raw || SKIP_MARK.has(raw)) return null;
+  const alias = n.alias?.length ? n.alias : G.clientByName?.[raw]?.alias || [];
+  const en = alias.map(s => s.trim()).filter(s => /^[A-Za-z0-9][A-Za-z0-9 .&/-]*$/.test(s)).sort((a, b) => a.length - b.length)[0];
+  if (en) {
+    if (en.length <= 6) return en;
+    const first = en.split(/\s+/)[0];
+    if (first.length >= 2 && first.length <= 6 && en.includes(' ')) return first;
+  }
+  const name = raw.replace(/^\(주\)\s*|^주식회사\s*/, '').trim();
+  if (/^[A-Za-z0-9.&-]{1,6}$/.test(name)) return name;
+  const head = name.match(/^[A-Z0-9]{2,4}(?=[^A-Za-z]|$)/);
+  if (head) return head[0];
+  return name.replace(/\s+/g, '').slice(0, 2);
+}
 // 관계 종류별 선 색 (양 끝 노드 종류로 정함)
 const REL = { 'person-proj': ['참여', '#16a34a'], 'job-person': ['직무', '#0d9488'], 'person-tech': ['보유 기술', '#2f6fed'], 'proj-tech': ['사용 기술', '#60a5fa'],
   'client-proj': ['고객사', '#7c3aed'], 'domain-proj': ['도메인', '#db2777'],
@@ -310,12 +355,19 @@ function initGraph() {
   for (const [key, type, child] of [['group', 'cgroup', 'client'], ['kind', 'tkind', 'tech']]) {
     const gi = STD.groups.findIndex(g => g.key === key);
     const hubs = STD.groups[gi].labels.map((l, k) => nodes[nodes.push({ id: type + ':' + k, label: l, type, alias: [] }) - 1]);
-    STD.nodes.forEach((d, i) => { const k = d.g[gi]; if (d.t === child && k >= 0) links.push({ source: hubs[k], target: nodes[i], w: 1 }); });
+    STD.nodes.forEach((d, i) => {
+      const k = d.g[gi];
+      if (d.t === child && k >= 0 && hubs[k]) {
+        if (type === 'tkind') nodes[i].cat = hubs[k].label;
+        links.push({ source: hubs[k], target: nodes[i], w: 1 });
+      }
+    });
   }
   const adj = Object.fromEntries(nodes.map(n => [n.id, []]));
   links.forEach(l => { adj[l.source.id].push(l.target); adj[l.target.id].push(l.source); });
   nodes.forEach(n => n.deg = adj[n.id].length);
-  G = { ctx: canvas.getContext('2d'), w, h, dpr, nodes, links, adj, byId: Object.fromEntries(nodes.map(n => [n.id, n])), active: [], cx: w / 2, tx: w / 2, k: 1, paused: false, px: 0, py: 0, tpx: 0, tpy: 0 };
+  const clientByName = Object.fromEntries(nodes.filter(n => n.type === 'client').map(n => [n.label, n]));
+  G = { ctx: canvas.getContext('2d'), w, h, dpr, nodes, links, adj, byId: Object.fromEntries(nodes.map(n => [n.id, n])), clientByName, active: [], cx: w / 2, tx: w / 2, k: 1, paused: false, px: 0, py: 0, tpx: 0, tpy: 0 };
 
   sim = d3.forceSimulation(nodes)
     .force('charge', d3.forceManyBody())
@@ -665,8 +717,18 @@ function draw() {
       const ring = n === G.focusNode || n === hv || (n.sc && n === G.sc?.sel);
       ctx.lineWidth = (ring ? 3 : 1.5) / G.k; ctx.strokeStyle = ring ? '#30332f' : '#fff'; ctx.stroke();
       if (r * G.k >= 10) {
-        ctx.fillStyle = '#fff'; ctx.font = `${r * 1.15}px "Material Symbols Rounded"`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(kindOf(n)[1], n.x, n.y);
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const mark = clientMark(n);
+        if (mark) {
+          const base = mark.length <= 1 ? r * .95 : mark.length === 2 ? r * .76 : mark.length === 3 ? r * .64 : mark.length === 4 ? r * .54 : r * .46;
+          ctx.font = `700 ${base}px Inter,"Noto Sans KR",sans-serif`;
+          const mw = ctx.measureText(mark).width, maxW = r * 1.58;
+          if (mw > maxW) ctx.font = `700 ${base * maxW / mw}px Inter,"Noto Sans KR",sans-serif`;
+          ctx.fillText(mark, n.x, n.y + r * .04);
+        } else {
+          ctx.font = `${r * 1.15}px "Material Symbols Rounded"`;
+          ctx.fillText(nodeIcon(n), n.x, n.y);
+        }
       }
     }
     // 시나리오 배지: 노드 오른쪽 위 (사람 = 추천 순위, 경력 기록 = Jev 확신도)
@@ -1198,10 +1260,16 @@ function addRelations({ center, nodes, edges, show }) {
   const c = G.byId[center];
   if (!c) return;
   if (show) (G.shown ||= {})[center] = new Set(show);  // 누른 노드 주변에 보여 줄 이웃 (부모가 관계 종류마다 고른 것)
+  const cat = c.id.startsWith('tcat:') ? groupKey(c, 'tcat:') : null;
   for (const d of nodes) {
-    if (G.byId[d.id]) continue;
-    const n = { id: d.id, label: d.label, type: KIND[d.type] ? d.type : 'tech', alias: [], ring: Math.random(), level: 3, r: 2, hidden: false, x: c.x + (Math.random() - .5) * 40, y: c.y + (Math.random() - .5) * 40 };
+    if (G.byId[d.id]) {
+      if (cat && G.byId[d.id].type === 'tech' && !G.byId[d.id].cat) G.byId[d.id].cat = cat;
+      continue;
+    }
+    const type = KIND[d.type] ? d.type : 'tech';
+    const n = { id: d.id, label: d.label, type, alias: [], ring: Math.random(), level: 3, r: 2, hidden: false, x: c.x + (Math.random() - .5) * 40, y: c.y + (Math.random() - .5) * 40, ...(cat && type === 'tech' ? { cat } : {}) };
     G.nodes.push(n); G.byId[n.id] = n; G.adj[n.id] = [];
+    if (type === 'client' && !n.id.startsWith('pcat:')) G.clientByName[n.label] ||= n;
   }
   for (const e of edges) {
     const a = G.byId[e.source], b = G.byId[e.target];
