@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type React
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { ApiError } from '../services/api'
-import { isCompanyEmail, signup, type SignupRole } from '../services/auth'
+import { isCompanyEmail, signup } from '../services/auth'
 import { FieldError, Toast } from '../components/Feedback'
 import { Icon } from '../components/Icon'
 import type { HorseHandle } from '../components/HorseCanvas'
@@ -13,13 +13,6 @@ import styles from './LoginPage.module.css'
 const HorseCanvas = lazy(() => import('../components/HorseCanvas').then(module => ({ default: module.HorseCanvas })))
 
 const HOME = { hr: '/hr', pm: '/pm/graph', employee: '/me', manager: '/manager/review' } as const
-// 서버 가입 API는 직급 대신 역할(role)을 받는다.
-const RANKS: { value: SignupRole; label: string }[] = [
-  { value: 'EMPLOYEE', label: '팀원' },
-  { value: 'TEAM_LEAD', label: '팀장' },
-  { value: 'PM', label: 'PM' },
-  { value: 'HR', label: 'HR' },
-]
 const CONNECTION_FAILURE = { title: '로그인 서버 연결에 실패했습니다.', detail: '연결을 확인하고 다시 시도해 주세요.' }
 
 type Mode = 'login' | 'signup'
@@ -104,7 +97,7 @@ export function LoginPage() {
             <div className={styles.field}>
               <label htmlFor="id">이메일</label>
               <input
-                id="id" autoComplete="username" placeholder="예: name@sk.com"
+                id="id" autoComplete="username" placeholder="name@sk.com"
                 className={errors.id ? styles.invalid : ''}
                 value={id} onChange={e => setId(e.target.value)}
               />
@@ -113,7 +106,7 @@ export function LoginPage() {
             <div className={styles.field}>
               <label htmlFor="pw">비밀번호</label>
               <input
-                id="pw" type="password" autoComplete="current-password"
+                id="pw" type="password" autoComplete="current-password" placeholder="비밀번호 입력"
                 className={errors.pw ? styles.invalid : ''}
                 value={pw} onChange={e => setPw(e.target.value)}
               />
@@ -156,13 +149,12 @@ function Card({ className, hidden, sub, children }: { className: string; hidden:
 }
 
 // 서버 오류(이미 가입된 이메일, 허용하지 않는 도메인)는 이메일 아래에 보여 준다.
-type SignupErrors = { name?: string; email?: string; pw?: string; role?: string; server?: string }
+type SignupErrors = { name?: string; email?: string; pw?: string; server?: string }
 
 function SignupForm({ onDone, onBack, onConnectionError }: { onDone: (email: string) => void; onBack: () => void; onConnectionError: () => void }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
-  const [role, setRole] = useState<SignupRole | ''>('')
   const [errors, setErrors] = useState<SignupErrors>({})
   const [saving, setSaving] = useState(false)
 
@@ -172,13 +164,12 @@ function SignupForm({ onDone, onBack, onConnectionError }: { onDone: (email: str
       name: name.trim() ? undefined : '이름을 입력해 주세요.',
       email: !email.trim() ? '이메일을 입력해 주세요.' : isCompanyEmail(email) ? undefined : 'sk.com 이메일로만 가입할 수 있습니다.',
       pw: pw.length >= 8 ? undefined : '비밀번호를 8자 이상 입력해 주세요.',
-      role: role ? undefined : '직급을 선택해 주세요.',
     }
     setErrors(next)
-    if (!role || Object.values(next).some(Boolean) || saving) return
+    if (Object.values(next).some(Boolean) || saving) return
     setSaving(true)
     try {
-      await signup({ name, email, password: pw, role })
+      await signup({ name, email, password: pw })
       onDone(email.trim())
     } catch (error) {
       if (error instanceof ApiError && error.status < 500) return setErrors({ server: error.message })
@@ -190,13 +181,13 @@ function SignupForm({ onDone, onBack, onConnectionError }: { onDone: (email: str
     <form onSubmit={submit} noValidate>
       <div className={styles.field}>
         <label htmlFor="signup-name">이름</label>
-        <input id="signup-name" autoComplete="name" className={errors.name ? styles.invalid : ''} value={name} onChange={e => setName(e.target.value)} maxLength={100} />
+        <input id="signup-name" autoComplete="name" placeholder="이름 입력" className={errors.name ? styles.invalid : ''} value={name} onChange={e => setName(e.target.value)} maxLength={100} />
         <FieldError>{errors.name}</FieldError>
       </div>
       <div className={styles.field}>
         <label htmlFor="signup-email">이메일</label>
         <input
-          id="signup-email" type="email" autoComplete="email" placeholder="예: name@sk.com" maxLength={255}
+          id="signup-email" type="email" autoComplete="email" placeholder="name@sk.com" maxLength={255}
           className={errors.email || errors.server ? styles.invalid : ''} value={email} onChange={e => setEmail(e.target.value)}
         />
         <FieldError>{errors.email ?? errors.server}</FieldError>
@@ -204,18 +195,10 @@ function SignupForm({ onDone, onBack, onConnectionError }: { onDone: (email: str
       <div className={styles.field}>
         <label htmlFor="signup-pw">비밀번호</label>
         <input
-          id="signup-pw" type="password" autoComplete="new-password" placeholder="8자 이상" maxLength={72}
+          id="signup-pw" type="password" autoComplete="new-password" placeholder="8자 이상 입력" maxLength={72}
           className={errors.pw ? styles.invalid : ''} value={pw} onChange={e => setPw(e.target.value)}
         />
         <FieldError>{errors.pw}</FieldError>
-      </div>
-      <div className={styles.field}>
-        <label htmlFor="signup-role">직급</label>
-        <select id="signup-role" className={errors.role ? styles.invalid : ''} value={role} onChange={e => setRole(e.target.value as SignupRole)}>
-          <option value="" disabled>선택해 주세요</option>
-          {RANKS.map(rank => <option key={rank.value} value={rank.value}>{rank.label}</option>)}
-        </select>
-        <FieldError>{errors.role}</FieldError>
       </div>
       <button disabled={saving} className={`${styles.btn} ${styles.pri}`}>가입하기</button>
       <button type="button" className={`${styles.btn} ${styles.sec}`} onClick={onBack}>로그인으로 돌아가기</button>
