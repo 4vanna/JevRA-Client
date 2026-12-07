@@ -348,6 +348,8 @@ function drawBrandPath(ctx, d, x, y, size) {
   ctx.translate(x - size / 2, y - size / 2);
   ctx.scale(size / 24, size / 24);
   ctx.fill(path);
+  // 선으로 된 가는 로고(Apache Airflow 등)도 보이게 같은 색 테두리로 살짝 두껍게 (24 단위 기준 1.2)
+  ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1.2; ctx.lineJoin = 'round'; ctx.stroke(path);
   ctx.restore();
   return true;
 }
