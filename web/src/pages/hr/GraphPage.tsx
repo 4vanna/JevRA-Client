@@ -35,7 +35,8 @@ const itemsOf = (r: Relations, center: string): Item[] => r.nodes.filter(n => n.
 const related = (a: Rel, b: Rel) => [a, b].some((x, i) => x.kinds.some(k => k.items.some(it => it.node.id === [b, a][i].id)))
 
 // 입력칸 placeholder 로 차례대로 타이핑되는 예시 질문 (그대로 입력하면 해당 기능이 동작)
-const EXAMPLES = [SCENARIO_Q, 'Java 쓰는 PL', '한국철도공사 프로젝트에 참여한 사람의 다른 도메인 경험', '5월에 투입 가능한 자바 개발자', LEVEL_Q]
+// 지금 서버 챗봇이 답하는 질문만 (발표용 고정 질문 SCENARIO_Q·LEVEL_Q 는 예시에서 뺌, 입력하면 고정 답은 그대로)
+const EXAMPLES = ['Java 쓰는 PL', '한국철도공사 프로젝트 해 본 사람', '5월에 투입 가능한 자바 개발자', '금융 도메인 인력 기술 구성']
 const DEFAULT_PH = '찾는 인재 조건을 입력하세요'
 // 입력이 비어 있는 동안 예시를 한 글자씩 쓰고, 잠시 보여준 뒤 다음 예시로
 function useExamplePlaceholder(active: boolean) {
