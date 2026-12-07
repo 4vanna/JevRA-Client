@@ -404,6 +404,30 @@ function initGraph() {
   const clientByName = Object.fromEntries(nodes.filter(n => n.type === 'client').map(n => [n.label, n]));
   G = { ctx: canvas.getContext('2d'), w, h, dpr, nodes, links, adj, byId: Object.fromEntries(nodes.map(n => [n.id, n])), clientByName, active: [], cx: w / 2, tx: w / 2, k: 1, paused: false, px: 0, py: 0, tpx: 0, tpy: 0 };
 
+  // 대기 화면 이정표 3개 동심원(안쪽 직무 · 중간 도메인 · 바깥 기술분류/고객사그룹): 고정(fx/fy) 없이 초기 자리와 물리로만 고르게 퍼지게
+  const HUB_RING = { job: 0, domain: 1, tkind: 2, cgroup: 2 };
+  const HUB_RATIO = [.145, .27, .39];
+  const D0 = Math.min(w, h);
+  const ringNodes = [[], [], []];
+  for (const n of nodes) {
+    if (n.type in HUB_RING) { n.hubRing = HUB_RING[n.type]; ringNodes[n.hubRing].push(n); }
+  }
+  // 바깥 고리는 고객사 그룹(3개)을 기술 분류(10개) 사이에 고르게 끼워 넣어 한쪽에 몰리지 않게
+  if (ringNodes[2].length) {
+    const cg = ringNodes[2].filter(n => n.type === 'cgroup'), tk = ringNodes[2].filter(n => n.type !== 'cgroup');
+    const mixed = [], step = cg.length ? tk.length / cg.length : Infinity;
+    let ci = 0;
+    tk.forEach((n, i) => { if (ci < cg.length && i >= Math.round(ci * step)) mixed.push(cg[ci++]); mixed.push(n); });
+    while (ci < cg.length) mixed.push(cg[ci++]);
+    ringNodes[2] = mixed;
+  }
+  const PHASE = [-Math.PI / 2, -Math.PI / 2 + Math.PI / 10, -Math.PI / 2 + Math.PI / 13];
+  ringNodes.forEach((list, ri) => list.forEach((n, i) => {
+    const a = PHASE[ri] + 2 * Math.PI * i / Math.max(1, list.length), r = D0 * HUB_RATIO[ri];
+    n.x = r * Math.cos(a); n.y = r * Math.sin(a);
+  }));
+  G.hubs = ringNodes.flat();
+
   sim = d3.forceSimulation(nodes)
     .force('charge', d3.forceManyBody())
     .force('x', d3.forceX(0).strength(.03)).force('y', d3.forceY(0).strength(.03))
@@ -412,6 +436,38 @@ function initGraph() {
     .force('radial', d3.forceRadial(Math.min(w, h) / 2 - 20))
     // 누른 노드의 이웃을 종류별 자리(gx, gy) 쪽으로 살살 끌어당김. 핀으로 꽂지 않아 다른 힘(밀어내기·겹침 방지)과 함께 자연스럽게 자리 잡음
     .force('group', () => { for (const n of G.nodes) if (n.gx != null) { n.vx += (n.gx - n.x) * .18; n.vy += (n.gy - n.y) * .18; } })
+    // 대기 화면 이정표(30여 개)끼리만 작동하는 물리 힘: 작은 철가루는 가까이 흐르게 두고, 이정표 이름표끼리만 겹치지 않고 고리 위에 고르게 퍼짐
+    .force('hubSep', alpha => {
+      if (!G.idle || !G.hubs?.length) return;
+      const hs = G.hubs, a = Math.max(alpha, .12);
+      for (let i = 0; i < hs.length; i++) {
+        const p = hs[i];
+        if (p.hidden) continue;
+        for (let j = i + 1; j < hs.length; j++) {
+          const q = hs[j];
+          if (q.hidden) continue;
+          let dx = q.x - p.x, dy = q.y - p.y;
+          if (!dx && !dy) { dx = (Math.random() - .5) * .1; dy = (Math.random() - .5) * .1; }
+          // 같은 고리끼리는 서로 살짝 밀어 각도 간격이 균등해지게
+          if (p.hubRing === q.hubRing) {
+            const d = Math.hypot(dx, dy) + 20;
+            const push = (18 / d) * a;
+            const fx = (dx / d) * push, fy = (dy / d) * push;
+            if (p !== G.drag) { p.vx -= fx; p.vy -= fy; }
+            if (q !== G.drag) { q.vx += fx; q.vy += fy; }
+          }
+          // 이름표 폭·높이 기준 타원 반발: 글자끼리 겹치면 부드럽게 밀어냄
+          const minX = (p.hw || 34) + (q.hw || 34), minY = 46;
+          const nx = dx / minX, ny = dy / minY, e = Math.hypot(nx, ny);
+          if (e > 0 && e < 1) {
+            const f = (1 - e) * 1.6 * a;
+            const fx = (nx / e) * f * 2.2, fy = (ny / e) * f * 1.8;
+            if (p !== G.drag) { p.vx -= fx; p.vy -= fy; }
+            if (q !== G.drag) { q.vx += fx; q.vy += fy; }
+          }
+        }
+      }
+    })
     .force('dust', alpha => {
       const a = Math.max(alpha, .3);  // 힘의 세기(alpha)는 .3 아래로 안 떨어뜨림: 시뮬레이션이 식어도 가는 도중 멈추지 않고 끝까지 감
       if (G.idle) {  // 선택 해제 후 1.5초: 대기 화면을 떠날 때 저장한 자리(saveHome)로 끌어당김 (그동안 회전한 만큼 돌려서). 그 뒤엔 원래 물리 그대로
@@ -552,6 +608,8 @@ function initGraph() {
 
   document.fonts.load('24px "Material Symbols Rounded"', 'person');
   magnetize('');
+  // 첫 화면이 중앙에서 터지지 않고 이미 정돈된 상태로 열리도록 물리 몇 틱만 미리 계산
+  for (let i = 0; i < 30; i++) sim.tick();
 }
 
 // ---------- 2. 인재 구성 (오른쪽 패널) ----------
@@ -640,7 +698,10 @@ function magnetize(query) {
   G.ctx.font = '11px "Noto Sans KR",sans-serif';
   const lw = n => G.ctx.measureText(n.label.length > 20 ? n.label.slice(0, 19) + '…' : n.label).width;
   // 겹침 반지름은 이름표 폭 절반이되 최대 40px: 이름표 전체 폭을 쓰면 1단계 40개가 둘레에 다 못 들어가 계속 서로 밀며 흔들림
-  nodes.forEach(n => n.room = !idle && n.level < 2 && !n.hidden ? Math.max(n.r + 8, Math.min(lw(n) / 2 + 4, 40)) : 0);
+  nodes.forEach(n => {
+    n.room = !idle && n.level < 2 && !n.hidden ? Math.max(n.r + 8, Math.min(lw(n) / 2 + 4, 40)) : 0;
+    if (hub(n)) n.hw = Math.max(24, Math.min(lw(n) / 2 + 8, 56));
+  });
   G.manyLabels = false;  // 이름표 자리를 겹침 방지에 넣었으므로 1단계 이름표는 항상
   if (idle && !G.idle && G.home) G.homeT = performance.now() + 1500;  // 선택 해제: 저장한 대기 화면 자리로
   else if (!idle && G.idle) saveHome();
@@ -658,10 +719,10 @@ function magnetize(query) {
   useCore(idle ? nodes : nodes.filter(n => n.level < 3));
   sim.force('charge').strength(n => idle ? (hub(n) ? -25 : -1) : n.level < 2 ? -160 : n.level < 3 ? -30 : 0);  // 띠의 노드끼리는 밀지 않음 (띠가 얇게 유지)
   sim.force('collide').radius(n => idle ? n.r + 1.5 : n.level < 3 ? n.room || n.r + 3 : 0).iterations(idle ? 1 : 3);
-  // 대기 화면: 도메인·직무는 안쪽 고리, 고객사 그룹·기술 분류는 바깥 고리에 (화면 밖으로 밀려나지 않게)
-  const D = Math.min(w, h), inner = n => n.type === 'domain' || n.type === 'job';
-  sim.force('radial').radius(n => idle && hub(n) ? (inner(n) ? D * .18 : D * .32) : dustR(n))
-    .strength(n => idle ? (hub(n) ? .08 : 0) : n.level === 3 ? .1 : 0);
+  // 대기 화면: 3개 동심원(안쪽 직무 · 중간 도메인 · 바깥 고객사 그룹/기술 분류)으로 고르게 배치 (고정 없이 물리로만 유지)
+  const hubRatio = [.145, .27, .39];
+  sim.force('radial').radius(n => idle && hub(n) ? Math.min(G.w, G.h) * (hubRatio[n.hubRing] ?? .27) : dustR(n))
+    .strength(n => idle ? (hub(n) ? .14 : 0) : n.level === 3 ? .1 : 0);
   // 검색·선택 중엔 떨림(alphaTarget)을 거의 0으로: 센 힘 때문에 계속 흔들려 보이던 것 방지. 회전은 그대로
   sim.alphaTarget(idle ? .02 : .002).alpha(idle ? .8 : .45);
   // 자리 잡은 뒤 자석·1단계가 화면(패널 왼쪽 영역)에 다 들어오게 확대율 자동 조정
