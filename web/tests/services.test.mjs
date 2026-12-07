@@ -593,6 +593,20 @@ test('submitted dates are stored trimmed; user-fixable submit failures are typed
   assert.deepEqual(plain(values), { 프로젝트명: ' 공백 유지 ', 시작일: '2026-01-01', 종료일: '2027-06-30' })
 })
 
+test('a revision that arrives while logged in is handed to the toast once and not shown again at the next login', async () => {
+  const a = app()
+  await a.career.submitDirectCareer('employee', project)
+  await a.career.submitDirectCareer('employee', project)
+  const [second, first] = Array.from((await a.career.getCareer('employee')).submissions, row => row.id)
+  await a.career.requestRevision('employee', first, '로그인 전에 받은 보완 요청')
+  // 접속 모달이 알릴 건(known)은 토스트로 넘기지 않는다.
+  assert.equal((await a.career.takeNewRevisionNotices('employee', [first])).length, 0)
+  await a.career.requestRevision('employee', second, '로그인 중에 받은 보완 요청')
+  assert.deepEqual(Array.from(await a.career.takeNewRevisionNotices('employee', [first]), row => row.id), [second])
+  assert.equal((await a.career.takeNewRevisionNotices('employee', [first])).length, 0)
+  assert.deepEqual(Array.from(await a.career.getRevisionNotices('employee'), row => row.id), [first])
+})
+
 test('revision and HR send keep their reasons apart; unseen revisions notify once; approval leaves the review queue', async () => {
   const a = app()
   await a.career.submitDirectCareer('employee', project)

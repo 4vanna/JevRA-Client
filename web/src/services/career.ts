@@ -58,6 +58,27 @@ export async function markRevisionNoticesSeen(userId: string, ids: string[]): Pr
   local.markRevisionsSeen(userId, ids)
 }
 
+/** 로그인해 있는 동안 새 보완 요청을 다시 확인하는 간격 */
+const REVISION_CHECK_MS = 30_000
+
+/**
+ * 로그인해 있는 동안 보완 요청을 다시 확인할 때마다 onCheck를 부르고, 그만 볼 때 쓸 해제 함수를 돌려준다.
+ * 일정 간격으로 다시 확인하고, 로컬 구현에서는 다른 창에서 팀장이 보완 요청을 보내면 바로 부른다.
+ * 서버에 실시간 알림이 생기면 이 함수만 바꾼다.
+ */
+export function watchRevisionNotices(userId: string, onCheck: () => void): () => void {
+  const timer = setInterval(onCheck, REVISION_CHECK_MS)
+  const stop = local.onCareerChange(userId, onCheck)
+  return () => { clearInterval(timer); stop() }
+}
+
+/** 로그인 중에 새로 온 보완 요청. 이미 알린 건(known)은 빼고, 돌려준 건은 토스트로 알리므로 확인 처리해 다음 접속 모달에 다시 띄우지 않는다. */
+export async function takeNewRevisionNotices(userId: string, known: readonly string[]): Promise<Submission[]> {
+  const fresh = (await getRevisionNotices(userId)).filter(item => !known.includes(item.id))
+  if (fresh.length) local.markRevisionsSeen(userId, fresh.map(item => item.id))
+  return fresh
+}
+
 /** approved: 비교 기준인 승인된 최신 md. 없으면 첫 제출이다. */
 export type QueueItem = SubmissionView & { person: User; registered: CareerRecord['registered']; approved: string | null }
 

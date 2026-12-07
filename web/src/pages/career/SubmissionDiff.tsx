@@ -56,7 +56,6 @@ function Row({ row, part }: { row: DiffRow; part: Part }) {
       {sign}
       {part.table.map(column => <span key={column.label} className={styles.cell}>{cell(column, row.values)}</span>)}
       {row.levelFrom && <span className={styles.level}>레벨 변경 <strong>{row.levelFrom} → {row.values['스킬셋 수준']}</strong></span>}
-      {row.kind === 'deleted' && part.group === 'jobs' && <span className={styles.history}>이전 레벨은 이력으로 남아요</span>}
     </div>
   )
   return (
