@@ -97,7 +97,7 @@ export function LoginPage() {
             <div className={styles.field}>
               <label htmlFor="id">이메일</label>
               <input
-                id="id" autoComplete="username" placeholder="예: name@sk.com"
+                id="id" autoComplete="username" placeholder="name@sk.com"
                 className={errors.id ? styles.invalid : ''}
                 value={id} onChange={e => setId(e.target.value)}
               />
@@ -106,7 +106,7 @@ export function LoginPage() {
             <div className={styles.field}>
               <label htmlFor="pw">비밀번호</label>
               <input
-                id="pw" type="password" autoComplete="current-password"
+                id="pw" type="password" autoComplete="current-password" placeholder="비밀번호 입력"
                 className={errors.pw ? styles.invalid : ''}
                 value={pw} onChange={e => setPw(e.target.value)}
               />
@@ -181,13 +181,13 @@ function SignupForm({ onDone, onBack, onConnectionError }: { onDone: (email: str
     <form onSubmit={submit} noValidate>
       <div className={styles.field}>
         <label htmlFor="signup-name">이름</label>
-        <input id="signup-name" autoComplete="name" className={errors.name ? styles.invalid : ''} value={name} onChange={e => setName(e.target.value)} maxLength={100} />
+        <input id="signup-name" autoComplete="name" placeholder="이름 입력" className={errors.name ? styles.invalid : ''} value={name} onChange={e => setName(e.target.value)} maxLength={100} />
         <FieldError>{errors.name}</FieldError>
       </div>
       <div className={styles.field}>
         <label htmlFor="signup-email">이메일</label>
         <input
-          id="signup-email" type="email" autoComplete="email" placeholder="예: name@sk.com" maxLength={255}
+          id="signup-email" type="email" autoComplete="email" placeholder="name@sk.com" maxLength={255}
           className={errors.email || errors.server ? styles.invalid : ''} value={email} onChange={e => setEmail(e.target.value)}
         />
         <FieldError>{errors.email ?? errors.server}</FieldError>
@@ -195,7 +195,7 @@ function SignupForm({ onDone, onBack, onConnectionError }: { onDone: (email: str
       <div className={styles.field}>
         <label htmlFor="signup-pw">비밀번호</label>
         <input
-          id="signup-pw" type="password" autoComplete="new-password" placeholder="8자 이상" maxLength={72}
+          id="signup-pw" type="password" autoComplete="new-password" placeholder="8자 이상 입력" maxLength={72}
           className={errors.pw ? styles.invalid : ''} value={pw} onChange={e => setPw(e.target.value)}
         />
         <FieldError>{errors.pw}</FieldError>
