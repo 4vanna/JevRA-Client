@@ -792,3 +792,70 @@ test('an approved md that is not the career template is not used for comparison,
   const { submissionDiff } = domain('career')
   assert.equal(submissionDiff(review.submission, review.registered, review.approved).first, true)
 })
+
+// 서버 표준 목록. 유형별 항목을 100개씩 나눠 준다. POST는 새 표준을 더한다.
+function standardServer(server, items) {
+  server.route = ({ method, pathname, query, data }) => {
+    if (pathname !== '/api/v1/standard-entities') return undefined
+    if (method === 'POST') {
+      if ((items[data.type] ?? []).some(item => item.name === data.name)) return json(409, { status: 409, detail: '이미 있음', code: 'STANDARD_ENTITY_DUPLICATE' })
+      const created = { type: data.type, standardId: `${data.type[0]}9${(items[data.type] ?? []).length}`, name: data.name, attributes: data.attributes ?? {}, activeAliasCount: 0 }
+      items[data.type] = [...items[data.type] ?? [], created]
+      return json(201, { ...created, catalogVersion: 'v2' })
+    }
+    return pageOf(items[query.type] ?? [], query)
+  }
+}
+const std = (type, standardId, name, attributes = {}) => ({ type, standardId, name, attributes, activeAliasCount: 0 })
+
+test('standard lists come from the server in the columns each screen reads', async () => {
+  const { server, standards } = await loggedIn()
+  const items = {
+    CLIENT: [std('CLIENT', 'C01', 'SK', { legalName: '에스케이 주식회사', englishAbbreviation: 'SK', groupName: 'SK그룹' })],
+    JOB: [std('JOB', 'J01', 'Project Management', { jobDefinition: '프로젝트를 이끈다' })],
+    SKILLSET: [std('SKILLSET', 'SS01', 'Application PM', { jobId: 'J01', skillsetScope: '목표 수립과 실행' })],
+    PROJECT: Array.from({ length: 130 }, (_, i) => std('PROJECT', `P${String(i + 1).padStart(4, '0')}`, `프로젝트 ${i + 1}`, { programKey: 'C01_PG01', businessType: '구축', year: 2018 })),
+    SKILL: [std('SKILL', 'S001', 'Java', { kind: '프로그래밍 언어' })],
+    JOB_GRADE: [std('JOB_GRADE', 'G1', 'Associate', { sortOrder: 1 })],
+    TEAM: [std('TEAM', 'T001', '플랫폼팀', { fromYear: 1999, toYear: null })],
+  }
+  standardServer(server, items)
+  assert.deepEqual(plain(await standards.getStandards('company')), [['C01', 'SK', '에스케이 주식회사', 'SK', 'SK그룹']])
+  assert.deepEqual(plain(await standards.getStandards('job')), [['J01', 'Project Management', '프로젝트를 이끈다']])
+  assert.deepEqual(plain(await standards.getStandards('skillset')), [['SS01', 'Application PM', 'Project Management', '목표 수립과 실행']])
+  assert.deepEqual(plain(await standards.getStandards('skill')), [['S001', 'Java', '프로그래밍 언어']])
+  assert.deepEqual(plain(await standards.getStandards('grade')), [['G1', 'Associate']])
+  assert.deepEqual(plain(await standards.getStandards('team')), [['T001', '플랫폼팀', '1999', '']])
+  const projects = await standards.getStandards('project')
+  assert.equal(projects.length, 130)
+  assert.deepEqual(plain(projects[0]), ['P0001', '프로젝트 1', 'SK', '', '2018', '구축'])
+  assert.deepEqual(plain(await standards.getStandards('domain')), [])
+})
+
+test('standard lists are read once and read again after a new standard is registered', async () => {
+  const { server, standards } = await loggedIn()
+  const items = { CLIENT: [std('CLIENT', 'C01', 'SK', { groupName: 'SK그룹' })] }
+  standardServer(server, items)
+  const reads = () => server.calls.filter(call => call.method === 'GET' && call.query.type === 'CLIENT').length
+  await standards.getStandards('company')
+  await standards.getStandards('company')
+  assert.equal(reads(), 1)
+  const id = await standards.createStandard('company', ['새봄저축은행', '새봄저축은행 주식회사', 'SAEBOM', '기타'])
+  assert.deepEqual(server.calls.at(-1).data, { type: 'CLIENT', name: '새봄저축은행', attributes: { legalName: '새봄저축은행 주식회사', englishAbbreviation: 'SAEBOM', groupName: '기타' } })
+  assert.equal(id, 'C91')
+  assert.equal((await standards.getStandards('company')).length, 2)
+  assert.equal(reads(), 2)
+})
+
+test('a skillset is registered under its job ID; a duplicate name or a failed read is reported, not remembered', async () => {
+  const { server, standards } = await loggedIn()
+  const items = { JOB: [std('JOB', 'J05', 'Software Development')], SKILLSET: [] }
+  standardServer(server, items)
+  await standards.createStandard('skillset', ['Data Platform Engineering', 'Software Development', '데이터 플랫폼 설계'])
+  assert.deepEqual(server.calls.at(-1).data, { type: 'SKILLSET', name: 'Data Platform Engineering', attributes: { jobId: 'J05', skillsetScope: '데이터 플랫폼 설계' } })
+  await assert.rejects(standards.createStandard('skillset', ['Data Platform Engineering', 'Software Development', '']), { message: '같은 이름의 표준이 이미 등록되어 있습니다.' })
+  server.route = () => json(500, { status: 500, detail: '오류' })
+  await assert.rejects(standards.getStandards('role'))
+  standardServer(server, { ROLE: [std('ROLE', 'R01', 'PM')] })
+  assert.deepEqual(plain(await standards.getStandards('role')), [['R01', 'PM']])
+})
