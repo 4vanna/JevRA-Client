@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { getRevisionNotices, watchRevisionNotices } from '../services/career'
+import { CareerNotLinkedError, getRevisionNotices, watchRevisionNotices } from '../services/career'
 import type { Submission } from '../domain/career'
 
 type Notices = { userId: string; initial: Submission[]; current: Submission[]; arrived: Submission[] }
@@ -34,18 +34,22 @@ export function useRevisionNotices(userId: string | undefined) {
         const fresh = list.filter(item => !seen.includes(item.id))
         seen.push(...fresh.map(item => item.id))
         setNotices(state => state && { ...state, current: list, arrived: fresh.length ? [...fresh, ...state.arrived] : state.arrived })
-      }).catch(() => { /* 다음 확인 때 다시 시도한다 */ }).finally(() => { pending = false })
+      }).catch(error => {
+        // 팀원 번호가 없는 계정은 보완 요청을 받을 수 없으니 더 확인하지 않는다. 그 밖의 실패는 다음 확인 때 다시 시도한다.
+        if (error instanceof CareerNotLinkedError) stopChecking()
+      }).finally(() => { pending = false })
     }
-    check.current()
     const stop = watchRevisionNotices(userId, () => check.current())
     const visible = () => { if (document.visibilityState === 'visible') check.current() }
     document.addEventListener('visibilitychange', visible)
-    return () => {
+    function stopChecking() {
       active = false
       check.current = () => {}
       stop()
       document.removeEventListener('visibilitychange', visible)
     }
+    check.current()
+    return stopChecking
   }, [userId])
 
   useEffect(() => { check.current() }, [pathname])

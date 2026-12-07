@@ -67,6 +67,12 @@ function toSubmission(item: ServerSubmission, markdown = item.markdown): Submiss
 
 const isSubmission = (item: Submission | null): item is Submission => item !== null
 
+/** 계정에 팀원 번호가 연결되지 않아 경력 기능을 쓸 수 없다. */
+export class CareerNotLinkedError extends Error {
+  name = 'CareerNotLinkedError'
+}
+const isNotLinked = (error: unknown) => error instanceof ApiError && error.code === 'USER_EMPLOYEE_NOT_LINKED'
+
 /**
  * 제출 목록에는 md가 없어 검토 중인 제출의 md는 최신 md 조회로 채운다.
  * 승인된 경력은 최신 md가 승인본이면 그대로 쓰고, 검토 중인 제출이 있으면 따로 읽는다.
@@ -85,7 +91,12 @@ async function getServerCareer(): Promise<CareerRecord> {
 }
 
 export async function getCareer(userId: string): Promise<CareerRecord> {
-  if (!USE_MOCK_AUTH) return getServerCareer()
+  if (!USE_MOCK_AUTH) {
+    try { return await getServerCareer() } catch (error) {
+      if (isNotLinked(error)) return { entries: {}, submissions: [], registered: {}, unlinked: true }
+      throw error
+    }
+  }
   return structuredClone(local.readCareer(userId))
 }
 
@@ -137,11 +148,15 @@ export async function sendToHr(userId: string, id: string, levelReason: string):
   return structuredClone(local.sendToHr(userId, id, requiredReason(levelReason, '레벨 부여 사유를 입력해 주세요.')))
 }
 
-/** 아직 다시 제출하지 않은 보완 요청. 확인했다고 사라지지 않고, 다시 제출해야 빠진다. */
+/**
+ * 아직 다시 제출하지 않은 보완 요청. 확인했다고 사라지지 않고, 다시 제출해야 빠진다.
+ * 팀원 번호가 없는 계정이면 CareerNotLinkedError를 던져 더 확인하지 않게 한다.
+ */
 export async function getRevisionNotices(userId: string): Promise<Submission[]> {
   const submissions = USE_MOCK_AUTH ? (await getCareer(userId)).submissions
-    : (await apiFetchAll<ServerSubmission>('/api/v1/profile-submissions/me', { status: 'REVISION_REQUESTED' }))
-      .map(item => toSubmission(item)).filter(isSubmission)
+    : (await apiFetchAll<ServerSubmission>('/api/v1/profile-submissions/me', { status: 'REVISION_REQUESTED' }).catch(error => {
+      throw isNotLinked(error) ? new CareerNotLinkedError('계정에 팀원 번호가 연결되지 않았습니다.') : error
+    })).map(item => toSubmission(item)).filter(isSubmission)
   return submissions.filter(item => statusOf(item) === 'revision')
 }
 
@@ -240,7 +255,8 @@ export async function submitCareerTemplate(userId: string, draft: CareerDraft): 
   if (markdown === approvedMarkdown(record)) throw new SameCareerError(sameMarkdownMessage)
   if (!USE_MOCK_AUTH) {
     await submitServerMarkdown(markdown)
-    local.clearCareerDraft(userId)
+    // 서버는 이미 제출을 받았으므로 임시 저장을 지우지 못해도 제출 실패로 알리지 않는다.
+    try { local.clearCareerDraft(userId) } catch { /* 다음 입력 때 승인 대기로 잠겨 남은 초안은 쓰이지 않는다 */ }
     return
   }
   local.saveTemplateSubmission(userId, { entries, markdown, importInfo: draft.importInfo, revisionId: current?.id })

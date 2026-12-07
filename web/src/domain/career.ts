@@ -147,7 +147,8 @@ export const submissionTitle = (item: Submission) => item.kind === 'file' ? item
   : item.entries.projects?.[0]?.values['프로젝트명']
     || (!hasCareerRows(item.entries) && item.deletedRows?.length ? '등록 경력 삭제 요청' : '경력 직접 입력')
 
-export type CareerRecord = { entries: CareerEntries; submissions: Submission[]; registered?: CareerEntries }
+/** unlinked: 계정에 팀원 번호가 연결되지 않아 경력을 제출할 수 없다(HR·PM 계정 등). */
+export type CareerRecord = { entries: CareerEntries; submissions: Submission[]; registered?: CareerEntries; unlinked?: boolean }
 
 /** 팀장 검토가 끝나지 않은 제출(승인 대기·보완 요청). 한 번에 한 건만 둔다. */
 export const currentSubmission = (record: CareerRecord) => record.submissions.find(item => statusOf(item) !== 'approved')

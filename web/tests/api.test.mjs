@@ -432,3 +432,22 @@ test('revision notices are the submissions the server still has as revision requ
   submissions[0] = submissionItem('sub-2', 'RESUBMITTED')
   assert.equal((await career.getRevisionNotices('V072')).length, 0)
 })
+
+test('an account without an employee link has no career instead of an error, and revision checks stop', async () => {
+  const { server, career } = await loggedIn()
+  server.route = ({ pathname }) => pathname.startsWith('/api/v1/profile')
+    ? json(400, { status: 400, detail: '계정에 연결된 구성원 ID(employeeId)가 없습니다.', code: 'USER_EMPLOYEE_NOT_LINKED' }) : undefined
+  const record = await career.getCareer('1')
+  assert.equal(record.unlinked, true)
+  assert.equal(record.submissions.length, 0)
+  await assert.rejects(career.getRevisionNotices('1'), { name: 'CareerNotLinkedError' })
+})
+
+test('a submission the server accepted stays submitted even if the local draft cannot be cleared', async () => {
+  const { server, career, domain, localCareer } = await loggedIn()
+  const { careerTemplate } = domain('careerTemplate')
+  careerServer(server, careerTemplate)
+  localCareer.clearCareerDraft = () => { throw new Error('Storage unavailable') }
+  await career.submitCareerTemplate('V072', { entries: projectEntries('새 프로젝트') })
+  assert.equal(server.callsTo('/api/v1/profile-submissions'), 1)
+})
