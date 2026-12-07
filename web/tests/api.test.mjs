@@ -792,3 +792,19 @@ test('an approved md that is not the career template is not used for comparison,
   const { submissionDiff } = domain('career')
   assert.equal(submissionDiff(review.submission, review.registered, review.approved).first, true)
 })
+
+test('submitting sends only the md: the server checks pending and same-as-approved itself', async () => {
+  const { server, career, domain } = await loggedIn()
+  const { careerTemplate } = domain('careerTemplate')
+  careerServer(server, careerTemplate)
+  await career.submitCareerTemplate('V072', { entries: projectEntries('새 프로젝트') })
+  assert.deepEqual(plain(server.calls.filter(call => call.pathname.startsWith('/api/v1/profile')).map(call => `${call.method} ${call.pathname}`)),
+    ['POST /api/v1/profile-submissions'])
+})
+
+test('a submission status the screen does not know yet is left out instead of shown as waiting', async () => {
+  const { server, career, domain } = await loggedIn()
+  const { careerTemplate } = domain('careerTemplate')
+  careerServer(server, careerTemplate, { submissions: [submissionItem('sub-2', 'WITHDRAWN'), submissionItem('sub-1', 'APPROVED_TO_HR')] })
+  assert.deepEqual(plain((await career.getCareer('V072')).submissions.map(item => item.id)), ['sub-1'])
+})
