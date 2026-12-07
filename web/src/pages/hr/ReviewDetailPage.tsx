@@ -11,7 +11,6 @@ import type { ReviewDecision } from '../../domain/reviews'
 import type { ReviewDetail, SourceRow } from '../../types'
 import styles from './ReviewWorkspace.module.css'
 
-/** onStale: 다른 HR이 먼저 판정했을 때 목록을 새로 불러온다. */
 /** onSaved(id): 저장한 항목 ID. 한 건짜리는 판정하면 서버가 새 ID를 만들어 바뀐다. onStale: 다른 HR이 먼저 판정했을 때 목록을 새로 불러온다. */
 export function ReviewDetailPanel({ id, registeredId, onSaved, onStale }: { id: string; registeredId: string | null; onSaved: (id: string) => void; onStale?: () => void }) {
   const query = useServiceQuery(useCallback(async () => {
