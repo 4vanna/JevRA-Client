@@ -68,6 +68,65 @@ function toSubmission(item: ServerSubmission, markdown = item.markdown): Submiss
 
 const isSubmission = (item: Submission | null): item is Submission => item !== null
 
+/** 서버 EmployeeDetailResponse(API-035) 중 경력 입력에 쓰는 부분. 원본 경력 파일을 정규화해 저장한 경력이다. */
+interface NormalizedProfile {
+  career: { totalYears: number | null; tenureYears: number | null } | null
+  jobSkillsets: { jobName: string | null; jobGradeName: string | null; skillsetName: string | null; level: number; careerMonths: number | null; grantedDate: string | null; description: string | null }[]
+  currentSkills: { skillName: string | null; proficiency: number | null }[]
+  participations: { projectName: string | null; clients: Named[]; domains: Named[]; roles: Named[]; skills: Named[]
+    startDate: string | null; endDate: string | null; startMonth: string | null; endMonth: string | null; achievement: string | null }[]
+  coreCompetencies: { sentence: string | null }[]
+  certifications: { name: string | null; issuer: string | null; certType: string | null; acquiredDate: string | null }[]
+  expertActivities: { title: string | null; activityType: string | null; startDate: string | null; endDate: string | null; description: string | null }[]
+  awards: { title: string | null; awardedBy: string | null; awardDate: string | null; reason: string | null }[]
+}
+type Named = { name: string | null }
+
+const months = (total: number) => `${Math.floor(total / 12)}년 ${total % 12}개월`
+const names = (list: Named[] | null | undefined) => (list ?? []).map(item => item.name).filter(Boolean).join(', ')
+const PROFICIENCY: Record<number, string> = { 1: '하', 2: '중', 3: '상' }
+
+/**
+ * 정규화된 경력을 경력 입력 칸으로 옮긴다. 발령 이력은 API-035에 없어 비운다.
+ * 날짜가 월까지만 있으면(2024-02) 그대로 두어, 제출할 때 팀원이 날짜를 확인하게 한다.
+ */
+function normalizedEntries(profile: NormalizedProfile): CareerEntries {
+  // 서버가 비어 있는 목록을 빼고 보내도 동작하게 한다.
+  const rows = <T,>(list: T[] | null | undefined, values: (item: T) => Record<string, string | null | undefined>) =>
+    (list ?? []).map(item => ({ id: crypto.randomUUID(), values: Object.fromEntries(Object.entries(values(item)).map(([key, value]) => [key, value ?? ''])) }))
+  const entries: CareerEntries = {
+    profile: profile.career ? rows([profile.career], ({ totalYears, tenureYears }) => ({
+      '전체 경력': totalYears === null ? '' : months(Math.round(totalYears * 12)), 근속연수: tenureYears === null ? '' : months(Math.round(tenureYears * 12)) })) : [],
+    jobs: rows(profile.jobSkillsets, job => ({ 직무: job.jobName, 직무등급: job.jobGradeName, 스킬셋: job.skillsetName, '스킬셋 수준': `Lv.${job.level}`,
+      '직무별 경력': job.careerMonths === null ? '' : months(job.careerMonths), '스킬셋 부여일': job.grantedDate, 설명: job.description })),
+    competencies: rows(profile.coreCompetencies, item => ({ 핵심역량: item.sentence })),
+    skills: rows(profile.currentSkills, skill => ({ '보유 기술': skill.skillName, 숙련도: PROFICIENCY[skill.proficiency ?? 0] })),
+    projects: rows(profile.participations, item => ({ 프로젝트명: item.projectName, 고객사: names(item.clients), 도메인: names(item.domains), '수행 역할': names(item.roles),
+      시작일: item.startDate ?? item.startMonth, 종료일: item.endDate ?? item.endMonth, '프로젝트 사용 기술': names(item.skills), '고객 커버 범위': '',
+      '주요성과 및 수행 내용': item.achievement })),
+    certificates: rows(profile.certifications, item => ({ 자격증명: item.name, 발급기관: item.issuer, 구분: item.certType, 취득일: item.acquiredDate })),
+    activities: rows(profile.expertActivities, item => ({ 활동명: item.title, '구분 · 유형': item.activityType,
+      '활동 기간': item.startDate || item.endDate ? `${item.startDate ?? ''} ~${item.endDate ? ` ${item.endDate}` : ''}`.trim() : '', '활동 설명': item.description })),
+    awards: rows(profile.awards, item => ({ 포상명: item.title, '수여 주체': item.awardedBy, 수상일: item.awardDate, '포상 사유': item.reason })),
+  }
+  return Object.fromEntries(Object.entries(entries).filter(([, list]) => list?.length))
+}
+
+/**
+ * 앱으로 승인된 템플릿 md가 없는 기존 팀원은 처음부터 정규화된 경력이 들어 있는 상태로 본다.
+ * 템플릿 md를 읽었으면 그대로 쓰고, 없거나 원본 형식이면 API-035의 정규화 경력을 쓴다. 조회할 수 없는 팀원이면 빈 경력이다.
+ */
+async function registeredEntries(employeeId: string, approvedMarkdown: string | null | undefined): Promise<CareerEntries> {
+  const fromMarkdown = entriesOf(approvedMarkdown)
+  if (hasCareerRows(fromMarkdown)) return fromMarkdown
+  try {
+    return normalizedEntries(await apiFetch<NormalizedProfile>(`/api/v1/employees/${encodeURIComponent(employeeId)}`))
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 403 || error.status === 404)) return {}
+    throw error
+  }
+}
+
 /** 계정에 팀원 번호가 연결되지 않아 경력 기능을 쓸 수 없다. */
 export class CareerNotLinkedError extends Error {
   name = 'CareerNotLinkedError'
@@ -88,7 +147,7 @@ async function getServerCareer(): Promise<CareerRecord> {
     : latest.markdown
   const submissions = items.map(item => toSubmission(item,
     latest.source === 'SUBMISSION' && item.submissionId === latest.submissionId ? latest.markdown ?? undefined : undefined)).filter(isSubmission)
-  return { entries: {}, submissions, registered: entriesOf(approved) }
+  return { entries: {}, submissions, registered: await registeredEntries(latest.employeeId, approved) }
 }
 
 export async function getCareer(userId: string): Promise<CareerRecord> {
@@ -270,9 +329,9 @@ export async function getManagerReview(id: string): Promise<QueueItem | null> {
   }
   const entry = toQueueEntry(detail)
   if (!entry) return null
-  // HR이 올린 원본 형식 md처럼 경력 템플릿이 아니면 비교하지 않고 제출 내용 전체를 보여 준다.
-  const approved = Object.keys(entriesOf(detail.approvedMarkdown)).length ? detail.approvedMarkdown ?? null : null
-  return { ...entry, deletions: [], approved, registered: entriesOf(approved) }
+  // 승인된 템플릿 md가 없으면(원본 형식 포함) 정규화된 경력과 비교한다. 그것도 없으면 첫 제출로 보고 강조 없이 보여 준다.
+  const registered = await registeredEntries(detail.employeeId, detail.approvedMarkdown)
+  return { ...entry, deletions: [], registered, approved: hasCareerRows(registered) ? careerTemplate(registered) : null }
 }
 
 /** 제출 이력이 아닌 구성원별 현재 등록 경력의 프로젝트로 후보를 만든다. */

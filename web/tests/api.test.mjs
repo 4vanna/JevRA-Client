@@ -887,3 +887,64 @@ test('a submission status the screen does not know yet is left out instead of sh
   careerServer(server, careerTemplate, { submissions: [submissionItem('sub-2', 'WITHDRAWN'), submissionItem('sub-1', 'APPROVED_TO_HR')] })
   assert.deepEqual(plain((await career.getCareer('V072')).submissions.map(item => item.id)), ['sub-1'])
 })
+
+// 서버 직원 통합 프로필(API-035): 원본 경력 파일을 정규화해 저장한 경력
+const normalizedProfile = {
+  employeeId: 'V072', name: '홍길동', currentTeam: { teamId: 'T001', name: '플랫폼팀' }, career: { totalYears: 9.4, tenureYears: 7 },
+  jobSkillsets: [{ jobName: 'Software Development', jobGradeName: 'Pro', skillsetName: 'Back-end Development', level: 3, careerMonths: 84, grantedDate: '2024-03-01', description: '백엔드 설계' }],
+  currentSkills: [{ skillName: 'Java', proficiency: 3 }, { skillName: 'Kafka', proficiency: 2 }],
+  participations: [{ projectName: 'SK텔레콤 통합 과금 플랫폼 고도화', clients: [{ clientId: 'C02', name: 'SK텔레콤' }], domains: [{ domainId: 'D01', name: '통신' }],
+    startDate: null, endDate: '2025-06-30', startMonth: '2024-02', endMonth: '2025-06', isOngoing: false, achievement: '정산 시간 단축',
+    roles: [{ roleId: 'R10', name: '백엔드 개발자' }], skills: [{ skillId: 'S001', name: 'Java' }, { skillId: 'S200', name: 'Kafka' }] }],
+  coreCompetencies: [{ sentence: '대용량 트랜잭션 처리' }],
+  certifications: [{ name: '정보처리기사', issuer: '한국산업인력공단', certType: '국가기술', acquiredDate: '2016-08-19' }],
+  expertActivities: [{ title: 'Java 스터디', activityType: '사내', startDate: '2023-01-01', endDate: null, description: '운영' }],
+  awards: [{ title: '우수 프로젝트상', awardedBy: '대표이사', awardDate: '2024-12-01', reason: '성과' }],
+  pendingReviewItems: [],
+}
+
+test('an existing member without an approved template md starts from the normalized career', async () => {
+  const { server, career } = await loggedIn()
+  server.route = ({ pathname }) => {
+    if (pathname === '/api/v1/profile-submissions/me') return pageOf([], {})
+    if (pathname === '/api/v1/profiles/me/latest-markdown') return json(200, { employeeId: 'V072', source: 'APPROVED', markdown: '# 구성원 V072\n## 프로필\n' })
+    if (pathname === '/api/v1/employees/V072') return json(200, normalizedProfile)
+  }
+  const { registered } = await career.getCareer('V072')
+  const values = group => plain(registered[group].map(row => row.values))
+  assert.deepEqual(values('profile'), [{ '전체 경력': '9년 5개월', 근속연수: '7년 0개월' }])
+  assert.deepEqual(values('jobs'), [{ 직무: 'Software Development', 직무등급: 'Pro', 스킬셋: 'Back-end Development', '스킬셋 수준': 'Lv.3', '직무별 경력': '7년 0개월', '스킬셋 부여일': '2024-03-01', 설명: '백엔드 설계' }])
+  assert.deepEqual(values('skills'), [{ '보유 기술': 'Java', 숙련도: '상' }, { '보유 기술': 'Kafka', 숙련도: '중' }])
+  assert.deepEqual(values('projects'), [{ 프로젝트명: 'SK텔레콤 통합 과금 플랫폼 고도화', 고객사: 'SK텔레콤', 도메인: '통신', '수행 역할': '백엔드 개발자',
+    시작일: '2024-02', 종료일: '2025-06-30', '프로젝트 사용 기술': 'Java, Kafka', '고객 커버 범위': '', '주요성과 및 수행 내용': '정산 시간 단축' }])
+  assert.deepEqual(values('competencies'), [{ 핵심역량: '대용량 트랜잭션 처리' }])
+  assert.deepEqual(values('certificates'), [{ 자격증명: '정보처리기사', 발급기관: '한국산업인력공단', 구분: '국가기술', 취득일: '2016-08-19' }])
+  assert.deepEqual(values('activities'), [{ 활동명: 'Java 스터디', '구분 · 유형': '사내', '활동 기간': '2023-01-01 ~', '활동 설명': '운영' }])
+  assert.deepEqual(values('awards'), [{ 포상명: '우수 프로젝트상', '수여 주체': '대표이사', 수상일: '2024-12-01', '포상 사유': '성과' }])
+  assert.equal(registered.assignments, undefined)
+})
+
+test('an approved template md still wins over the normalized career, and a member with nothing stays empty', async () => {
+  const { server, career, domain } = await loggedIn()
+  const { careerTemplate } = domain('careerTemplate')
+  careerServer(server, careerTemplate, { latest: { source: 'APPROVED', markdown: careerTemplate(projectEntries('앱으로 승인됨')) } })
+  assert.equal((await career.getCareer('V072')).registered.projects[0].values.프로젝트명, '앱으로 승인됨')
+  assert.equal(server.callsTo('/api/v1/employees/V072'), 0)
+  const empty = { ...normalizedProfile, career: null, jobSkillsets: [], currentSkills: [], participations: [], coreCompetencies: [], certifications: [], expertActivities: [], awards: [] }
+  server.route = ({ pathname }) => pathname === '/api/v1/profile-submissions/me' ? pageOf([], {})
+    : pathname === '/api/v1/profiles/me/latest-markdown' ? json(200, { employeeId: 'V072', source: 'NONE', markdown: null })
+    : pathname === '/api/v1/employees/V072' ? json(200, empty) : undefined
+  assert.equal(domain('career').hasCareerRows((await career.getCareer('V072')).registered), false)
+})
+
+test('the team lead compares a first app submission with the normalized career', async () => {
+  const { server, career, domain } = await loggedIn()
+  const { careerTemplate } = domain('careerTemplate')
+  server.route = ({ pathname }) => {
+    if (pathname === '/api/v1/team-lead/profile-submissions/sub-1') return json(200, { ...leadItem('sub-1', 'SUBMITTED', { employeeId: 'V072' }), submittedMarkdown: careerTemplate(projectEntries('새 프로젝트')), approvedMarkdown: null })
+    if (pathname === '/api/v1/employees/V072') return json(200, normalizedProfile)
+  }
+  const review = await career.getManagerReview('sub-1')
+  assert.match(review.approved, /SK텔레콤 통합 과금 플랫폼 고도화/)
+  assert.equal(domain('career').submissionDiff(review.submission, review.registered, review.approved).first, false)
+})
