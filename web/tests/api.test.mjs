@@ -900,7 +900,7 @@ const normalizedProfile = {
     roles: [{ roleId: 'R10', name: '백엔드 개발자' }], skills: [{ skillId: 'S001', name: 'Java' }, { skillId: 'S200', name: 'Kafka' }] }],
   coreCompetencies: [{ sentence: '대용량 트랜잭션 처리' }],
   certifications: [{ name: '정보처리기사', issuer: '한국산업인력공단', certType: '국가기술', acquiredDate: '2016-08-19' }],
-  expertActivities: [{ title: 'Java 스터디', activityType: '사내', startDate: '2023-01-01', endDate: null, description: '운영' }],
+  expertActivities: [{ title: 'Java 스터디', scope: '사내', activityType: '강의', startDate: '2023-01-01', endDate: null, description: '운영' }],
   awards: [{ title: '우수 프로젝트상', awardedBy: '대표이사', awardDate: '2024-12-01', reason: '성과' }],
   pendingReviewItems: [],
 }
@@ -921,9 +921,22 @@ test('an existing member without an approved template md starts from the normali
     시작일: '2024-02', 종료일: '2025-06-30', '프로젝트 사용 기술': 'Java, Kafka', '고객 커버 범위': '', '주요성과 및 수행 내용': '정산 시간 단축' }])
   assert.deepEqual(values('competencies'), [{ 핵심역량: '대용량 트랜잭션 처리' }])
   assert.deepEqual(values('certificates'), [{ 자격증명: '정보처리기사', 발급기관: '한국산업인력공단', 구분: '국가기술', 취득일: '2016-08-19' }])
-  assert.deepEqual(values('activities'), [{ 활동명: 'Java 스터디', '구분 · 유형': '사내', '활동 기간': '2023-01-01 ~', '활동 설명': '운영' }])
+  assert.deepEqual(values('activities'), [{ 활동명: 'Java 스터디', '구분 · 유형': '사내 · 강의', '활동 기간': '2023-01-01 ~', '활동 설명': '운영' }])
   assert.deepEqual(values('awards'), [{ 포상명: '우수 프로젝트상', '수여 주체': '대표이사', 수상일: '2024-12-01', '포상 사유': '성과' }])
   assert.equal(registered.assignments, undefined)
+})
+
+test('missing numbers in the normalized career leave blanks instead of NaN, and empty rows are dropped', async () => {
+  const { server, career } = await loggedIn()
+  const partial = { career: { totalYears: null }, jobSkillsets: [{ jobName: 'Software Development', skillsetName: 'Back-end Development' }],
+    expertActivities: [{ title: '외부 강연', scope: '대외' }] }
+  server.route = ({ pathname }) => pathname === '/api/v1/profile-submissions/me' ? pageOf([], {})
+    : pathname === '/api/v1/profiles/me/latest-markdown' ? json(200, { employeeId: 'V072', source: 'NONE', markdown: null })
+    : pathname === '/api/v1/employees/V072' ? json(200, partial) : undefined
+  const { registered } = await career.getCareer('V072')
+  assert.equal(registered.profile, undefined)
+  assert.deepEqual(plain(registered.jobs[0].values), { 직무: 'Software Development', 직무등급: '', 스킬셋: 'Back-end Development', '스킬셋 수준': '', '직무별 경력': '', '스킬셋 부여일': '', 설명: '' })
+  assert.equal(registered.activities[0].values['구분 · 유형'], '대외')
 })
 
 test('an approved template md still wins over the normalized career, and a member with nothing stays empty', async () => {

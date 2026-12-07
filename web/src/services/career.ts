@@ -71,13 +71,14 @@ const isSubmission = (item: Submission | null): item is Submission => item !== n
 /** 서버 EmployeeDetailResponse(API-035) 중 경력 입력에 쓰는 부분. 원본 경력 파일을 정규화해 저장한 경력이다. */
 interface NormalizedProfile {
   career: { totalYears: number | null; tenureYears: number | null } | null
-  jobSkillsets: { jobName: string | null; jobGradeName: string | null; skillsetName: string | null; level: number; careerMonths: number | null; grantedDate: string | null; description: string | null }[]
+  jobSkillsets: { jobName: string | null; jobGradeName: string | null; skillsetName: string | null; level: number | null; careerMonths: number | null; grantedDate: string | null; description: string | null }[]
   currentSkills: { skillName: string | null; proficiency: number | null }[]
   participations: { projectName: string | null; clients: Named[]; domains: Named[]; roles: Named[]; skills: Named[]
     startDate: string | null; endDate: string | null; startMonth: string | null; endMonth: string | null; achievement: string | null }[]
   coreCompetencies: { sentence: string | null }[]
   certifications: { name: string | null; issuer: string | null; certType: string | null; acquiredDate: string | null }[]
-  expertActivities: { title: string | null; activityType: string | null; startDate: string | null; endDate: string | null; description: string | null }[]
+  /** scope: 구분(사내·대외), activityType: 유형(강의·기술자문·기타) */
+  expertActivities: { title: string | null; scope: string | null; activityType: string | null; startDate: string | null; endDate: string | null; description: string | null }[]
   awards: { title: string | null; awardedBy: string | null; awardDate: string | null; reason: string | null }[]
 }
 type Named = { name: string | null }
@@ -96,20 +97,21 @@ function normalizedEntries(profile: NormalizedProfile): CareerEntries {
     (list ?? []).map(item => ({ id: crypto.randomUUID(), values: Object.fromEntries(Object.entries(values(item)).map(([key, value]) => [key, value ?? ''])) }))
   const entries: CareerEntries = {
     profile: profile.career ? rows([profile.career], ({ totalYears, tenureYears }) => ({
-      '전체 경력': totalYears === null ? '' : months(Math.round(totalYears * 12)), 근속연수: tenureYears === null ? '' : months(Math.round(tenureYears * 12)) })) : [],
-    jobs: rows(profile.jobSkillsets, job => ({ 직무: job.jobName, 직무등급: job.jobGradeName, 스킬셋: job.skillsetName, '스킬셋 수준': `Lv.${job.level}`,
-      '직무별 경력': job.careerMonths === null ? '' : months(job.careerMonths), '스킬셋 부여일': job.grantedDate, 설명: job.description })),
+      '전체 경력': totalYears == null ? '' : months(Math.round(totalYears * 12)), 근속연수: tenureYears == null ? '' : months(Math.round(tenureYears * 12)) })) : [],
+    jobs: rows(profile.jobSkillsets, job => ({ 직무: job.jobName, 직무등급: job.jobGradeName, 스킬셋: job.skillsetName, '스킬셋 수준': job.level == null ? '' : `Lv.${job.level}`,
+      '직무별 경력': job.careerMonths == null ? '' : months(job.careerMonths), '스킬셋 부여일': job.grantedDate, 설명: job.description })),
     competencies: rows(profile.coreCompetencies, item => ({ 핵심역량: item.sentence })),
     skills: rows(profile.currentSkills, skill => ({ '보유 기술': skill.skillName, 숙련도: PROFICIENCY[skill.proficiency ?? 0] })),
     projects: rows(profile.participations, item => ({ 프로젝트명: item.projectName, 고객사: names(item.clients), 도메인: names(item.domains), '수행 역할': names(item.roles),
       시작일: item.startDate ?? item.startMonth, 종료일: item.endDate ?? item.endMonth, '프로젝트 사용 기술': names(item.skills), '고객 커버 범위': '',
       '주요성과 및 수행 내용': item.achievement })),
     certificates: rows(profile.certifications, item => ({ 자격증명: item.name, 발급기관: item.issuer, 구분: item.certType, 취득일: item.acquiredDate })),
-    activities: rows(profile.expertActivities, item => ({ 활동명: item.title, '구분 · 유형': item.activityType,
+    activities: rows(profile.expertActivities, item => ({ 활동명: item.title, '구분 · 유형': [item.scope, item.activityType].filter(Boolean).join(' · '),
       '활동 기간': item.startDate || item.endDate ? `${item.startDate ?? ''} ~${item.endDate ? ` ${item.endDate}` : ''}`.trim() : '', '활동 설명': item.description })),
     awards: rows(profile.awards, item => ({ 포상명: item.title, '수여 주체': item.awardedBy, 수상일: item.awardDate, '포상 사유': item.reason })),
   }
-  return Object.fromEntries(Object.entries(entries).filter(([, list]) => list?.length))
+  // 값이 하나도 없는 행(경력 요약이 모두 비어 있는 경우 등)과 빈 묶음은 뺀다.
+  return populatedEntries(entries)
 }
 
 /**
