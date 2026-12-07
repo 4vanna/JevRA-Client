@@ -53,8 +53,9 @@ function entriesOf(markdown: string | null | undefined) {
 }
 
 function toSubmission(item: ServerSubmission, markdown = item.markdown): Submission | null {
-  if (item.status === 'RESUBMITTED') return null
-  const status = SERVER_STATUSES[item.status]
+  // 재제출로 닫힌 건(RESUBMITTED)과 화면이 아직 모르는 상태는 '승인 대기'로 잘못 보이지 않게 뺀다.
+  const status: CareerStatus | undefined = SERVER_STATUSES[item.status as keyof typeof SERVER_STATUSES]
+  if (!status) return null
   return {
     id: item.submissionId, kind: 'direct', template: true, createdAt: item.submittedAt, status,
     entries: entriesOf(markdown), ...(markdown !== undefined && { markdown }),
@@ -321,8 +322,9 @@ const pendingMessage = '승인 대기 중인 제출이 있어요. 팀장 검토�
  * 보완 요청 중이면 그 제출 건을 바꾼다. 승인된 md와 같으면 정규화 비용이 들지 않도록 막는다(서버는 해시로 다시 검사).
  */
 export async function submitCareerTemplate(userId: string, draft: CareerDraft): Promise<void> {
-  const record = await getCareer(userId)
-  const current = currentSubmission(record)
+  // 서버는 승인 대기·같은 내용을 직접 검사하므로 제출 전에 경력을 다시 읽지 않는다. 같은 내용은 화면이 제출 전에 한 번 더 막는다.
+  const record = USE_MOCK_AUTH ? await getCareer(userId) : null
+  const current = record ? currentSubmission(record) : undefined
   if (current && statusOf(current) === 'pending') throw new CareerSubmitError(pendingMessage)
   const entries = trimDateFields(populatedEntries(draft.entries))
   if ((entries.profile?.length ?? 0) > 1) throw new CareerSubmitError('프로필 요약은 한 행만 입력해 주세요.')
@@ -330,7 +332,7 @@ export async function submitCareerTemplate(userId: string, draft: CareerDraft): 
   const invalid = validateCareerEntries(entries)
   if (invalid) throw new CareerValidationError(invalid)
   const markdown = submissionMarkdown(entries)
-  if (markdown === approvedMarkdown(record)) throw new SameCareerError(sameMarkdownMessage)
+  if (record && markdown === approvedMarkdown(record)) throw new SameCareerError(sameMarkdownMessage)
   if (!USE_MOCK_AUTH) {
     await submitServerMarkdown(markdown)
     // 서버는 이미 제출을 받았으므로 임시 저장을 지우지 못해도 제출 실패로 알리지 않는다.
