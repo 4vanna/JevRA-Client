@@ -114,6 +114,18 @@ export function completeReviewedFiles(fileIds: string[]) {
   if (bulkChanged) localStorage.setItem(profileFilesKey, JSON.stringify(bulk))
 }
 
+/** HR 업로드 목업: 올린 md를 일괄 이관 파일로 저장한다. 처리 엔진이 없어 정규화 중에서 멈춘다. */
+export function addUploadedFile(name: string, memberId: string, markdown: string): { fileId: string } {
+  const files = readBulk()
+  const fileId = `upload:${memberId}:${Date.now()}`
+  files.push({ id: fileId, source: 'bulk', memberId, name, title: `${memberId} · ${name}`, receivedAt: new Date().toISOString(),
+    markdown, rows: markdownRows(markdown, fileId), retries: 0, manualRetries: 0, retryAllowed: false, pendingReviewCount: 0,
+    stages: [{ key: 'upload', status: 'done' }, { key: 'extract', status: 'done' }, { key: 'normalize', status: 'running' },
+      { key: 'hrReview', status: 'waiting' }, { key: 'store', status: 'waiting' }, { key: 'graph', status: 'waiting' }] })
+  localStorage.setItem(profileFilesKey, JSON.stringify(files))
+  return { fileId }
+}
+
 const retrying = new Set<string>()
 /** 로컬 처리 대역. 실제 AI/DB/그래프 엔진은 실행하지 않는다. 그래프 실패는 완료된 앞 단계를 유지한다. */
 export async function retryProfileFile(fileId: string): Promise<ProfileFile> {

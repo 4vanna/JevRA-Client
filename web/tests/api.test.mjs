@@ -77,7 +77,7 @@ function fakeServer() {
   server.fetch = async (url, { method, headers, body }) => {
     const { pathname: raw, searchParams } = new URL(url)
     const pathname = decodeURIComponent(raw)
-    const data = body ? JSON.parse(body) : undefined
+    const data = typeof body === 'string' ? JSON.parse(body) : body   // 파일 업로드는 FormData 그대로
     server.calls.push({ method, pathname, query: Object.fromEntries(searchParams), headers, data })
     await new Promise(resolve => setTimeout(resolve))
     if (server.down) throw new TypeError('fetch failed')
@@ -165,8 +165,10 @@ function app(server, store = new Map()) {
     [path.resolve(root, 'mock/directory.ts'), {}],
     [path.resolve(root, 'mock/accounts.ts'), {}],
     [path.resolve(root, 'mock/standards.ts'), {}],
+    [path.resolve(root, 'mock.ts'), {}],   // '../mock' (목업 폴더 index) — 테스트 로더는 .ts 를 붙여 찾는다
+    [path.resolve(root, 'mock/profileFiles.ts'), {}],
   ])
-  const context = vm.createContext({ sessionStorage, localStorage, crypto, fetch: server.fetch, AbortSignal, URLSearchParams, structuredClone, console, Error, SyntaxError })
+  const context = vm.createContext({ sessionStorage, localStorage, crypto, fetch: server.fetch, AbortSignal, URLSearchParams, structuredClone, console, Error, SyntaxError, FormData, File })
   function load(filename) {
     if (cache.has(filename)) return cache.get(filename)
     const exports = {}
@@ -180,7 +182,7 @@ function app(server, store = new Map()) {
   }
   const service = name => load(path.resolve(root, `services/${name}.ts`))
   return { auth: service('auth'), api: service('api'), users: service('users'), standards: service('standards'), career: service('career'),
-    graph: service('graph'), chat: service('chat'), domain: name => load(path.resolve(root, `domain/${name}.ts`)), localCareer, store }
+    graph: service('graph'), chat: service('chat'), files: service('files'), domain: name => load(path.resolve(root, `domain/${name}.ts`)), localCareer, store }
 }
 
 async function loggedIn() {
@@ -808,4 +810,101 @@ test('a submission status the screen does not know yet is left out instead of sh
   const { careerTemplate } = domain('careerTemplate')
   careerServer(server, careerTemplate, { submissions: [submissionItem('sub-2', 'WITHDRAWN'), submissionItem('sub-1', 'APPROVED_TO_HR')] })
   assert.deepEqual(plain((await career.getCareer('V072')).submissions.map(item => item.id)), ['sub-1'])
+})
+
+// 경력 파일 처리 현황 (#64, JEV-213): 서버 ProfileFileController 응답을 줄인 예시
+const serverFiles = [
+  { fileId: 'file-1', submissionId: null, employeeId: 'V026', fileName: 'V026_경력.md', version: 1, status: 'COMPLETED', isActive: true,
+    latestJobId: 'job-1', graphSyncStatus: 'SYNCED', autoRetryCount: 0, uploadedAt: '2026-12-01T01:00:00Z', approvedAt: null },
+  { fileId: 'file-2', submissionId: 'sub-9', employeeId: 'V072', fileName: 'V072.md', version: 2, status: 'REVIEW_REQUIRED', isActive: true,
+    latestJobId: 'job-2', graphSyncStatus: 'NOT_REQUESTED', autoRetryCount: 0, uploadedAt: '2026-12-02T01:00:00Z', approvedAt: '2026-12-03T01:00:00Z' },
+  { fileId: 'file-3', submissionId: null, employeeId: 'V080', fileName: 'V080.md', version: 1, status: 'FAILED', isActive: true,
+    latestJobId: 'job-3', graphSyncStatus: 'NOT_REQUESTED', autoRetryCount: 3, uploadedAt: '2026-12-02T05:00:00Z', approvedAt: null },
+]
+const fileDetail = {
+  'file-2': { summary: { autoConfirmed: 10, reviewRequired: 4, hrConfirmed: 0, excluded: 1 }, graphSync: { status: 'NOT_REQUESTED', updatedAt: null }, failure: null },
+  'file-3': { summary: null, graphSync: { status: 'NOT_REQUESTED', updatedAt: null }, failure: { stage: 'JUDGE', code: 'AI_TIMEOUT', message: 'AI 응답이 늦어 정규화하지 못했어요.', retryable: true } },
+}
+function profileFileRoutes(server, files = structuredClone(serverFiles)) {
+  server.route = ({ method, pathname, query, data }) => {
+    if (pathname === '/api/v1/profile-files' && method === 'GET') return pageOf(files, query)
+    if (pathname === '/api/v1/profile-files' && method === 'POST') {
+      if (!(data instanceof FormData) || !data.get('file')) return problem(400, '업로드할 경력 Markdown 파일(.md)이 비어 있습니다.')
+      if (query.employeeId === 'V999') return problem(404, '등록되지 않은 직원입니다: V999')
+      return json(202, { fileId: 'file-new', employeeId: query.employeeId, version: 1, status: 'QUEUED' })
+    }
+    const m = /^\/api\/v1\/profile-files\/([^/]+)(\/.*)?$/.exec(pathname)
+    if (!m) return null
+    const file = files.find(f => f.fileId === m[1])
+    if (!file) return problem(404, '경력 파일을 찾을 수 없습니다.')
+    if (!m[2]) return json(200, { ...file, ...(fileDetail[file.fileId] ?? { summary: null, graphSync: { status: file.graphSyncStatus, updatedAt: null }, failure: null }) })
+    if (m[2] === '/processing-jobs' && method === 'POST') {
+      file.status = 'PROCESSING'; delete fileDetail[file.fileId]
+      return json(202, { jobId: 'job-9', fileId: file.fileId, attempt: 2, status: 'QUEUED', fileStatus: 'PROCESSING' })
+    }
+    if (m[2] === '/rows') return pageOf([{ sourceRowId: 'row-1', fileId: file.fileId, employeeId: file.employeeId, line: 12, section: 'projects',
+      cells: { 프로젝트명: '물류 플랫폼 구축', 인원: 5, 비고: null }, decisionCount: 2, pendingReviewCount: 1 }], query)
+    if (m[2] === '/decisions') return json(200, { fileId: file.fileId, items: [{ decisionId: 'd-1', sourceRowId: 'row-1', line: 12, rawText: '물류 플랫폼',
+      entityType: 'PROJECT', standardId: 'P0079', standardName: '물류 플랫폼 구축', status: 'AUTO_CONFIRMED', confidence: 0.93 }], page: 0, size: 1, totalElements: 1 })
+    return null
+  }
+}
+
+test('career files come from the server: stages from file and graph status, details only for files under review or failed, newest first', async () => {
+  const { server, files, domain } = await loggedIn()
+  profileFileRoutes(server)
+  const list = await files.getProfileFiles()
+  const { fileState, fileStateDescription, canRetryFile } = domain('profileFiles')
+  assert.deepEqual(plain(list.map(f => f.id)), ['file-2', 'file-3', 'file-1'])   // 승인 시각·업로드 시각 최신 순
+  assert.deepEqual(plain(list.map(f => fileState(f))), ['hrReview', 'failed', 'applied'])
+  assert.deepEqual(plain(list.map(f => fileStateDescription(f))), ['HR 검토 대기 4개', '정규화 실패 · 자동 재시도 3회', '반영 완료'])
+  assert.deepEqual(plain(list.map(f => f.source)), ['submission', 'bulk', 'bulk'])
+  assert.equal(canRetryFile(list[1]), true)
+  assert.equal(list[1].failure.reason, 'AI 응답이 늦어 정규화하지 못했어요.')
+  // 목록에 없는 판정 요약·실패 사유를 읽으려고 검토 대기·실패 파일만 상세를 부른다
+  assert.deepEqual(plain(server.calls.filter(c => /^\/api\/v1\/profile-files\/file-/.test(c.pathname)).map(c => c.pathname).sort()),
+    ['/api/v1/profile-files/file-2', '/api/v1/profile-files/file-3'])
+  assert.equal(await files.getProfileFile('nope'), null)
+})
+
+test('server file and graph status map to the processing stages; extraction and graph failures keep their stage', () => {
+  const { serverStages, fromServerFile, canRetryFile } = app(fakeServer()).domain('profileFiles')
+  const statuses = (status, graph, at) => serverStages(status, graph, at).map(s => `${s.key}:${s.status}`).join(' ')
+  assert.equal(statuses('QUEUED', 'NOT_REQUESTED'), 'normalize:waiting hrReview:waiting store:waiting graph:waiting')
+  assert.equal(statuses('PROCESSING', 'NOT_REQUESTED'), 'normalize:running hrReview:waiting store:waiting graph:waiting')
+  assert.equal(statuses('COMPLETED', 'RUNNING'), 'normalize:done hrReview:done store:done graph:running')
+  assert.equal(statuses('FAILED', 'NOT_REQUESTED', 'store'), 'normalize:done hrReview:done store:failed graph:waiting')
+  const parse = fromServerFile({ ...serverFiles[2], failure: { stage: 'PARSE', code: 'PARSE_FAILED', message: null, retryable: false } })
+  assert.deepEqual(plain(parse.stages.map(s => s.key)), ['extract', 'normalize', 'hrReview', 'store', 'graph'])
+  assert.equal(parse.failure.reason, 'PARSE_FAILED')
+  assert.equal(canRetryFile(parse), false)   // 원문을 못 읽은 파일은 다시 올려야 한다
+  const graph = fromServerFile({ ...serverFiles[0], graphSyncStatus: 'FAILED' })
+  assert.deepEqual(plain({ ...graph.failure }), { stage: 'graph', reason: '처리하지 못했어요.' })
+})
+
+test('HR upload sends the md as a file with the employee ID; non-template md is stopped before sending; server errors reach the screen', async () => {
+  const { server, files, domain } = await loggedIn()
+  profileFileRoutes(server)
+  const md = domain('careerTemplate').careerTemplate()
+  assert.deepEqual(plain({ ...await files.uploadProfileFile(new File([md], 'V026.md'), 'V026') }), { fileId: 'file-new' })
+  const call = server.calls.find(c => c.pathname === '/api/v1/profile-files' && c.method === 'POST')
+  assert.equal(call.query.employeeId, 'V026')
+  assert.equal(call.headers['Content-Type'], undefined)   // 경계(boundary)는 브라우저가 정한다
+  assert.equal(await call.data.get('file').text(), md)
+  const before = server.calls.length
+  await assert.rejects(files.uploadProfileFile(new File(['# 그냥 메모'], 'memo.md'), 'V026'), /템플릿이 맞지 않아요/)
+  await assert.rejects(files.uploadProfileFile(new File([md], 'V026.txt'), 'V026'), /md 파일만/)
+  assert.equal(server.calls.length, before)
+  await assert.rejects(files.uploadProfileFile(new File([md], 'V999.md'), 'V999'), /등록되지 않은 직원/)
+})
+
+test('retrying a failed file asks the server to process it again and returns the new status; rows and decisions come from the file', async () => {
+  const { server, files, domain } = await loggedIn()
+  profileFileRoutes(server)
+  const file = await files.retryFileProcessing('file-3')
+  assert.equal(domain('profileFiles').fileState(file), 'running')
+  assert.equal(server.callsTo('/api/v1/profile-files/file-3/processing-jobs'), 1)
+  const extraction = await files.getFileExtraction('file-2')
+  assert.deepEqual(plain(extraction.rows.map(r => ({ ...r, cells: { ...r.cells } }))), [{ rowId: 'row-1', line: 12, cells: { 프로젝트명: '물류 플랫폼 구축', 인원: '5', 비고: '' } }])
+  assert.deepEqual(plain(extraction.decisions.map(d => `${d.rawText}→${d.standardId}`)), ['물류 플랫폼→P0079'])
 })

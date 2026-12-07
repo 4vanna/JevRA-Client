@@ -62,6 +62,7 @@ type Query = Record<string, string | number | null | undefined>
 
 interface Options {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+  /** JSON 으로 보낼 값, 또는 파일을 담은 FormData */
   body?: unknown
   /** false면 토큰 없이 보내고, 401이어도 재발급하지 않는다 (로그인 등) */
   auth?: boolean
@@ -172,14 +173,16 @@ function withQuery(path: string, query: Query = {}): string {
 }
 
 async function send(path: string, { method = 'GET', body, query }: Options, token: string | null): Promise<Response> {
+  // 파일(FormData)은 그대로 보낸다. Content-Type 은 브라우저가 경계(boundary)까지 넣어 정한다.
+  const form = typeof FormData !== 'undefined' && body instanceof FormData
   const headers: Record<string, string> = {}
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (body !== undefined && !form) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
   try {
     return await fetch(API_BASE_URL + withQuery(path, query), {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : form ? body as FormData : JSON.stringify(body),
       signal: AbortSignal.timeout(TIMEOUT),
     })
   } catch (error) {

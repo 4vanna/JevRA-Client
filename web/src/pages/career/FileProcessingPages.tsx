@@ -1,6 +1,7 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type ChangeEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { getProfileFiles, getFileExtraction } from '../../services/files'
+import { checkUpload, getFileExtraction, getProfileFiles, uploadProfileFile } from '../../services/files'
+import { useAuth } from '../../contexts/AuthContext'
 import { fileContext } from '../../domain/profileFiles'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 import { EmptyState, RetryState } from '../../components/Feedback'
@@ -8,35 +9,77 @@ import arrow from '../../assets/figma/extraction-next.svg'
 import styles from './Workflow.module.css'
 
 const link = `btn ${styles.link}`
+const DECISION_LABEL: Record<string, string> = { AUTO_CONFIRMED: '자동 확정', REVIEW_REQUIRED: '검토 필요', HR_CONFIRMED: 'HR 확정', EXCLUDED: '제외' }
 
-function ResultsTable({ columns, rows }: { columns: string[]; rows: string[][] }) {
-  return (
-    <div className={styles.tableArea}>
-      <table className="table">
-        <thead><tr>{columns.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-        <tbody>{rows.map((row, index) => <tr key={index}>{row.map((text, i) => <td key={i}>{text}</td>)}</tr>)}</tbody>
-      </table>
-    </div>
-  )
-}
+// HR 경력 업로드 (#64, JEV-213): md 여러 개를 골라 올리기 전에 검사하고, 통과한 파일만 서버로 보낸다(API-017).
+// 서버가 바로 경력 파일로 만들고 정규화를 시작하므로 올린 파일은 경력 처리 현황에 나타난다.
+type Picked = { key: string; file: File; text: string; employeeId: string; problem: string | null; duplicate: boolean
+  result?: { ok: boolean; message: string; fileId?: string } }
+const EMPLOYEE_ID = /^V\d{3,}$/
+const kb = (size: number) => size < 1024 ? `${size}B` : `${Math.round(size / 1024)}KB`
 
 export function FileValidationPage() {
+  const { user } = useAuth()
+  const [picked, setPicked] = useState<Picked[]>([])
+  const [sending, setSending] = useState(false)
+  const hr = user?.role === 'hr'
+  const ready = (row: Picked) => !row.problem && !row.duplicate && !row.result?.ok && EMPLOYEE_ID.test(row.employeeId)
+  async function pick(event: ChangeEvent<HTMLInputElement>) {
+    const files = [...(event.target.files ?? [])]
+    event.target.value = ''
+    const rows = await Promise.all(files.map(async (file, i) => {
+      const text = await file.text()
+      return { key: `${Date.now()}-${i}-${file.name}`, file, text, problem: checkUpload(file.name, file.size, text), duplicate: false,
+        employeeId: /V\d{3,}/i.exec(file.name)?.[0].toUpperCase() ?? '' }   // 파일 이름에 사번이 있으면 미리 채움
+    }))
+    // 같은 내용의 파일을 두 번 고르면 뒤의 것은 중복 (서버도 같은 사람의 같은 내용은 막는다)
+    setPicked(previous => [...previous, ...rows].map((row, i, all) => ({ ...row, duplicate: all.findIndex(other => other.text === row.text) < i })))
+  }
+  async function upload() {
+    setSending(true)
+    for (const row of picked.filter(ready)) {
+      const result = await uploadProfileFile(row.file, row.employeeId)
+        .then(({ fileId }) => ({ ok: true, message: '올렸어요 · 정규화를 시작했어요', fileId }))
+        .catch((error: unknown) => ({ ok: false, message: error instanceof Error ? error.message : '올리지 못했어요.' }))
+      setPicked(previous => previous.map(item => item.key === row.key ? { ...item, result } : item))
+    }
+    setSending(false)
+  }
+  const sendable = picked.filter(ready).length
   return (
     <div className={styles.page}>
       <header className={styles.row}>
-        <div><h1 className="page-title">경력 업로드</h1><p className="page-sub">로컬에서 파일 형식과 중복을 검증합니다.</p></div>
+        <div><h1 className="page-title">경력 업로드</h1><p className="page-sub">구성원의 경력 md 파일을 올리면 바로 정규화를 시작해요. 올리기 전에 형식·용량·중복을 확인해요.</p></div>
         <Link className={`${link} btn-primary`} to="/career/extraction">항목 추출 결과 보기 <img src={arrow} alt="" /></Link>
       </header>
       <Link className={link} to="/hr/processing">← 경력 처리 현황</Link>
       <div className={`${styles.reviewLayout} ${styles.batchLayout}`}>
-        <section className="card"><h2 className="section-title">로컬 사전 검증</h2>
-          <p className={styles.sampleSummary}>등록된 검증 결과가 없습니다.</p>
-          <ResultsTable columns={['파일', '직원', '형식·용량', '결과']} rows={[]} />
+        <section className="card"><h2 className="section-title">올릴 파일</h2>
+          {!hr ? <p className={styles.sampleSummary}>경력 파일은 HR만 올릴 수 있어요.</p> : <>
+            <label className="btn">md 파일 고르기<input type="file" accept=".md,text/markdown" multiple hidden onChange={event => void pick(event)} /></label>
+            {!picked.length ? <p className={styles.sampleSummary}>고른 파일이 없습니다. JevRA 경력 템플릿으로 작성한 md를 골라 주세요.</p>
+              : <div className={styles.tableArea}><table className="table">
+                <thead><tr><th scope="col">파일</th><th scope="col">직원 사번</th><th scope="col">형식·용량</th><th scope="col">결과</th></tr></thead>
+                <tbody>{picked.map(row => <tr key={row.key}>
+                  <td>{row.file.name}</td>
+                  <td><input className="input" aria-label={`${row.file.name} 직원 사번`} placeholder="예: V072" value={row.employeeId} disabled={sending || row.result?.ok}
+                    aria-invalid={!!row.employeeId && !EMPLOYEE_ID.test(row.employeeId)}
+                    onChange={event => setPicked(previous => previous.map(item => item.key === row.key ? { ...item, employeeId: event.target.value.trim().toUpperCase(), result: undefined } : item))} /></td>
+                  <td>{row.problem ?? (row.duplicate ? '같은 내용의 파일을 이미 골랐어요.' : `md · ${kb(row.file.size)}`)}</td>
+                  <td>{row.result ? <span role={row.result.ok ? 'status' : 'alert'}>{row.result.message}
+                    {row.result.fileId && <> · <Link to={`/hr/processing?${fileContext(row.result.fileId)}`}>처리 현황</Link></>}</span>
+                    : row.problem || row.duplicate ? '올릴 수 없음' : EMPLOYEE_ID.test(row.employeeId) ? '올릴 수 있음' : '사번을 입력해 주세요'}</td>
+                </tr>)}</tbody>
+              </table></div>}
+          </>}
         </section>
         <section className="card">
           <h2 className="section-title">검증 요약</h2>
-          <p>스캔 0개</p><p>전송 가능 0개</p><p>중복 0개 · 빈 파일 0개</p>
-          <p className="muted">검증 결과가 준비되면 표시됩니다.</p>
+          <p>고른 파일 {picked.length}개</p><p>전송 가능 {sendable}개</p>
+          <p>중복 {picked.filter(row => row.duplicate).length}개 · 올릴 수 없음 {picked.filter(row => row.problem).length}개</p>
+          <p>올림 {picked.filter(row => row.result?.ok).length}개 · 실패 {picked.filter(row => row.result && !row.result.ok).length}개</p>
+          {hr && <button className="btn btn-primary" disabled={!sendable || sending} onClick={() => void upload()}>{sending ? '올리는 중…' : `${sendable}개 올리기`}</button>}
+          {picked.length > 0 && !sending && <button className="btn" onClick={() => setPicked([])}>목록 비우기</button>}
         </section>
       </div>
     </div>
@@ -72,7 +115,7 @@ function ExtractionDetail({ fileId }: { fileId: string }) {
   if (query.loading) return <p role="status">불러오는 중…</p>
   if (query.error) return <RetryState title="추출 결과를 불러오지 못했습니다." onRetry={query.refresh} />
   if (!query.data) return <EmptyState>경력 파일을 찾을 수 없습니다.</EmptyState>
-  const { file, rows, markdown } = query.data
+  const { file, rows, markdown, decisions } = query.data
   const pages = Math.max(1, Math.ceil(rows.length / 20))
   const current = Math.min(page, pages)
   const visible = rows.slice((current - 1) * 20, current * 20)
@@ -84,8 +127,12 @@ function ExtractionDetail({ fileId }: { fileId: string }) {
     </section>
     <section className={`card ${styles.extractionPanel}`}><h2 className="section-title">추출된 경력 항목</h2>
       {!rows.length ? <EmptyState>추출된 항목이 없습니다.</EmptyState> : <>
-        <div className={styles.tableArea}><table className="table"><thead><tr><th>원문 행</th><th>경력 항목</th></tr></thead>
-          <tbody>{visible.map(row => <tr key={row.rowId}><td>{row.line}</td><td>{Object.entries(row.cells).filter(([, value]) => value).map(([key, value]) => <div key={key}><b>{key}</b> · {value}</div>)}</td></tr>)}</tbody>
+        <div className={styles.tableArea}><table className="table"><thead><tr><th>원문 행</th><th>경력 항목</th>{decisions && <th>정규화 판정</th>}</tr></thead>
+          <tbody>{visible.map(row => <tr key={row.rowId}><td>{row.line}</td><td>{Object.entries(row.cells).filter(([, value]) => value).map(([key, value]) => <div key={key}><b>{key}</b> · {value}</div>)}</td>
+            {/* 서버 판정(API-024): 이 행에서 나온 표기 → 표준 항목 */}
+            {decisions && <td>{decisions.filter(d => d.sourceRowId === row.rowId).map(d => <div key={d.decisionId}>
+              "{d.rawText}" → <b>{d.standardName ?? '표준 없음'}</b> <span className="muted">{DECISION_LABEL[d.status] ?? d.status}</span></div>)}</td>}
+          </tr>)}</tbody>
         </table></div>
         <div className={styles.extractionPager}><span>총 {rows.length}개 · {current} / {pages} 페이지</span>
           <button className="btn" disabled={current <= 1} onClick={() => setPage(current - 1)}>이전</button>
