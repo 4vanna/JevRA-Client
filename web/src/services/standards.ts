@@ -2,6 +2,7 @@ import { readRows, registerStandard } from '../mock/standards'
 import { USE_MOCK_AUTH } from '../config/api'
 import type { Category, RegisterCategory } from '../config/standards'
 import { apiFetchAll } from './api'
+import { clearStandardCache } from './graph'
 
 export async function getStandards(type: Category): Promise<string[][]> {
   return structuredClone(readRows(type))
@@ -22,5 +23,7 @@ export async function getStandardOptions(type: keyof typeof SERVER_TYPES): Promi
 }
 
 export async function createStandard(type: RegisterCategory, fields: string[]): Promise<string> {
-  return registerStandard(type, fields)
+  const id = registerStandard(type, fields)
+  clearStandardCache()
+  return id
 }

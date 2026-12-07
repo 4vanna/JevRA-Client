@@ -540,8 +540,8 @@ function initGraph() {
       else { scSelect(drag); if (G.sc.result) parent.postMessage({ type: 'pick', id: drag.sc.id }, '*'); }
     }
     else if (!moved) {  // 배경 노드도 클릭 가능 (시나리오 중이면 시나리오를 닫고 그 노드로)
-      // 관계가 오기 전엔 노드만 (기술 대분류 'tcat:…'·고객사 묶음 'pcat:…' 노드도 부모가 펼침)
-      if (window.LIVE && (['person', 'proj', 'tech', 'client'].includes(drag.type) || /^[tp]cat:/.test(drag.id))) (G.shown ||= {})[drag.id] = new Set();
+      // 관계가 오기 전엔 노드만 (기술 대분류 'tcat:…'·도메인/고객사 묶음 'pcat:…' 노드도 부모가 펼침)
+      if (window.LIVE && (['person', 'proj', 'tech', 'client', 'domain'].includes(drag.type) || /^[tp]cat:/.test(drag.id))) (G.shown ||= {})[drag.id] = new Set();
       G.focusNode = drag; magnetize(q.value);
       parent.postMessage({ type: 'expand', id: drag.id, nodeType: drag.type, label: drag.label }, '*');  // 부모가 서버에서 관계를 불러와 'relations' 로 돌려줌
     }

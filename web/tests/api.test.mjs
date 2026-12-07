@@ -32,6 +32,16 @@ const standards = {
   DOMAIN: [{ standardId: 'D05', name: '제조', attributes: {} }],
   PROJECT: [{ standardId: 'P0079', name: '물류 플랫폼 구축', attributes: { programKey: 'C07_PG01' } }, { standardId: 'P0080', name: '운영', attributes: { programKey: 'C99_PG01' } }],
 }
+const employeeDetails = [
+  { employeeId: 'V026', name: '김철수', currentSkills: [
+    { memberSkillId: 'MS003', skillName: 'Java 개발', techCategory: '백엔드 개발_프로그래밍 언어', proficiency: 3 },
+    { memberSkillId: 'MS999', skillName: '신규 기술', techCategory: '미분류 영역', proficiency: 2 },
+  ], participations: [
+    { projectId: 'P0079', projectName: '물류 플랫폼 구축', clients: [{ clientId: 'C07', name: 'SK스퀘어' }], domains: [{ domainId: 'D05', name: '제조' }] },
+    { projectId: 'P0079', projectName: '물류 플랫폼 구축', clients: [{ clientId: 'C07', name: 'SK스퀘어' }], domains: [{ domainId: 'D07', name: '제1금융' }] },
+    { projectId: 'P0080', projectName: '운영', clients: [], domains: [] },
+  ] },
+]
 const chatAnswer = { type: 'answer', status: 'OK', message: null,
   query: { intent: 'employee_search', filters: { skillIds: ['S001'], jobIds: ['J05'] }, target: {}, limit: 20 },
   resolved: [{ text: 'Java', field: 'skillIds', standardIds: ['S001'], status: 'linked', confidence: 1 }, { text: '개발자', field: 'jobIds', standardIds: ['J05'], status: 'linked', confidence: 1 }],
@@ -102,6 +112,14 @@ function fakeServer() {
     if (pathname === '/api/v1/graph/nodes/PROJECT:P0079') return json(200, { id: 'PROJECT:P0079', neighborCounts: { EMPLOYEE: 55, PROJECT: 0, SKILL: 0, CLIENT: 1 }, properties: { domainIds: ['D05'] } })
     if (pathname === '/api/v1/graph/nodes/PROJECT:P0079/neighbors') return json(200, { nodes: [{ id: 'EMPLOYEE:V174', type: 'EMPLOYEE', label: 'V174' }],
       edges: [{ id: 'y', type: 'PARTICIPATED_IN', source: 'EMPLOYEE:V174', target: 'PROJECT:P0079' }], nextCursor: searchParams.get('cursor') ? null : 'c2' })
+    if (pathname === '/api/v1/employees/search' && method === 'POST') {
+      const wanted = data?.filters?.domainIds ?? []
+      const items = wanted.length
+        ? employeeDetails.filter(e => e.participations.some(p => p.domains.some(d => wanted.includes(d.domainId))))
+        : employeeDetails
+      return json(200, { items, applied: { filters: data?.filters ?? {}, target: {} }, unapplied: [], notes: [] })
+    }
+    if (pathname === '/api/v1/employees/V026' && method === 'GET') return json(200, employeeDetails[0])
     if (pathname === '/api/v1/chat') {
       if (!data.conversationId) return problem(400, 'conversationId: must not be blank', 'CLIENT_VALIDATION_ERROR')
       return json(200, chatReplies[data.question] ?? chatAnswer)
@@ -181,12 +199,13 @@ test('every server role has a screen role; accounts without an employee ID use t
   assert.equal(store.size, 0)
 })
 
-test('background graph: overview nodes without prefixes, links from participation, clients·groups·jobs from standards', async () => {
+test('background graph: overview nodes without prefixes, links from participation, clients·domains·groups·jobs from standards and employee search', async () => {
   const { graph } = await loggedIn()
   const std = await graph.loadGraph()
   const byId = Object.fromEntries(std.nodes.map((n, i) => [n.id, { ...n, i }]))
-  assert.deepEqual(Object.keys(byId).sort(), ['C07', 'D05', 'J01', 'P0079', 'P0080', 'S270', 'V026'])   // 없는 고객사(C99)는 건너뜀, 도메인은 늘 표지로
+  assert.deepEqual(Object.keys(byId).sort(), ['C07', 'D05', 'D07', 'J01', 'P0079', 'P0080', 'S270', 'V026'])   // 없는 고객사(C99)는 건너뜀, 도메인은 표준 + 참여 이력에서 연결
   assert.equal(byId.D05.t, 'domain')
+  assert.equal(byId.D07.l, '제1금융')
   assert.deepEqual([byId.V026.t, byId.P0079.t, byId.S270.t, byId.P0079.l, byId.S270.l], ['person', 'proj', 'tech', '물류 플랫폼 구축', 'Linux'])
   assert.deepEqual({ ...byId.V026.m }, { career: 34.8 })
   assert.deepEqual([...byId.V026.ss.SS01], [3, 5])
@@ -194,16 +213,19 @@ test('background graph: overview nodes without prefixes, links from participatio
   assert.equal(byId.P0080.s, 1)
   const pairs = []
   for (let k = 0; k < std.links.length; k += 3) pairs.push([std.nodes[std.links[k]].id, std.nodes[std.links[k + 1]].id].sort().join('-'))
-  assert.deepEqual(pairs.sort(), ['C07-P0079', 'J01-V026', 'P0079-S270', 'P0079-V026', 'P0080-V026', 'S270-V026'])
+  assert.deepEqual(pairs.sort(), ['C07-P0079', 'D05-P0079', 'D07-P0079', 'J01-V026', 'P0079-S270', 'P0079-V026', 'P0080-V026', 'S270-V026'])
   assert.deepEqual([...std.groups[0].labels], ['SK그룹'])   // 고객사가 1곳뿐인 그룹(농심그룹)은 묶음 노드 없음
   assert.equal(std.groups[1].labels.length, 10)              // 기술 분류는 고정 10개
   assert.deepEqual([byId.C07.t, byId.C07.l, byId.C07.g[0], [...byId.C07.a].join('/'), std.groups[1].labels[byId.S270.g[1]], byId.J01.l],
     ['client', 'SK스퀘어', 0, '에스케이스퀘어 주식회사/SKSQ', '클라우드·인프라', 'Project Management'])
+  assert.deepEqual([...graph.domainsOfProjects(std).get('P0079')].sort(), ['D05', 'D07'])
+  assert.equal(graph.domainsOfProjects(std).has('P0080'), false)
 })
 
-test('node relations: counts and properties from the node, up to the limit of one kind across pages, local neighbours, tech categories', async () => {
+test('node relations: counts and properties from the node, up to the limit of one kind across pages, local neighbours, tech categories, domain and person APIs', async () => {
   const { server, graph } = await loggedIn()
   assert.equal(graph.hasRelations('proj'), true)
+  assert.equal(graph.hasRelations('domain'), true)
   assert.equal(graph.hasRelations('job'), false)
   assert.deepEqual(Array.from(graph.RELATION_KINDS.person, k => k.name), ['참여 프로젝트', '보유 기술'])   // 함께 일한 사람은 없음
   const node = await graph.loadNode('P0079', 'proj')
@@ -222,6 +244,49 @@ test('node relations: counts and properties from the node, up to the limit of on
   assert.equal((await graph.domainNames()).get('D05'), '제조')
   const cats = await graph.techCategories()
   assert.deepEqual([cats.get('S270'), cats.get('MS003')], ['클라우드·인프라', '프로그래밍 언어'])   // 두 분류 체계를 10개로 합침
+
+  // 도메인 노드 클릭: 해당 도메인의 프로젝트·참여 구성원만 추출
+  const domRel = await graph.loadDomainRelations('D05')
+  assert.deepEqual(plain(server.calls.at(-1).data), { filters: { domainIds: ['D05'] } })
+  assert.deepEqual(Array.from(domRel.projects.nodes, n => n.id), ['P0079'])
+  assert.equal(domRel.projects.nodes[0].clientName, 'SK스퀘어')
+  assert.deepEqual(Array.from(domRel.people.nodes, n => [n.id, n.label]), [['V026', '김철수']])
+
+  // 구성원 노드 클릭: 직원 상세 API 한 번으로 다중 도메인 프로젝트와 보유 기술 조회
+  const personRel = await graph.loadPersonRelations('V026')
+  const p0079 = personRel.projects.nodes.find(n => n.id === 'P0079')
+  assert.deepEqual([...p0079.domainIds].sort(), ['D05', 'D07'])
+  assert.deepEqual({ ...p0079.domainLabels }, { D05: '제조', D07: '제1금융' })
+  assert.equal(p0079.clientName, 'SK스퀘어')
+  assert.deepEqual(Array.from(personRel.skills.nodes, n => [n.id, n.category]), [['MS003', '프로그래밍 언어'], ['MS999', '기타']])
+})
+
+test('standard cache does not keep failed fetches, refreshes on loadGraph, and maps unknown tech kinds to 기타', async () => {
+  const { server, graph } = await loggedIn()
+  let failDomain = true
+  let domainItems = [{ standardId: 'D05', name: '제조', attributes: {} }]
+  let skillItems = [{ standardId: 'S270', name: 'Linux', attributes: { kind: '새 서버 분류' } }]
+  server.route = ({ pathname, query }) => {
+    if (pathname === '/api/v1/standard-entities' && query.type === 'DOMAIN') {
+      if (failDomain) return problem(503, '일시 오류')
+      return json(200, { items: query.page === '0' ? domainItems : [], page: 0, size: 100, totalElements: domainItems.length })
+    }
+    if (pathname === '/api/v1/standard-entities' && query.type === 'SKILL') {
+      return json(200, { items: query.page === '0' ? skillItems : [], page: 0, size: 100, totalElements: skillItems.length })
+    }
+  }
+  // 1) 실패한 표준 목록은 캐시에 남지 않아 다음 호출 때 정상 복구됨
+  assert.equal((await graph.domainNames()).size, 0)
+  failDomain = false
+  assert.equal((await graph.domainNames()).get('D05'), '제조')
+
+  // 2) 새 표준이 추가되면 loadGraph 시 캐시를 갱신해 반영하고, 미분류 기술은 배경 그래프에서도 '기타'로 묶음
+  domainItems = [...domainItems, { standardId: 'D11', name: '신규 도메인', attributes: {} }]
+  const std = await graph.loadGraph()
+  assert.ok(std.nodes.some(n => n.id === 'D11' && n.t === 'domain' && n.l === '신규 도메인'))
+  assert.ok(std.groups[1].labels.includes('기타'))
+  const s270 = std.nodes.find(n => n.id === 'S270')
+  assert.equal(std.groups[1].labels[s270.g[1]], '기타')
 })
 
 test('chat sends the conversation and keeps its history; every reply kind maps to the screen', async () => {
