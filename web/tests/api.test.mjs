@@ -375,16 +375,17 @@ test('chat sends the conversation and keeps its history; every reply kind maps t
   assert.equal(chat.newConversation().id === conv.id, false)
 })
 
-test('signup accepts only sk.com emails and sends the trimmed form without a token', async () => {
+test('signup accepts only sk.com emails and sends the trimmed form as EMPLOYEE without a token', async () => {
   const server = fakeServer()
   const { auth, store } = app(server)
   for (const email of ['', 'a@gmail.com', 'a@sk.com.evil', 'a@xsk.com', '@sk.com']) assert.equal(auth.isCompanyEmail(email), false, email)
   assert.equal(auth.isCompanyEmail(' New@SK.com '), true)
-  await auth.signup({ name: ' 새 사람 ', email: ' new@sk.com ', password: 'password1', role: 'EMPLOYEE' })
+  await auth.signup({ name: ' 새 사람 ', email: ' new@sk.com ', password: 'password1' })
   assert.deepEqual(server.calls[0].data, { name: '새 사람', email: 'new@sk.com', password: 'password1', role: 'EMPLOYEE' })
   assert.equal(server.calls[0].headers.Authorization, undefined)
   assert.equal(store.size, 0)
-  await assert.rejects(auth.signup({ name: 'a', email: 'pm@sk.com', password: 'password1', role: 'PM' }), { name: 'ApiError', status: 409 })
+  await assert.rejects(auth.signup({ name: 'a', email: 'pm@sk.com', password: 'password1' }), { name: 'ApiError', status: 409 })
+  assert.equal(server.calls[1].data.role, 'EMPLOYEE')
 })
 
 test('a wrong password shows the server message without refreshing', async () => {
