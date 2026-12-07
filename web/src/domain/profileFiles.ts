@@ -54,3 +54,49 @@ export const fileContext = (fileId: string) => new URLSearchParams({ fileId }).t
 export const processingStages = (processing: Processing): FileStage[] =>
   (['normalize', 'hrReview', 'store', 'graph'] as const).map(key => ({ key, status: processing.stages[key],
     ...(processing.failure?.stage === key ? { result: processing.failure.reason } : {}) }))
+
+/* 서버 경력 파일 (#64, JEV-213). 목록(ProfileFileListItem)·상세(ProfileFileDetailResponse)를 같은 모양으로 받는다.
+   목록에는 summary·failure 가 없고 graphSyncStatus 만, 상세에는 graphSync.status 가 있다. */
+export type ServerFileStatus = 'QUEUED' | 'PROCESSING' | 'REVIEW_REQUIRED' | 'COMPLETED' | 'FAILED'
+export type ServerGraphSync = 'NOT_REQUESTED' | 'PENDING' | 'RUNNING' | 'SYNCED' | 'FAILED' | 'SUPERSEDED'
+export type ServerProfileFile = {
+  fileId: string; submissionId?: string | null; employeeId: string; fileName: string; version: number
+  status: ServerFileStatus; isActive?: boolean; autoRetryCount: number; uploadedAt: string | null; approvedAt?: string | null
+  graphSyncStatus?: ServerGraphSync; graphSync?: { status: ServerGraphSync; updatedAt: string | null } | null
+  summary?: { autoConfirmed: number; reviewRequired: number; hrConfirmed: number; excluded: number } | null
+  failure?: { stage: string | null; code: string | null; message: string | null; retryable: boolean | null } | null
+}
+// processing_job.failure_stage (서버 V5 마이그레이션 CHECK 제약) → 화면 단계
+const FAILED_AT: Record<string, FileStageKey> = { PARSE: 'extract', PREPROCESS: 'extract', JUDGE: 'normalize', RETRY: 'normalize', OUTPUT: 'normalize', SAVE: 'store' }
+const GRAPH: Record<ServerGraphSync, StageStatus> = { NOT_REQUESTED: 'waiting', PENDING: 'running', RUNNING: 'running', SYNCED: 'done', FAILED: 'failed', SUPERSEDED: 'skipped' }
+const STEPS: FileStageKey[] = ['normalize', 'hrReview', 'store', 'graph']
+
+/** 서버 파일 상태 + 그래프 반영 상태 → 화면 처리 단계(정규화·HR 검토·저장·그래프). 원문 읽기(추출)에서 실패하면 추출 단계를 앞에 붙인다. */
+export function serverStages(status: ServerFileStatus, graph: ServerGraphSync, failedAt?: FileStageKey): FileStage[] {
+  if (status === 'FAILED') {
+    const at = failedAt ?? 'normalize', keys = at === 'extract' ? ['extract' as const, ...STEPS] : STEPS, i = keys.indexOf(at)
+    return keys.map((key, k) => ({ key, status: k < i ? 'done' : k === i ? 'failed' : 'waiting' }))
+  }
+  const done = { QUEUED: 0, PROCESSING: 0, REVIEW_REQUIRED: 1, COMPLETED: 3 }[status]  // 끝난 단계 수
+  return STEPS.map((key, k) => ({ key, status: k < done ? 'done' : key === 'graph' && status === 'COMPLETED' ? GRAPH[graph]
+    : k === done && status !== 'QUEUED' ? 'running' : 'waiting' }))
+}
+
+/** 서버 파일 → 화면 모델. 원문 행은 따로 읽는다(rows). 그래프 반영 실패도 실패로 보여 준다.
+ *  다시 처리: 정규화까지의 실패는 재처리(processing-jobs, 서버가 재시도 불가로 표시한 실패 제외),
+ *  그래프 반영만 실패한 파일(상태 COMPLETED)은 그래프 반영 재시도(graph-sync-retries, 활성 파일만) */
+export function fromServerFile(file: ServerProfileFile): ProfileFile {
+  const graph = file.graphSync?.status ?? file.graphSyncStatus ?? 'NOT_REQUESTED'
+  const failedAt = file.status === 'FAILED' ? FAILED_AT[file.failure?.stage ?? ''] ?? 'normalize'
+    : file.status === 'COMPLETED' && graph === 'FAILED' ? 'graph' : undefined
+  return {
+    id: file.fileId, source: file.submissionId ? 'submission' : 'bulk', memberId: file.employeeId, submissionId: file.submissionId ?? undefined,
+    name: file.fileName, title: `${file.employeeId} · ${file.submissionId ? '제출 건' : file.fileName}`,
+    receivedAt: file.approvedAt ?? file.uploadedAt, rows: [], stages: serverStages(file.status, graph, failedAt),
+    retries: file.autoRetryCount, manualRetries: 0,
+    ...(failedAt ? { failure: { stage: failedAt, reason: file.failure?.message || file.failure?.code
+      || (failedAt === 'graph' ? '그래프 반영에 실패했어요.' : '처리하지 못했어요.') } } : {}),
+    retryAllowed: failedAt === 'graph' ? file.isActive !== false : Boolean(failedAt) && file.failure?.retryable !== false,
+    pendingReviewCount: file.summary?.reviewRequired ?? 0,
+  }
+}
