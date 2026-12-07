@@ -23,6 +23,7 @@ type ToastAction = { label: string; to: string } | { label: string; onClick: () 
 export function Toast({ title, detail, ok, action, onClose }: { title: string; detail?: string; ok?: boolean; action?: ToastAction; onClose: () => void }) {
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const paused = hovered || focused
   // 부모가 다시 그려져도 타이머가 처음부터 다시 시작되지 않도록 닫기 함수는 ref로 들고 있는다.
   const close = useRef(onClose)
@@ -30,11 +31,16 @@ export function Toast({ title, detail, ok, action, onClose }: { title: string; d
   const actionable = Boolean(action)
   useEffect(() => {
     if (paused) return
-    const t = setTimeout(() => close.current(), actionable ? 5000 : 3000)
+    // 시간이 다 되면 밀려 나가는 움직임이 끝난 뒤 닫는다. 움직임을 줄인 설정에서는 바로 닫는다.
+    const t = setTimeout(() => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) close.current()
+      else setLeaving(true)
+    }, actionable ? 5000 : 3000)
     return () => clearTimeout(t)
   }, [actionable, paused])
   return (
-    <div className={`${styles.toast} ${action ? styles.actionable : ''}`} role="status"
+    <div className={`${styles.toast} ${action ? styles.actionable : ''} ${leaving ? styles.leaving : ''}`} role="status"
+      onAnimationEnd={event => { if (leaving && event.target === event.currentTarget) close.current() }}
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}>
       {ok ? <Icon name="check" /> : <Warn />}

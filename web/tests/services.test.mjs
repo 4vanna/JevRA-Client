@@ -22,7 +22,8 @@ function app() {
     },
     removeItem: key => store.delete(key),
   }
-  const cache = new Map()
+  // 서버 주소 설정은 import.meta를 읽어 여기서 불러올 수 없다. 이 파일은 서버 없는 목업 모드만 확인한다.
+  const cache = new Map([[path.resolve(root, 'config/api.ts'), { API_BASE_URL: 'http://api.test', USE_MOCK_AUTH: true }]])
   const context = vm.createContext({ localStorage, structuredClone, crypto, console, URLSearchParams })
   function load(relative) {
     const filename = path.resolve(root, relative)
@@ -68,9 +69,9 @@ test('empty datasets stay empty, login remains available, reads return independe
   const first = await a.users.getUsers()
   first[0].name = 'changed in view'
   assert.equal((await a.users.getUsers())[0].name, '테스트')
-  await a.users.updateUser('u1', { ...(await a.users.getUsers())[0], role: 'pm' })
+  await a.users.updateUser((await a.users.getUsers())[0], { ...(await a.users.getUsers())[0], role: 'pm' })
   assert.equal((await a.users.getUsers())[0].role, 'pm')
-  await a.users.updateUser('u1', null)
+  await a.users.updateUser((await a.users.getUsers())[0], null)
   assert.equal((await a.users.getUsers()).length, 0)
 })
 
@@ -85,7 +86,7 @@ test('legacy PM permissions migrate to roles without losing user fields; explici
   const users = await a.users.getUsers()
   assert.deepEqual(users.map(row => row.role), ['employee', 'pm', 'manager'])
   for (const role of ['employee', 'manager', 'pm', 'hr']) {
-    await a.users.updateUser('V015', { ...users[0], role })
+    await a.users.updateUser(users[0], { ...users[0], role })
     const saved = (await a.users.getUsers())[0]
     assert.equal(saved.role, role)
     for (const [field, value] of Object.entries(base)) assert.equal(saved[field], value)
@@ -95,7 +96,7 @@ test('legacy PM permissions migrate to roles without losing user fields; explici
   assert.equal(persisted.some(row => Object.hasOwn(row, 'pm')), false)
   assert.equal(persisted[1].role, 'pm')
   assert.equal(persisted[2].role, 'manager')
-  await a.users.updateUser('V015', { ...(await a.users.getUsers())[0], team: '새 팀', job: '새 직무', title: '팀장' })
+  await a.users.updateUser((await a.users.getUsers())[0], { ...(await a.users.getUsers())[0], team: '새 팀', job: '새 직무', title: '팀장' })
   assert.equal((await a.users.getUsers())[0].role, 'hr')
   assert.equal((await a.users.getUsers())[0].team, '새 팀')
 })
@@ -105,7 +106,7 @@ test('directory roles apply on next login without mutating an existing session o
   const row = { id: 'V023', name: '권한 테스트', team: '팀', job: '직무', title: '팀원', role: 'pm' }
   a.store.set('jevra.hr.directory', JSON.stringify([row]))
   const session = await a.auth.login('pm', 'anything')
-  await a.users.updateUser(row.id, { ...row, role: 'manager' })
+  await a.users.updateUser(row, { ...row, role: 'manager' })
   assert.equal(session.role, 'pm')
   assert.equal((await a.auth.login('pm', 'anything')).role, 'manager')
   assert.equal((await a.auth.login('hr', 'anything')).role, 'hr')
@@ -120,12 +121,12 @@ test('invalid roles and failed directory writes preserve the last saved user', a
   const row = { id: 'V015', name: '오류 테스트', team: '팀', job: '직무', title: '팀원', role: 'employee' }
   const saved = JSON.stringify([row])
   a.store.set('jevra.hr.directory', saved)
-  await assert.rejects(a.users.updateUser(row.id, { ...row, role: 'admin' }), /Invalid user role/)
-  await assert.rejects(a.users.updateUser('missing', row), /Missing user/)
+  await assert.rejects(a.users.updateUser(row, { ...row, role: 'admin' }), /Invalid user role/)
+  await assert.rejects(a.users.updateUser({ ...row, id: 'missing' }, row), /Missing user/)
   assert.equal(a.store.get('jevra.hr.directory'), saved)
   a.failWrites()
-  await assert.rejects(a.users.updateUser(row.id, { ...row, role: 'hr' }), /Storage unavailable/)
-  await assert.rejects(a.users.updateUser(row.id, null), /Storage unavailable/)
+  await assert.rejects(a.users.updateUser(row, { ...row, role: 'hr' }), /Storage unavailable/)
+  await assert.rejects(a.users.updateUser(row, null), /Storage unavailable/)
   assert.equal((await a.users.getUsers())[0].role, 'employee')
   assert.equal(a.store.get('jevra.hr.directory'), saved)
   a.store.set('jevra.hr.directory', JSON.stringify([{ ...row, role: 'admin', pm: true }]))
@@ -593,21 +594,19 @@ test('submitted dates are stored trimmed; user-fixable submit failures are typed
   assert.deepEqual(plain(values), { 프로젝트명: ' 공백 유지 ', 시작일: '2026-01-01', 종료일: '2027-06-30' })
 })
 
-test('a revision that arrives while logged in is handed to the toast once and not shown again at the next login', async () => {
+test('unresolved revisions keep being announced until they are resubmitted', async () => {
   const a = app()
   await a.career.submitDirectCareer('employee', project)
-  await a.career.submitDirectCareer('employee', project)
-  const [second, first] = Array.from((await a.career.getCareer('employee')).submissions, row => row.id)
-  await a.career.requestRevision('employee', first, '로그인 전에 받은 보완 요청')
-  // 접속 모달이 알릴 건(known)은 토스트로 넘기지 않는다.
-  assert.equal((await a.career.takeNewRevisionNotices('employee', [first])).length, 0)
-  await a.career.requestRevision('employee', second, '로그인 중에 받은 보완 요청')
-  assert.deepEqual(Array.from(await a.career.takeNewRevisionNotices('employee', [first]), row => row.id), [second])
-  assert.equal((await a.career.takeNewRevisionNotices('employee', [first])).length, 0)
-  assert.deepEqual(Array.from(await a.career.getRevisionNotices('employee'), row => row.id), [first])
+  const { id } = (await a.career.getCareer('employee')).submissions[0]
+  await a.career.requestRevision('employee', id, '보완 요청')
+  // 확인했다고 사라지지 않는다. 다시 접속할 때마다 모달로 알린다.
+  assert.deepEqual(Array.from(await a.career.getRevisionNotices('employee'), row => row.id), [id])
+  assert.deepEqual(Array.from(await a.career.getRevisionNotices('employee'), row => row.id), [id])
+  await a.career.submitDirectCareer('employee', project, id)
+  assert.equal((await a.career.getRevisionNotices('employee')).length, 0)
 })
 
-test('revision and HR send keep their reasons apart; unseen revisions notify once; approval leaves the review queue', async () => {
+test('revision and HR send keep their reasons apart; approval leaves the review queue', async () => {
   const a = app()
   await a.career.submitDirectCareer('employee', project)
   const { id } = (await a.career.getCareer('employee')).submissions[0]
@@ -618,8 +617,6 @@ test('revision and HR send keep their reasons apart; unseen revisions notify onc
   assert.equal(typeof item.revisionAt, 'string')
   assert.equal(item.levelReason, undefined)
   assert.deepEqual(Array.from(await a.career.getRevisionNotices('employee'), row => row.id), [id])
-  await a.career.markRevisionNoticesSeen('employee', [id])
-  assert.equal((await a.career.getRevisionNotices('employee')).length, 0)
   assert.equal((await a.career.getManagerQueue()).length, 1)
   await a.career.submitDirectCareer('employee', project, id)
   item = await a.career.sendToHr('employee', id, '레벨 인정 사유')

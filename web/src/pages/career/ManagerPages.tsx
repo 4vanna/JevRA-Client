@@ -2,8 +2,9 @@ import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { EmptyState, FieldError, RetryState, Toast } from '../../components/Feedback'
 import { Modal } from '../../components/Modal'
-import { getManagerQueue, requestRevision, sendToHr, type QueueItem } from '../../services/career'
+import { getManagerQueue, getManagerReview, requestRevision, ReviewConflictError, sendToHr, type QueueItem } from '../../services/career'
 import { careerStatusLabels, revisionReasonOf, statusOf, submissionDiff, type Submission } from '../../domain/career'
+import { CareerSubmitError } from '../../domain/careerValidation'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 import { SubmissionDiff } from './SubmissionDiff'
 import styles from './Workflow.module.css'
@@ -14,8 +15,10 @@ const formatDay = (value: string) => new Intl.DateTimeFormat('ko-KR', { month: '
 export function ManagerReviewPage() {
   const [params, setParams] = useSearchParams()
   const [notice, setNotice] = useState<'revision' | 'sent' | null>(null)
+  const [conflict, setConflict] = useState('')
   const query = useServiceQuery(getManagerQueue)
   const closeNotice = useCallback(() => setNotice(null), [])
+  const closeConflict = useCallback(() => setConflict(''), [])
   if (query.loading) return <p role="status">불러오는 중…</p>
   if (!query.data) return <RetryState title="팀원 제출 목록을 불러오지 못했습니다." onRetry={query.refresh} />
   const queue = query.data
@@ -23,6 +26,11 @@ export function ManagerReviewPage() {
 
   function done(submission: Submission) {
     setNotice(statusOf(submission) === 'revision' ? 'revision' : 'sent')
+    query.refresh()
+  }
+  // 다른 곳에서 먼저 처리된 제출이면 알리고 목록을 새로 불러온다.
+  function stale(message: string) {
+    setConflict(message)
     query.refresh()
   }
 
@@ -52,23 +60,34 @@ export function ManagerReviewPage() {
             </button>
           ))}
         </section>
-        {chosen && <ReviewPanel key={chosen.submission.id} {...chosen} onDone={done} />}
+        {chosen && <Review key={chosen.submission.id} id={chosen.submission.id} onDone={done} onStale={stale} />}
       </div>
       {notice === 'revision' && <Toast ok title="보완 요청을 보냈어요" detail="보완 요청 사유가 팀원에게 전달됐어요." onClose={closeNotice} />}
       {notice === 'sent' && <Toast ok title="HR로 전송했어요" detail="정규화 요청이 접수됐어요." onClose={closeNotice} />}
+      {conflict && <Toast title="처리하지 못했어요" detail={conflict} onClose={closeConflict} />}
     </div>
   )
 }
 
 type Action = 'revision' | 'send'
+type ReviewEvents = { onDone: (submission: Submission) => void; onStale: (message: string) => void }
 
-function ReviewPanel({ person, submission, registered, approved, onDone }: QueueItem & { onDone: (submission: Submission) => void }) {
+/** 목록에서 고른 제출의 내용과 비교 기준을 읽어 검토 화면을 보여 준다. */
+function Review({ id, ...events }: { id: string } & ReviewEvents) {
+  const query = useServiceQuery(useCallback(() => getManagerReview(id), [id]))
+  if (query.loading) return <section className={`card ${styles.review}`}><p role="status">제출 내용을 불러오는 중…</p></section>
+  if (query.error) return <section className={`card ${styles.review}`}><RetryState title="제출 내용을 불러오지 못했습니다." onRetry={query.refresh} /></section>
+  if (!query.data) return <section className={`card ${styles.review}`}><EmptyState>제출을 찾을 수 없습니다. 이미 처리됐을 수 있어요.</EmptyState></section>
+  return <ReviewPanel {...query.data} {...events} />
+}
+
+function ReviewPanel({ person, submission, registered, approved, onDone, onStale }: QueueItem & ReviewEvents) {
   const [params, setParams] = useSearchParams()
   const [action, setAction] = useState<Action | null>(null)
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  const [failure, setFailure] = useState('')
+  const [failure, setFailure] = useState<{ title: string; detail?: string } | null>(null)
   const status = statusOf(submission)
   const diff = submissionDiff(submission, registered, approved)
   const levels = diff.groups.find(({ group }) => group === 'jobs')?.rows.filter(row => row.kind !== 'deleted') ?? []
@@ -97,8 +116,10 @@ function ReviewPanel({ person, submission, registered, approved, onDone }: Queue
       const next = action === 'send' ? await sendToHr(person.id, submission.id, trimmed) : await requestRevision(person.id, submission.id, trimmed)
       setAction(null)
       onDone(next)
-    } catch {
-      setFailure(action === 'send' ? 'HR로 전송하지 못했습니다.' : '보완 요청을 보내지 못했습니다.')
+    } catch (caught) {
+      if (caught instanceof ReviewConflictError) { setAction(null); onStale(caught.message); return }
+      setFailure({ title: action === 'send' ? 'HR로 전송하지 못했습니다.' : '보완 요청을 보내지 못했습니다.',
+        detail: caught instanceof CareerSubmitError ? caught.message : undefined })
     } finally { setSaving(false) }
   }
 
@@ -149,7 +170,7 @@ function ReviewPanel({ person, submission, registered, approved, onDone }: Queue
           </form>
         </Modal>
       )}
-      {failure && <Toast title={failure} onClose={() => setFailure('')} />}
+      {failure && <Toast title={failure.title} detail={failure.detail} onClose={() => setFailure(null)} />}
     </section>
   )
 }

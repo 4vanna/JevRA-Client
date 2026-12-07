@@ -5,14 +5,16 @@ import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from './sess
 
 const TIMEOUT = 15_000
 
-/** 서버가 오류로 응답했다. message는 화면에 그대로 보여 줄 수 있다. */
+/** 서버가 오류로 응답했다. message는 화면에 그대로 보여 줄 수 있다. code는 서버 오류 종류(예: CANNOT_DELETE_SELF)다. */
 export class ApiError extends Error {
   readonly status: number
+  readonly code?: string
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code?: string) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.code = code
   }
 }
 
@@ -38,15 +40,33 @@ export interface UserResponse {
   name: string
   role: string
   employeeId: string | null
+  /** HR이 지정한 현재 팀. 구성원과 연결되지 않았거나 팀이 없으면 null */
+  team?: NamedRef | null
 }
+
+/** 서버의 ID·이름 쌍 (팀, 직무 등) */
+export interface NamedRef {
+  id: string
+  name: string
+}
+
+/** 서버 목록 응답 */
+export interface Page<T> {
+  items: T[]
+  page: number
+  size: number
+  totalElements: number
+}
+
+type Query = Record<string, string | number | null | undefined>
 
 interface Options {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
-  /** 쿼리 파라미터. 값이 undefined이거나 빈 문자열이면 보내지 않는다. */
-  query?: Record<string, string | number | boolean | undefined>
   /** false면 토큰 없이 보내고, 401이어도 재발급하지 않는다 (로그인 등) */
   auth?: boolean
+  /** 주소 뒤에 붙일 검색 조건. 값이 없는 항목은 빼고 보낸다. */
+  query?: Query
 }
 
 // 로그인·로그아웃할 때마다 바뀐다. 이전 로그인에서 보낸 요청이 새 로그인의 토큰을 쓰거나 지우지 않게 한다.
@@ -96,6 +116,18 @@ export async function apiFetch<T>(path: string, options: Options = {}): Promise<
   return parse<T>(response)
 }
 
+const ALL_PAGE_SIZE = 100
+
+/** 목록을 마지막 페이지까지 모두 받는다. 서버의 한 페이지 최대 크기는 100이다. */
+export async function apiFetchAll<T>(path: string, query: Query = {}): Promise<T[]> {
+  const items: T[] = []
+  for (let page = 0; ; page++) {
+    const result = await apiFetch<Page<T>>(path, { query: { ...query, page, size: ALL_PAGE_SIZE } })
+    items.push(...result.items)
+    if (!result.items.length || items.length >= result.totalElements) return items
+  }
+}
+
 /** 동시에 여러 번 불러도 재발급은 한 번만 한다. 서버는 이미 쓴 Refresh 토큰이 다시 오면 토큰을 모두 폐기한다. */
 function refresh(): Promise<string> {
   if (!refreshing) {
@@ -130,14 +162,21 @@ function expire() {
   expiredListeners.forEach(listener => listener())
 }
 
+function withQuery(path: string, query: Query = {}): string {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null && value !== '') params.set(key, String(value))
+  }
+  const search = params.toString()
+  return search ? `${path}?${search}` : path
+}
+
 async function send(path: string, { method = 'GET', body, query }: Options, token: string | null): Promise<Response> {
   const headers: Record<string, string> = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
   try {
-    const params = new URLSearchParams()
-    for (const [key, value] of Object.entries(query ?? {})) if (value !== undefined && value !== '') params.set(key, String(value))
-    return await fetch(API_BASE_URL + path + (params.size ? `?${params}` : ''), {
+    return await fetch(API_BASE_URL + withQuery(path, query), {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -158,8 +197,9 @@ async function parse<T>(response: Response): Promise<T> {
   }
   if (response.ok) return data as T
   // 서버 오류는 ProblemDetail 형식이고, 401·403은 본문이 없을 수 있다.
-  const detail = (data as { detail?: unknown } | null | undefined)?.detail
-  throw new ApiError(response.status, typeof detail === 'string' && detail ? detail : defaultMessage(response.status))
+  const { detail, code } = (data ?? {}) as { detail?: unknown; code?: unknown }
+  throw new ApiError(response.status, typeof detail === 'string' && detail ? detail : defaultMessage(response.status),
+    typeof code === 'string' && code ? code : undefined)
 }
 
 function defaultMessage(status: number): string {
