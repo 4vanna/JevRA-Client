@@ -498,7 +498,8 @@ function magnetize(query) {
   clearScenario(); G.bandR = null;
   const { nodes, links, adj, w, h } = G;
   const terms = query.split(/[\s,]+/).filter(Boolean).map(t => t.toLowerCase());
-  nodes.forEach(n => { n.hidden = n.type === 'person' && !S.showBusy && n.busy; n.level = 3; n.via = null; n.gx = n.gy = null; });
+  // 묶음 노드(기술 분류·도메인·고객사로 묶은 'tcat:'·'pcat:')는 그 노드를 볼 때만 (지나간 묶음이 대기 화면에 쌓이지 않게)
+  nodes.forEach(n => { n.hidden = (n.type === 'person' && !S.showBusy && n.busy) || /^[tp]cat:/.test(n.id); n.level = 3; n.via = null; n.gx = n.gy = null; });
   // 표준명 부분일치 또는 자유기술 표기 변형 일치(정규화) → 자석
   let mags = G.focusNode ? [G.focusNode] : nodes.filter(n => n.type !== 'person' && terms.some(t => {
     if (n.label.toLowerCase().includes(t)) return true;

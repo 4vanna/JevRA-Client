@@ -23,8 +23,9 @@ const overview = { countsByType: { EMPLOYEE: 1, PROJECT: 2, SKILL: 1, CLIENT: 1 
   { id: 'CLIENT:C07', type: 'CLIENT', label: 'SK스퀘어', degree: 0 },
 ] }
 const standards = {
-  CLIENT: [{ standardId: 'C07', name: 'SK스퀘어', attributes: { groupName: 'SK그룹', legalName: '에스케이스퀘어 주식회사', englishAbbreviation: 'SKSQ' } }],
-  SKILL: [{ standardId: 'S270', name: 'Linux', attributes: { kind: 'OS' } }],
+  CLIENT: [{ standardId: 'C07', name: 'SK스퀘어', attributes: { groupName: 'SK그룹', legalName: '에스케이스퀘어 주식회사', englishAbbreviation: 'SKSQ' } },
+    { standardId: 'C02', name: 'SK텔레콤', attributes: { groupName: 'SK그룹' } }, { standardId: 'C50', name: '농심', attributes: { groupName: '농심그룹' } }],
+  SKILL: [{ standardId: 'S270', name: 'Linux', attributes: { kind: '운영체제·인프라·가상화' } }],
   MEMBER_SKILL: [{ standardId: 'MS003', name: 'Java 개발', attributes: { category: '백엔드 개발_프로그래밍 언어' } }],
   SKILLSET: [{ standardId: 'SS01', name: 'Application PM', attributes: { jobId: 'J01' } }],
   JOB: [{ standardId: 'J01', name: 'Project Management', attributes: {} }],
@@ -170,7 +171,8 @@ test('background graph: overview nodes without prefixes, links from participatio
   const { graph } = await loggedIn()
   const std = await graph.loadGraph()
   const byId = Object.fromEntries(std.nodes.map((n, i) => [n.id, { ...n, i }]))
-  assert.deepEqual(Object.keys(byId).sort(), ['C07', 'J01', 'P0079', 'P0080', 'S270', 'V026'])   // 없는 고객사(C99)는 건너뜀
+  assert.deepEqual(Object.keys(byId).sort(), ['C07', 'D05', 'J01', 'P0079', 'P0080', 'S270', 'V026'])   // 없는 고객사(C99)는 건너뜀, 도메인은 늘 표지로
+  assert.equal(byId.D05.t, 'domain')
   assert.deepEqual([byId.V026.t, byId.P0079.t, byId.S270.t, byId.P0079.l, byId.S270.l], ['person', 'proj', 'tech', '물류 플랫폼 구축', 'Linux'])
   assert.deepEqual({ ...byId.V026.m }, { career: 34.8 })
   assert.deepEqual([...byId.V026.ss.SS01], [3, 5])
@@ -179,8 +181,10 @@ test('background graph: overview nodes without prefixes, links from participatio
   const pairs = []
   for (let k = 0; k < std.links.length; k += 3) pairs.push([std.nodes[std.links[k]].id, std.nodes[std.links[k + 1]].id].sort().join('-'))
   assert.deepEqual(pairs.sort(), ['C07-P0079', 'J01-V026', 'P0079-S270', 'P0079-V026', 'P0080-V026', 'S270-V026'])
-  assert.deepEqual(Array.from(std.groups, g => `${g.key}:${g.labels.join(',')}`), ['group:SK그룹', 'kind:OS'])
-  assert.deepEqual([byId.C07.t, byId.C07.l, byId.C07.g[0], [...byId.C07.a].join('/'), byId.S270.g[1], byId.J01.l], ['client', 'SK스퀘어', 0, '에스케이스퀘어 주식회사/SKSQ', 0, 'Project Management'])
+  assert.deepEqual([...std.groups[0].labels], ['SK그룹'])   // 고객사가 1곳뿐인 그룹(농심그룹)은 묶음 노드 없음
+  assert.equal(std.groups[1].labels.length, 10)              // 기술 분류는 고정 10개
+  assert.deepEqual([byId.C07.t, byId.C07.l, byId.C07.g[0], [...byId.C07.a].join('/'), std.groups[1].labels[byId.S270.g[1]], byId.J01.l],
+    ['client', 'SK스퀘어', 0, '에스케이스퀘어 주식회사/SKSQ', '클라우드·인프라', 'Project Management'])
 })
 
 test('node relations: counts and properties from the node, up to the limit of one kind across pages, local neighbours, tech categories', async () => {
@@ -203,7 +207,7 @@ test('node relations: counts and properties from the node, up to the limit of on
   assert.equal(graph.clientsOfProjects(std).has('P0080'), false)
   assert.equal((await graph.domainNames()).get('D05'), '제조')
   const cats = await graph.techCategories()
-  assert.deepEqual([cats.get('S270'), cats.get('MS003')], ['OS', '백엔드 개발'])
+  assert.deepEqual([cats.get('S270'), cats.get('MS003')], ['클라우드·인프라', '프로그래밍 언어'])   // 두 분류 체계를 10개로 합침
 })
 
 test('chat sends the conversation and keeps its history; every reply kind maps to the screen', async () => {

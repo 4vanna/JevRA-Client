@@ -152,36 +152,39 @@ export function GraphPage() {
     const items = r.kinds.flatMap(k => k.items)
     frame.current?.contentWindow?.postMessage({ type: 'relations', center: r.id, nodes: items.map(x => x.node), edges: items.map(x => x.edge), show: items.map(x => x.node.id) }, '*')
   }
-  // 이웃 묶기: 기술 → 기술 대분류 노드, 프로젝트 → 고객사 노드. 많은 TOP_GROUPS 개만 노드로, 나머지는 '그 외' 하나로
-  // (묶음 노드를 누르면 그 묶음의 이웃만 펼침, '그 외' 는 나머지 묶음 노드들)
+  // 이웃 묶기 (묶음 노드를 누르면 그 묶음의 이웃만 펼침)
+  // tech: 기술 분류 10개(고정) · domain: 프로젝트 도메인 10개(고정) · client: 고객사 (많은 TOP_GROUPS 곳 + '그 외')
+  const domains = useServiceQuery(useCallback(() => USE_MOCK_AUTH ? Promise.resolve(new Map<string, string>()) : domainNames(), []))
   const projectClients = useMemo(() => graph.data ? clientsOfProjects(graph.data) : new Map<string, { id: string; label: string }>(), [graph.data])
-  function groupBy(center: Item['node'], list: Item[], how: 'tech' | 'proj'): Kind {
+  function groupBy(center: Item['node'], list: Item[], how: 'tech' | 'domain' | 'client'): Kind {
+    const keyOf = (it: Item) => how === 'tech' ? cats.data?.get(it.node.id) ?? '기타'
+      : how === 'domain' ? domains.data?.get(it.node.domainIds?.[0] ?? '') ?? '도메인 미상'
+      : projectClients.get(it.node.id)?.label ?? '고객사 미상'
     const by = new Map<string, Item[]>()
-    for (const it of list) {
-      const key = how === 'tech' ? cats.data?.get(it.node.id) ?? '기타' : projectClients.get(it.node.id)?.label ?? '고객사 미상'
-      by.set(key, [...(by.get(key) ?? []), it])
-    }
+    for (const it of list) by.set(keyOf(it), [...(by.get(keyOf(it)) ?? []), it])
     const pf = graph.data?.nodes.find(n => n.id === center.id)?.pf ?? {}
-    const order = (a: Item, b: Item) => how === 'tech' ? (pf[b.node.id] ?? 0) - (pf[a.node.id] ?? 0) || a.node.label.localeCompare(b.node.label) : a.node.label.localeCompare(b.node.label)
-    const prefix = how === 'tech' ? 'tcat' : 'pcat', type = how === 'tech' ? 'tkind' : 'client', kindName = how === 'tech' ? '기술 분류' : '고객사별 프로젝트'
+    const order = (a: Item, b: Item) => (how === 'tech' ? (pf[b.node.id] ?? 0) - (pf[a.node.id] ?? 0) : 0) || a.node.label.localeCompare(b.node.label)
+    const prefix = how === 'tech' ? 'tcat' : 'pcat', unit = how === 'tech' ? '기술' : '프로젝트'
+    const type = { tech: 'tkind', domain: 'domain', client: 'client' }[how], kindName = { tech: '기술 분류', domain: '도메인별 프로젝트', client: '고객사별 프로젝트' }[how]
     const node = (id: string, label: string): Item => ({ node: { id, type, label }, edge: { source: center.id, target: id, type: 'GROUP' } })
     const all = [...by].sort((a, b) => b[1].length - a[1].length).map(([name, items]) => {
       const id = `${prefix}:${center.id}:${name}`
-      groups.current.set(id, { center, name, items: [...items].sort(order), unit: how === 'tech' ? '기술' : '프로젝트' })
+      groups.current.set(id, { center, name, items: [...items].sort(order), unit })
       return node(id, `${name} (${items.length})`)
     })
-    if (all.length <= TOP_GROUPS + 1) return { name: kindName, total: list.length, items: all }
+    // 분류·도메인은 10개로 정해져 있어 다 보여 주고, 고객사만 많으면 접음
+    if (how !== 'client' || all.length <= TOP_GROUPS + 1) return { name: kindName, total: list.length, items: all }
     const rest = all.slice(TOP_GROUPS), restId = `${prefix}:${center.id}:__rest`
     const restItems = rest.flatMap(r => groups.current.get(r.node.id)!.items)
-    groups.current.set(restId, { center, name: '그 외', items: restItems, subgroups: rest, unit: how === 'tech' ? '기술' : '프로젝트' })
-    return { name: kindName, total: list.length, items: [...all.slice(0, TOP_GROUPS), node(restId, `그 외 ${rest.length}곳 (${restItems.length})`.replace('곳', how === 'tech' ? '개 분류' : '곳'))] }
+    groups.current.set(restId, { center, name: '그 외', items: restItems, subgroups: rest, unit })
+    return { name: kindName, total: list.length, items: [...all.slice(0, TOP_GROUPS), node(restId, `그 외 ${rest.length}곳 (${restItems.length})`)] }
   }
   function openGroup(id: string) { // 대분류 노드: 그 분류의 기술(GROUP_MAX 개까지) + 원래 노드
     const g = groups.current.get(id)
     if (!g) return false
     relTurn.current++
     const inner = g.subgroups ?? g.items.slice(0, GROUP_MAX)   // '그 외' 는 나머지 분류 노드, 나머지는 그 분류의 기술
-    const next: Rel = { id, type: id.startsWith('pcat:') ? 'client' : 'tkind', label: `${g.center.label} › ${g.name}`, loading: false, kinds: [
+    const next: Rel = { id, type: g.unit === '기술' ? 'tkind' : 'client', label: `${g.center.label} › ${g.name}`, loading: false, kinds: [
       { name: `${g.name} ${g.unit}`, total: g.items.length, items: inner.map(it => ({ node: it.node, edge: { source: id, target: it.node.id, type: 'IN_CATEGORY' } })) },
       { name: g.center.label, total: 1, items: [{ node: g.center, edge: { source: id, target: g.center.id, type: 'HAS_CATEGORY' } }] },
     ] }
@@ -208,13 +211,13 @@ export function GraphPage() {
       // 구성원의 기술·참여 프로젝트는 끝까지 받아 묶음 노드로 (기술 대분류, 고객사)
       const grouped = (k: RelationKind) => k.nodeType === 'SKILL' || (type === 'person' && k.nodeType === 'PROJECT')
       const [node, ...lists] = await Promise.all([loadNode(id, type), ...kinds.map(k => loadRelations(id, type, k, grouped(k) ? Infinity : LIMIT))])
-      const list: Kind[] = kinds.map((k, i) => grouped(k) ? groupBy(center, itemsOf(lists[i], id), k.nodeType === 'SKILL' ? 'tech' : 'proj')
+      const list: Kind[] = kinds.map((k, i) => grouped(k) ? groupBy(center, itemsOf(lists[i], id), k.nodeType === 'SKILL' ? 'tech' : 'domain')
         : { name: k.name, total: node.counts[k.nodeType] ?? 0, items: itemsOf(lists[i], id).slice(0, LIMIT) })
       // 배경 그래프에 있는 관계: 기술 → 그 기술을 쓴 프로젝트, 프로젝트 → 사용 기술(대분류로)
       const local = graph.data && ({ tech: ['proj', '사용 프로젝트'], proj: ['tech', '사용 기술'] } as Record<string, [string, string]>)[type]
       if (local && graph.data) {
         const found = itemsOf(localNeighbors(graph.data, id, local[0]), id)
-        list.unshift(groupBy(center, found, local[0] === 'tech' ? 'tech' : 'proj'))
+        list.unshift(groupBy(center, found, local[0] === 'tech' ? 'tech' : 'client'))   // 배경 그래프 프로젝트엔 도메인이 없어 고객사로
       }
       // 프로젝트 도메인: 서버 관계에 없어 노드 속성(domainIds)으로
       const domainIds = (node.properties.domainIds ?? []) as string[]

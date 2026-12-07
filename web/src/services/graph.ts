@@ -4,6 +4,7 @@
 // 그 밖의 관계(보유 기술, 함께 일한 사람 등)는 노드를 누를 때 loadRelations 로 불러온다. 도메인은 일괄로 받을 API가 없어 빠진다.
 // 노드 ID는 서버 ID의 접두어(EMPLOYEE: 등)를 뗀 표준 ID(V001 · P0296 · S001 · C18) — 챗봇 결과 노드가 같은 ID의 배경 노드를 재사용함
 import { USE_MOCK_AUTH } from '../config/api'
+import { categoryOfKind, categoryOfMemberSkill, TECH_CATEGORIES } from '../config/techCategories'
 import { apiFetch } from './api'
 
 type ServerNode = {
@@ -44,14 +45,15 @@ const attr = (s: Standard | undefined, key: string) => typeof s?.attributes?.[ke
 /** 배경 그래프. 목업 모드(dev:mock)는 null → iframe 이 자기 목업 데이터(graph-data.js)를 쓴다. */
 export async function loadGraph(): Promise<Std | null> {
   if (USE_MOCK_AUTH) return null
-  const [ov, clients, skills, skillsets, jobs, projects] = await Promise.all([apiFetch<{ nodes: ServerNode[] }>('/api/v1/graph/overview'),
-    ...['CLIENT', 'SKILL', 'SKILLSET', 'JOB', 'PROJECT'].map(allStandards)] as const)
+  const [ov, clients, skills, skillsets, jobs, projects, domains] = await Promise.all([apiFetch<{ nodes: ServerNode[] }>('/api/v1/graph/overview'),
+    ...['CLIENT', 'SKILL', 'SKILLSET', 'JOB', 'PROJECT', 'DOMAIN'].map(allStandards)] as const)
   const byId = (list: Standard[]) => new Map(list.map(x => [x.standardId, x]))
   const client = byId(clients), skill = byId(skills), skillset = byId(skillsets), job = byId(jobs), project = byId(projects)
   const label = new Map(ov.nodes.map(n => [bareId(n.id), n.label]))
-  // 묶음: 고객사 그룹(SK그룹 …), 기술 분류(프로그래밍 언어 …). 순서 = groups 순서 = 노드의 g
-  const groupLabels = [...new Set(clients.map(c => attr(c, 'groupName')).filter(Boolean))]
-  const kindLabels = [...new Set(skills.map(x => attr(x, 'kind')).filter(Boolean))]
+  // 묶음: 고객사 그룹(고객사가 2곳 이상인 그룹만: SK그룹 …), 기술 분류(고정 10개, config/techCategories). 순서 = groups 순서 = 노드의 g
+  const groupSize = clients.reduce((m, c) => m.set(attr(c, 'groupName'), (m.get(attr(c, 'groupName')) ?? 0) + 1), new Map<string, number>())
+  const groupLabels = [...groupSize].filter(([g, n]) => g && n > 1).map(([g]) => g)
+  const kindLabels: string[] = [...TECH_CATEGORIES]
   const today = new Date().toISOString().slice(0, 10)
   const ongoing = (p: { start: string | null; end: string | null }) => !!p.start && p.start <= today && (!p.end || p.end >= today)
 
@@ -81,11 +83,13 @@ export async function loadGraph(): Promise<Std | null> {
       if (c) link(pi, add({ id: c.standardId, t: 'client', l: c.name, g: [groupLabels.indexOf(attr(c, 'groupName')), -1],
         a: [attr(c, 'legalName'), attr(c, 'englishAbbreviation')].filter(Boolean) }))
       for (const s of part.skillIds) {
-        const ti = add({ id: s, t: 'tech', l: label.get(s) ?? skill.get(s)?.name ?? s, g: [-1, kindLabels.indexOf(attr(skill.get(s), 'kind'))] })
+        const ti = add({ id: s, t: 'tech', l: label.get(s) ?? skill.get(s)?.name ?? s, g: [-1, kindLabels.indexOf(categoryOfKind(attr(skill.get(s), 'kind')))] })
         link(ei, ti); link(pi, ti)
       }
     }
   }
+  // 도메인 10개는 늘 표지로 (overview 에 프로젝트 도메인이 없어 선은 없음)
+  for (const d of domains) add({ id: d.standardId, t: 'domain', l: d.name, g: [-1, -1] })
   const links = [...weights].flatMap(([k, w]) => [...k.split(',').map(Number), w])
   return { groups: [{ key: 'group', name: '고객사 그룹', labels: groupLabels }, { key: 'kind', name: '기술 분류', labels: kindLabels }],
     nodes, links, member: {}, proj: {}, client: {}, kind: {} }   // member·proj·client·kind는 옛 목업 챗봇(api.js)용, 이제 안 씀
@@ -93,12 +97,13 @@ export async function loadGraph(): Promise<Std | null> {
 
 /** 화면에 그릴 관계 조각. cursor = 다음 페이지 (null 이면 끝) */
 export type Relations = {
-  nodes: { id: string; type: string; label: string }[]
+  nodes: { id: string; type: string; label: string; domainIds?: string[] }[]   // domainIds: 프로젝트만
   edges: { source: string; target: string; type: string }[]
   cursor?: string | null
 }
 const toScreen = (nodes: ServerNode[], edges: ServerEdge[]): Relations => ({
-  nodes: nodes.map(n => ({ id: bareId(n.id), type: TYPE[n.type] ?? n.type.toLowerCase(), label: n.label })),
+  nodes: nodes.map(n => ({ id: bareId(n.id), type: TYPE[n.type] ?? n.type.toLowerCase(), label: n.label,
+    ...(Array.isArray(n.properties?.domainIds) ? { domainIds: n.properties.domainIds as string[] } : {}) })),
   edges: edges.map(e => ({ source: bareId(e.source), target: bareId(e.target), type: e.type })),
 })
 
@@ -159,11 +164,11 @@ export async function domainNames(): Promise<Map<string, string>> {
   return new Map((await allStandards('DOMAIN')).map(d => [d.standardId, d.name]))
 }
 
-/** 기술 대분류: 일반 기술(S…)은 kind, 구성원 보유 기술(MS…)은 category 앞부분 ('백엔드 개발_프로그래밍 언어' → '백엔드 개발') */
+/** 기술 ID → 기술 분류 10개 중 하나 (일반 기술은 kind, 구성원 보유 기술은 category 를 config/techCategories 대응표로) */
 export async function techCategories(): Promise<Map<string, string>> {
   const [skills, memberSkills] = await Promise.all([allStandards('SKILL'), allStandards('MEMBER_SKILL')])
-  return new Map([...skills.map(x => [x.standardId, attr(x, 'kind')] as const), ...memberSkills.map(x => [x.standardId, attr(x, 'category').split('_')[0]] as const)]
-    .filter(([, c]) => c))
+  return new Map([...skills.map(x => [x.standardId, categoryOfKind(attr(x, 'kind'))] as const),
+    ...memberSkills.map(x => [x.standardId, categoryOfMemberSkill(attr(x, 'category'))] as const)])
 }
 
 /** 프로젝트 → 고객사 (배경 그래프의 프로젝트─고객사 선, programKey 로 만든 것) */
