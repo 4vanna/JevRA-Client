@@ -131,6 +131,12 @@ export function saveCareerDraft(userId: string, draft: CareerDraft) {
   storeCareer(userId, record.entries, record.submissions, draft)
 }
 
+/** 서버에 제출한 뒤 이 기기의 임시 저장을 지운다. */
+export function clearCareerDraft(userId: string) {
+  const record = readCareer(userId)
+  storeCareer(userId, record.entries, record.submissions, null)
+}
+
 /** md 전체 제출을 저장한다. 서버 연동 후에는 승인 전 md를 제출 건 데이터에 두고, HR 전송 때 정식 md로 저장한다. */
 export function saveTemplateSubmission(userId: string, draft: CareerDraft & { markdown: string }) {
   const record = readCareer(userId)

@@ -84,7 +84,7 @@ function MyProfile({ career: loadedCareer, retry }: { career: CareerRecord | nul
                     {status === 'revision' ? (
                       <Link className={`btn btn-primary ${styles.link}`} to={`/career/upload?revision=${item.id}`}>보완하기</Link>
                     ) : (
-                      <Link className={`btn ${styles.link}`} to={`/me/submissions/${item.id}${isApplied(item) ? '/saved' : ''}`}>
+                      <Link className={`btn ${styles.link}`} to={`/me/submissions/${item.id}${isApplied(item) && item.normalized ? '/saved' : ''}`}>
                         {isApplied(item) || item.kind === 'file' ? '상세 보기' : '제출 내용 보기'}
                       </Link>
                     )}
@@ -126,7 +126,8 @@ function SubmissionDetail({ submission: item, deletions, saved }: SubmissionView
   const { user } = useAuth()
   const original = submissionEntries(item)
   const hasContent = hasCareerRows(original)
-  const compare = saved && isApplied(item)
+  // 서버는 팀원에게 정규화 결과를 주지 않아 제출한 내용만 보여 준다.
+  const compare = saved && isApplied(item) && item.normalized !== undefined
   const normalized = item.normalized ?? {}
   const submitted = <>
     {hasContent && <SubmissionContent entries={original} compare={compare ? normalized : undefined} />}
