@@ -200,7 +200,6 @@ function SignupForm({ onDone, onBack, onConnectionError }: { onDone: (email: str
         />
         <FieldError>{errors.pw}</FieldError>
       </div>
-      <p className={styles.notice}>가입 시 팀원 권한으로 등록되며, 다른 권한은 가입 후 HR이 지정합니다.</p>
       <button disabled={saving} className={`${styles.btn} ${styles.pri}`}>가입하기</button>
       <button type="button" className={`${styles.btn} ${styles.sec}`} onClick={onBack}>로그인으로 돌아가기</button>
     </form>
