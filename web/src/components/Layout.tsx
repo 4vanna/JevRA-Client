@@ -10,6 +10,7 @@ import entryIcon from '../assets/figma/nav-entry.svg'
 import logo from '../assets/logo.png'
 import { readSidebarClosed, saveSidebarClosed } from '../services/preferences'
 import { RevisionNotice } from './RevisionNotice'
+import { useRevisionNotices } from '../hooks/useRevisionNotices'
 import { Toast } from './Feedback'
 import styles from './Layout.module.css'
 
@@ -49,6 +50,8 @@ export function Layout() {
   const menuOpen = menu !== null
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState(false)
+  const revisions = useRevisionNotices(user?.id)
+  const revisionCount = revisions.current.length
   useLayoutEffect(() => { mainRef.current?.scrollTo(0, 0) }, [pathname])
   // 프로필 메뉴가 열리면 첫 항목으로 포커스를 옮기고, 바깥을 누르거나 Esc로 닫는다. Esc로 닫으면 아바타 버튼으로 포커스를 돌려준다.
   useEffect(() => {
@@ -101,17 +104,20 @@ export function Layout() {
         {/* Figma에 로그아웃 위치가 없어 프로필 아바타 메뉴에 둔다. */}
         <div ref={menuRef}>
           <button ref={avatarRef} type="button" className={`${styles.avatar} ${pathname.startsWith('/me') ? styles.avatarActive : ''}`}
-            title={`${user.name} · 프로필 메뉴`} aria-label="프로필 메뉴" aria-haspopup="menu" aria-expanded={menuOpen}
+            title={`${user.name} · 프로필 메뉴${revisionCount ? ` · 보완 요청 ${revisionCount}건` : ''}`}
+            aria-label={revisionCount ? `프로필 메뉴 · 보완 요청 ${revisionCount}건` : '프로필 메뉴'} aria-haspopup="menu" aria-expanded={menuOpen}
             onClick={event => {
               const rect = event.currentTarget.getBoundingClientRect()
               setMenu(menu ? null : { left: rect.right + 8, bottom: window.innerHeight - rect.bottom })
             }}>
-            <span className={styles.avatarCircle}>{user.name[0]}</span>
+            <span className={styles.avatarCircle}>{user.name[0]}{revisionCount > 0 && <span className={styles.badge} aria-hidden="true">{revisionCount}</span>}</span>
             <span>{ROLE_LABEL[user.role]}</span>
           </button>
           {menu && <div className={styles.menu} role="menu" style={menu}>
             <strong>{user.name}</strong>
-            <Link role="menuitem" to="/me" onClick={() => setMenu(null)}>마이페이지</Link>
+            <Link role="menuitem" to="/me" onClick={() => setMenu(null)}>
+              마이페이지{revisionCount > 0 && <span className={styles.menuBadge} aria-label={`보완 요청 ${revisionCount}건`}>{revisionCount}</span>}
+            </Link>
             <button type="button" role="menuitem" disabled={loggingOut} onClick={() => void signOut()}>{loggingOut ? '로그아웃 중…' : '로그아웃'}</button>
           </div>}
         </div>
@@ -119,7 +125,7 @@ export function Layout() {
       <main ref={mainRef} className={styles.main}>
         <Outlet />
       </main>
-      <RevisionNotice key={user.id} userId={user.id} />
+      <RevisionNotice key={user.id} initial={revisions.initial} arrived={revisions.arrived} onCloseArrived={revisions.clearArrived} />
       {logoutError && <Toast title="로그아웃하지 못했습니다." onClose={() => setLogoutError(false)} />}
     </div>
   )

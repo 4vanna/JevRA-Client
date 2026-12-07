@@ -420,7 +420,7 @@ test('submitting sends the whole md; the server decides when it is blocked', asy
   assert.equal(localCareer.clearedDrafts.length, 1)
 })
 
-test('revision notices come from the server status and are remembered as seen on this device', async () => {
+test('revision notices are the submissions the server still has as revision requested', async () => {
   const { server, career, domain } = await loggedIn()
   const { careerTemplate } = domain('careerTemplate')
   const submissions = [submissionItem('sub-2', 'REVISION_REQUESTED', { revisionReason: '기간 확인' }), submissionItem('sub-1', 'APPROVED_TO_HR')]
@@ -428,10 +428,7 @@ test('revision notices come from the server status and are remembered as seen on
   const notices = await career.getRevisionNotices('V072')
   assert.deepEqual(plain(notices.map(item => [item.id, item.revisionReason])), [['sub-2', '기간 확인']])
   assert.deepEqual(server.calls.at(-1).query, { status: 'REVISION_REQUESTED', page: '0', size: '100' })
-  await career.markRevisionNoticesSeen('V072', ['sub-2'])
-  assert.equal((await career.getRevisionNotices('V072')).length, 0)
-
-  submissions.unshift(submissionItem('sub-3', 'REVISION_REQUESTED'))
-  assert.deepEqual(plain((await career.takeNewRevisionNotices('V072', [])).map(item => item.id)), ['sub-3'])
+  assert.equal((await career.getRevisionNotices('V072')).length, 1)
+  submissions[0] = submissionItem('sub-2', 'RESUBMITTED')
   assert.equal((await career.getRevisionNotices('V072')).length, 0)
 })

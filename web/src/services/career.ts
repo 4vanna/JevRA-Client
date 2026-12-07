@@ -1,6 +1,5 @@
 import * as local from '../mock/career'
 import { managerReports } from '../mock/accounts'
-import { readSeenRevisions, saveSeenRevisions } from '../mock/preferences'
 import { USE_MOCK_AUTH } from '../config/api'
 import { ApiError, apiFetch, apiFetchAll } from './api'
 import type { User } from '../types'
@@ -53,14 +52,13 @@ function entriesOf(markdown: string | null | undefined) {
   try { return parseCareerTemplate(markdown) } catch { return {} }
 }
 
-function toSubmission(item: ServerSubmission, seen: readonly string[], markdown = item.markdown): Submission | null {
+function toSubmission(item: ServerSubmission, markdown = item.markdown): Submission | null {
   if (item.status === 'RESUBMITTED') return null
   const status = SERVER_STATUSES[item.status]
   return {
     id: item.submissionId, kind: 'direct', template: true, createdAt: item.submittedAt, status,
     entries: entriesOf(markdown), ...(markdown !== undefined && { markdown }),
     ...(item.revisionReason && { revisionReason: item.revisionReason }),
-    ...(status === 'revision' && { revisionSeen: seen.includes(item.submissionId) }),
     ...(item.levelGrantReason && { levelReason: item.levelGrantReason }),
     ...(item.approvedAt && { approvedAt: item.approvedAt }),
     ...(status === 'approved' && { processing: toProcessing(item.reflectionStatus) }),
@@ -73,7 +71,7 @@ const isSubmission = (item: Submission | null): item is Submission => item !== n
  * 제출 목록에는 md가 없어 검토 중인 제출의 md는 최신 md 조회로 채운다.
  * 승인된 경력은 최신 md가 승인본이면 그대로 쓰고, 검토 중인 제출이 있으면 따로 읽는다.
  */
-async function getServerCareer(userId: string): Promise<CareerRecord> {
+async function getServerCareer(): Promise<CareerRecord> {
   const [items, latest] = await Promise.all([
     apiFetchAll<ServerSubmission>('/api/v1/profile-submissions/me'),
     apiFetch<LatestMarkdown>('/api/v1/profiles/me/latest-markdown'),
@@ -81,14 +79,13 @@ async function getServerCareer(userId: string): Promise<CareerRecord> {
   const approved = latest.source === 'SUBMISSION'
     ? (await apiFetch<{ markdown: string | null }>(`/api/v1/employees/${encodeURIComponent(latest.employeeId)}/profile`)).markdown
     : latest.markdown
-  const seen = readSeenRevisions(userId)
-  const submissions = items.map(item => toSubmission(item, seen,
+  const submissions = items.map(item => toSubmission(item,
     latest.source === 'SUBMISSION' && item.submissionId === latest.submissionId ? latest.markdown ?? undefined : undefined)).filter(isSubmission)
   return { entries: {}, submissions, registered: entriesOf(approved) }
 }
 
 export async function getCareer(userId: string): Promise<CareerRecord> {
-  if (!USE_MOCK_AUTH) return getServerCareer(userId)
+  if (!USE_MOCK_AUTH) return getServerCareer()
   return structuredClone(local.readCareer(userId))
 }
 
@@ -105,7 +102,7 @@ const submissionViews = (record: CareerRecord): SubmissionView[] =>
 export async function getSubmissionView(userId: string, id: string): Promise<SubmissionView | null> {
   if (!USE_MOCK_AUTH) {
     try {
-      const submission = toSubmission(await apiFetch<ServerSubmission>(`/api/v1/profile-submissions/${encodeURIComponent(id)}`), readSeenRevisions(userId))
+      const submission = toSubmission(await apiFetch<ServerSubmission>(`/api/v1/profile-submissions/${encodeURIComponent(id)}`))
       return submission && { submission, deletions: [] }
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) return null
@@ -140,17 +137,12 @@ export async function sendToHr(userId: string, id: string, levelReason: string):
   return structuredClone(local.sendToHr(userId, id, requiredReason(levelReason, '레벨 부여 사유를 입력해 주세요.')))
 }
 
-/** 아직 확인하지 않은 보완 요청 */
+/** 아직 다시 제출하지 않은 보완 요청. 확인했다고 사라지지 않고, 다시 제출해야 빠진다. */
 export async function getRevisionNotices(userId: string): Promise<Submission[]> {
   const submissions = USE_MOCK_AUTH ? (await getCareer(userId)).submissions
     : (await apiFetchAll<ServerSubmission>('/api/v1/profile-submissions/me', { status: 'REVISION_REQUESTED' }))
-      .map(item => toSubmission(item, readSeenRevisions(userId))).filter(isSubmission)
-  return submissions.filter(item => statusOf(item) === 'revision' && item.revisionSeen === false)
-}
-
-export async function markRevisionNoticesSeen(userId: string, ids: string[]): Promise<void> {
-  if (USE_MOCK_AUTH) local.markRevisionsSeen(userId, ids)
-  else saveSeenRevisions(userId, ids)
+      .map(item => toSubmission(item)).filter(isSubmission)
+  return submissions.filter(item => statusOf(item) === 'revision')
 }
 
 /** 로그인해 있는 동안 새 보완 요청을 다시 확인하는 간격 */
@@ -165,13 +157,6 @@ export function watchRevisionNotices(userId: string, onCheck: () => void): () =>
   const timer = setInterval(onCheck, REVISION_CHECK_MS)
   const stop = USE_MOCK_AUTH ? local.onCareerChange(userId, onCheck) : () => {}
   return () => { clearInterval(timer); stop() }
-}
-
-/** 로그인 중에 새로 온 보완 요청. 이미 알린 건(known)은 빼고, 돌려준 건은 토스트로 알리므로 확인 처리해 다음 접속 모달에 다시 띄우지 않는다. */
-export async function takeNewRevisionNotices(userId: string, known: readonly string[]): Promise<Submission[]> {
-  const fresh = (await getRevisionNotices(userId)).filter(item => !known.includes(item.id))
-  if (fresh.length) await markRevisionNoticesSeen(userId, fresh.map(item => item.id))
-  return fresh
 }
 
 /** approved: 비교 기준인 승인된 최신 md. 없으면 첫 제출이다. */

@@ -217,11 +217,6 @@ export function onCareerChange(userId: string, listener: () => void): () => void
   return () => window.removeEventListener('storage', handle)
 }
 
-export function markRevisionsSeen(userId: string, ids: string[]) {
-  const { entries, submissions } = readCareer(userId)
-  storeCareer(userId, entries, submissions.map(row => ids.includes(row.id) ? { ...row, revisionSeen: true } : row))
-}
-
 /** HR 재처리는 승인 상태와 md를 바꾸지 않는다. 과거 버전을 다시 처리해 최신 등록 경력을 덮어쓰지 않는다. */
 export function updateProcessing(userId: string, id: string, processing: Processing) {
   const record = readCareer(userId)
