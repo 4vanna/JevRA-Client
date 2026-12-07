@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from 'react'
 import styles from './GraphPage.module.css'
 import { RecCard, ScenarioAnswer, type Card } from './GraphScenario'
 import { ReplyCard, type Option, type Reply } from './GraphView'
 import { SCENARIO_Q, scenarioGraph } from './scenarioData'
 import { LevelAnswer } from './SkillLevel'
 import { LEVEL, LEVEL_Q, type LevelResult } from './skillLevelData'
-import { askChat } from '../../services/chat'
-import { loadGraph } from '../../services/graph'
+import { askChat, newConversation } from '../../services/chat'
+import { clientsOfProjects, domainNames, hasRelations, loadGraph, loadNode, loadRelations, localNeighbors, RELATION_KINDS, techCategories, type RelationKind, type Relations } from '../../services/graph'
+import { USE_MOCK_AUTH } from '../../config/api'
+import { Icon } from '../../components/Icon'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 
 /* 인재 그래프 + 챗봇 (발표 시연용 시안)
@@ -15,6 +17,18 @@ import { useServiceQuery } from '../../hooks/useServiceQuery'
    ponytail: 실제 Jev·추천 API 붙일 때 ask() 의 답변 고르기만 교체 */
 
 type Message = { role: 'user' | 'bot'; text?: string; scenario?: boolean; level?: LevelResult; reply?: Reply }
+// 배경 노드를 눌러 불러온 관계. 관계 종류마다 LIMIT 개까지 모두 보여 준다 (서버에서 받은 것 + 배경 그래프에 있던 것)
+type Item = { node: Relations['nodes'][number]; edge: Relations['edges'][number] }
+type Kind = { name: string; total: number; items: Item[] }
+type Rel = { id: string; type: string; label: string; kinds: Kind[]; loading: boolean; error?: boolean }
+// 대분류 하나: 그 분류의 기술. '그 외' 는 기술 대신 나머지 대분류 노드들(subgroups)
+type Group = { center: Item['node']; name: string; items: Item[]; subgroups?: Item[]; unit: string }
+const LIMIT = 20, GROUP_MAX = 30, TOP_GROUPS = 8, HISTORY_MAX = 20, TRAIL = 5   // LIMIT: 종류당 보여 줄 이웃, GROUP_MAX: 대분류 하나에 펼칠 기술, TRAIL: 왼쪽에 보여 줄 최근 기록 수
+const NODE_COLOR: Record<string, string> = { person: '#16a34a', proj: '#3f3f3f', tech: '#2f6fed', client: '#7c3aed', tkind: '#1e3a8a' }
+const itemsOf = (r: Relations, center: string): Item[] => r.nodes.filter(n => n.id !== center).map(node => ({ node,
+  edge: r.edges.find(e => (e.source === center && e.target === node.id) || (e.target === center && e.source === node.id)) ?? { source: center, target: node.id, type: '' } }))
+// 기록에서 앞뒤 두 노드가 서로의 이웃이면 선으로 잇는다 (관계없는 노드로 건너뛰면 선 없이)
+const related = (a: Rel, b: Rel) => [a, b].some((x, i) => x.kinds.some(k => k.items.some(it => it.node.id === [b, a][i].id)))
 
 // 입력칸 placeholder 로 차례대로 타이핑되는 예시 질문 (그대로 입력하면 해당 기능이 동작)
 const EXAMPLES = [SCENARIO_Q, 'Java 쓰는 PL', '한국철도공사 프로젝트에 참여한 사람의 다른 도메인 경험', '5월에 투입 가능한 자바 개발자', LEVEL_Q]
@@ -52,8 +66,23 @@ export function GraphPage() {
   const [full, setFull] = useState<Card | null>(null) // 채팅창 전체로 크게 본 사람 카드
   const placeholder = useExamplePlaceholder(open && !input && !messages.length) // 첫 질문 전까지만 예시
   // local: 배경 그래프는 Neo4j(서버). 받은 뒤 iframe 을 띄우고, iframe 은 parent.__JEVRA_GRAPH__ 를 읽음
+  // 목업 모드는 data 가 null → iframe 이 자기 목업 데이터를 씀
   const graph = useServiceQuery(loadGraph)
   useEffect(() => { if (graph.data) Object.assign(window, { __JEVRA_GRAPH__: graph.data }) }, [graph.data])   // iframe 은 커밋 뒤에 불러오므로 그 전에 들어감
+  const conversation = useRef(newConversation()) // 서버 챗봇 대화 (새 대화 버튼으로 새로)
+  // 누른 노드 기록 (← → 로 다시 보기). 받은 이웃·보던 쪽까지 그대로 두어 서버를 다시 부르지 않음. open = 카드를 보이는지 (빈 곳 클릭·챗봇 질문 때 닫아도 기록은 남김)
+  const [nav, setNav] = useState<{ list: Rel[]; at: number; open: boolean }>({ list: [], at: -1, open: false })
+  const rel = nav.open ? nav.list[nav.at] ?? null : null
+  // 같은 노드면 그 기록을 갱신, 다른 노드면 지금 위치 뒤를 지우고 새로 더함 (최대 HISTORY_MAX)
+  const setRel = (next: Rel | null | ((prev: Rel | null) => Rel | null)) => setNav(n => {
+    const cur = n.open ? n.list[n.at] ?? null : null
+    const r = typeof next === 'function' ? next(cur) : next
+    if (!r) return { ...n, open: false }
+    if (cur?.id === r.id) return { ...n, list: n.list.map((x, i) => i === n.at ? r : x) }
+    const list = [...n.list.slice(0, n.at + 1), r].slice(-HISTORY_MAX)
+    return { list, at: list.length - 1, open: true }
+  })
+  const relTurn = useRef(0) // 다른 노드를 누르면 이전 노드의 늦은 응답은 버림
   const answer = useRef<number | undefined>(undefined) // 답변 대기 타이머. 새 대화·화면 이탈 때 이전 답변이 끼어들지 않게 정리
   const turn = useRef(0) // 서버 챗봇 답도 같은 원칙: 새 대화·화면 이탈 뒤에 온 이전 답은 버림
   useEffect(() => () => { clearTimeout(answer.current); turn.current++ }, [])
@@ -70,6 +99,7 @@ export function GraphPage() {
         setWaiting(false)
       }
       if (e.data?.type === 'pick') setSel(e.data.id)
+      if (e.data?.type === 'expand') expandRef.current?.(e.data.id, e.data.nodeType, e.data.label)
       if (e.data?.type === 'drill') askRef.current?.(DRILL[e.data.nodeType]?.(e.data) ?? `${e.data.label} 경험 있는 사람`)
     }
     addEventListener('message', on)
@@ -84,11 +114,17 @@ export function GraphPage() {
     setInput('')
     setWaiting(true)
     setSel(null)
+    relTurn.current++   // 챗봇 결과가 그래프를 바꾸므로 노드 관계 표시는 닫음
+    setRel(null)
     const scenario = q === SCENARIO_Q, level = q === LEVEL_Q // 목업: 정확히 같은 문장만 고정 답변
-    if (!scenario && !level) { // local: 서버 챗봇(AI 질문 해석 → 그래프 검색). 되묻기에서 고른 보기(chosen)는 보기·이어받을 상태를 함께 보냄
+    if (!scenario && !level && USE_MOCK_AUTH) { // 목업 모드: iframe 의 목업 챗봇(api.js)이 답하고 'reply' 로 돌려줌
+      frame.current?.contentWindow?.postMessage({ type: 'chat', question: q, ...chosen }, '*')
+      return
+    }
+    if (!scenario && !level) { // 서버 챗봇(AI 질문 해석 → 그래프 검색). 되묻기에서 고른 보기(chosen)는 보기·이어받을 상태를 함께 보냄
       // local: 배경 그래프의 사람별 지표 → 질문 기준 스킬셋으로 추천 1명 고르기 (그래프는 산점도로 바뀜)
       const people = (graph.data?.nodes ?? []).filter(n => n.m), mine = turn.current
-      askChat(q, people, chosen).then(({ reply, graph }) => {
+      askChat(q, people, conversation.current, chosen).then(({ reply, graph }) => {
         if (mine !== turn.current) return
         frame.current?.contentWindow?.postMessage({ type: 'result', graph }, '*')   // 그래프는 iframe 이 그림
         setMessages(list => [...list, { role: 'bot', reply }])
@@ -105,6 +141,111 @@ export function GraphPage() {
     }, scenario ? 1800 : 1350)
   }
   useEffect(() => { askRef.current = ask })
+
+  // 배경 노드 클릭 → 관계 종류마다 이웃을 LIMIT 개까지 불러와 iframe 에 보냄. id 가 null 이면 선택 해제
+  // 기술 이웃은 끝까지 받아 개별 기술 대신 '기술 대분류' 노드로 묶어 보여 준다 (누르면 그 분류의 기술만 펼침)
+  const expandRef = useRef<((id: string | null, type: string, label: string) => void) | null>(null)
+  const cats = useServiceQuery(useCallback(() => USE_MOCK_AUTH ? Promise.resolve(new Map<string, string>()) : techCategories(), []))
+  const groups = useRef(new Map<string, Group>())   // 대분류 노드 ID → 누른 노드와 그 분류의 기술 (서버를 다시 부르지 않고 펼침)
+  const centers = useRef(new Map<string, Rel>())    // 대분류에서 '전체'로 돌아갈 원래 노드
+  function show(r: Rel) { // iframe: 그 노드를 가운데로, 주변에 보여 줄 이웃만
+    const items = r.kinds.flatMap(k => k.items)
+    frame.current?.contentWindow?.postMessage({ type: 'relations', center: r.id, nodes: items.map(x => x.node), edges: items.map(x => x.edge), show: items.map(x => x.node.id) }, '*')
+  }
+  // 이웃 묶기: 기술 → 기술 대분류 노드, 프로젝트 → 고객사 노드. 많은 TOP_GROUPS 개만 노드로, 나머지는 '그 외' 하나로
+  // (묶음 노드를 누르면 그 묶음의 이웃만 펼침, '그 외' 는 나머지 묶음 노드들)
+  const projectClients = useMemo(() => graph.data ? clientsOfProjects(graph.data) : new Map<string, { id: string; label: string }>(), [graph.data])
+  function groupBy(center: Item['node'], list: Item[], how: 'tech' | 'proj'): Kind {
+    const by = new Map<string, Item[]>()
+    for (const it of list) {
+      const key = how === 'tech' ? cats.data?.get(it.node.id) ?? '기타' : projectClients.get(it.node.id)?.label ?? '고객사 미상'
+      by.set(key, [...(by.get(key) ?? []), it])
+    }
+    const pf = graph.data?.nodes.find(n => n.id === center.id)?.pf ?? {}
+    const order = (a: Item, b: Item) => how === 'tech' ? (pf[b.node.id] ?? 0) - (pf[a.node.id] ?? 0) || a.node.label.localeCompare(b.node.label) : a.node.label.localeCompare(b.node.label)
+    const prefix = how === 'tech' ? 'tcat' : 'pcat', type = how === 'tech' ? 'tkind' : 'client', kindName = how === 'tech' ? '기술 분류' : '고객사별 프로젝트'
+    const node = (id: string, label: string): Item => ({ node: { id, type, label }, edge: { source: center.id, target: id, type: 'GROUP' } })
+    const all = [...by].sort((a, b) => b[1].length - a[1].length).map(([name, items]) => {
+      const id = `${prefix}:${center.id}:${name}`
+      groups.current.set(id, { center, name, items: [...items].sort(order), unit: how === 'tech' ? '기술' : '프로젝트' })
+      return node(id, `${name} (${items.length})`)
+    })
+    if (all.length <= TOP_GROUPS + 1) return { name: kindName, total: list.length, items: all }
+    const rest = all.slice(TOP_GROUPS), restId = `${prefix}:${center.id}:__rest`
+    const restItems = rest.flatMap(r => groups.current.get(r.node.id)!.items)
+    groups.current.set(restId, { center, name: '그 외', items: restItems, subgroups: rest, unit: how === 'tech' ? '기술' : '프로젝트' })
+    return { name: kindName, total: list.length, items: [...all.slice(0, TOP_GROUPS), node(restId, `그 외 ${rest.length}곳 (${restItems.length})`.replace('곳', how === 'tech' ? '개 분류' : '곳'))] }
+  }
+  function openGroup(id: string) { // 대분류 노드: 그 분류의 기술(GROUP_MAX 개까지) + 원래 노드
+    const g = groups.current.get(id)
+    if (!g) return false
+    relTurn.current++
+    const inner = g.subgroups ?? g.items.slice(0, GROUP_MAX)   // '그 외' 는 나머지 분류 노드, 나머지는 그 분류의 기술
+    const next: Rel = { id, type: id.startsWith('pcat:') ? 'client' : 'tkind', label: `${g.center.label} › ${g.name}`, loading: false, kinds: [
+      { name: `${g.name} ${g.unit}`, total: g.items.length, items: inner.map(it => ({ node: it.node, edge: { source: id, target: it.node.id, type: 'IN_CATEGORY' } })) },
+      { name: g.center.label, total: 1, items: [{ node: g.center, edge: { source: id, target: g.center.id, type: 'HAS_CATEGORY' } }] },
+    ] }
+    setRel(next)
+    show(next)
+    return true
+  }
+  function openCenter(id: string) { // 대분류에서 '전체': 원래 노드를 받아 둔 그대로
+    const r = centers.current.get(id)
+    if (!r) return
+    relTurn.current++
+    setRel(r)
+    show(r)
+  }
+  async function expandNode(id: string | null, type: string, label: string, focus = false) {
+    if (id && openGroup(id)) return
+    const mine = ++relTurn.current
+    if (!id || USE_MOCK_AUTH || !hasRelations(type)) return setRel(null)
+    const loading: Rel = { id, type, label, kinds: [], loading: true }
+    setRel(loading)
+    if (focus) show(loading)   // 기록에서 다시 불러올 때: 받기 전엔 그 노드만
+    try {
+      const kinds = RELATION_KINDS[type], center = { id, type, label }
+      // 구성원의 기술·참여 프로젝트는 끝까지 받아 묶음 노드로 (기술 대분류, 고객사)
+      const grouped = (k: RelationKind) => k.nodeType === 'SKILL' || (type === 'person' && k.nodeType === 'PROJECT')
+      const [node, ...lists] = await Promise.all([loadNode(id, type), ...kinds.map(k => loadRelations(id, type, k, grouped(k) ? Infinity : LIMIT))])
+      const list: Kind[] = kinds.map((k, i) => grouped(k) ? groupBy(center, itemsOf(lists[i], id), k.nodeType === 'SKILL' ? 'tech' : 'proj')
+        : { name: k.name, total: node.counts[k.nodeType] ?? 0, items: itemsOf(lists[i], id).slice(0, LIMIT) })
+      // 배경 그래프에 있는 관계: 기술 → 그 기술을 쓴 프로젝트, 프로젝트 → 사용 기술(대분류로)
+      const local = graph.data && ({ tech: ['proj', '사용 프로젝트'], proj: ['tech', '사용 기술'] } as Record<string, [string, string]>)[type]
+      if (local && graph.data) {
+        const found = itemsOf(localNeighbors(graph.data, id, local[0]), id)
+        list.unshift(groupBy(center, found, local[0] === 'tech' ? 'tech' : 'proj'))
+      }
+      // 프로젝트 도메인: 서버 관계에 없어 노드 속성(domainIds)으로
+      const domainIds = (node.properties.domainIds ?? []) as string[]
+      if (type === 'proj' && domainIds.length) {
+        const names = await domainNames()
+        list.push({ name: '도메인', total: domainIds.length,
+          items: domainIds.map(d => ({ node: { id: d, type: 'domain', label: names.get(d) ?? d }, edge: { source: id, target: d, type: 'IN_DOMAIN' } })) })
+      }
+      if (mine !== relTurn.current) return
+      const next: Rel = { id, type, label, loading: false, kinds: list.filter(k => k.items.length) }
+      centers.current.set(id, next)
+      setRel(next)
+      show(next)
+    } catch {
+      if (mine === relTurn.current) setRel(prev => prev && { ...prev, loading: false, error: true })
+    }
+  }
+  useEffect(() => { expandRef.current = expandNode })
+  function goTo(at: number) { // 기록의 한 노드로. 다 받지 못한 기록(불러오는 중·실패)이면 그 노드를 다시 불러옴
+    const r = nav.list[at]
+    if (!r) return
+    relTurn.current++
+    setNav(n => ({ ...n, at, open: true }))
+    if (r.loading || r.error) return void expandNode(r.id, r.type, r.label, true)
+    show(r)
+  }
+  // 아래쪽 칩 = 지금 노드(또는 그 노드의 대분류를 보는 중이면 원래 노드)의 대분류 바로가기
+  const centerId = groups.current.get(rel?.id ?? '')?.center.id ?? rel?.id   // 묶음 노드를 보는 중이면 원래 노드
+  // 칩은 원래 노드에 바로 붙은 대분류만 (TOP_GROUPS 개 + 그 외)
+  const direct = new Set(centerId ? centers.current.get(centerId)?.kinds.flatMap(k => k.items.filter(it => it.node.id.startsWith('tcat:')).map(it => it.node.id)) : [])
+  const chips = [...groups.current].filter(([gid]) => direct.has(gid))
   function select(id: string) { // 카드 클릭 → 그래프에서 그 사람 근거 줄기 강조 (다시 누르면 해제)
     const next = sel === id ? null : id
     setSel(next)
@@ -136,6 +277,7 @@ export function GraphPage() {
     closeFull()
     setMessages([])
     setSel(null)
+    conversation.current = newConversation()
     frame.current?.contentWindow?.postMessage({ type: 'search', q: '' }, '*')
   }
 
@@ -148,9 +290,43 @@ export function GraphPage() {
 
   return (
     <div ref={page} className={styles.page}>
-      {graph.data ? <iframe ref={frame} className={styles.graph} src="./graph/index.html" title="인재 관계 그래프" />
+      {!graph.loading && !graph.error ? <iframe ref={frame} className={styles.graph} src="./graph/index.html" title="인재 관계 그래프" />
         : <p className={styles.graph} role="status" style={{ display: 'grid', placeItems: 'center' }}>
           {graph.error ? '그래프를 불러오지 못했어요. 서버 연결을 확인해 주세요.' : '그래프를 불러오는 중…'}</p>}
+      {nav.list.length > 0 && (() => {
+        // 최근 기록: 지금 보는 노드가 가운데쯤 오도록 TRAIL 개만 (위가 먼저 본 것)
+        const from = Math.min(Math.max(0, nav.at - Math.floor(TRAIL / 2)), Math.max(0, nav.list.length - TRAIL))
+        return (
+          <div className={styles.side}>
+            <div className={styles.navArrows}>
+              <button type="button" aria-label="이전에 본 노드" title="이전에 본 노드" disabled={nav.at <= 0} onClick={() => goTo(nav.at - 1)}><Icon name="arrow-small-left" size={18} /></button>
+              <button type="button" aria-label="다음에 본 노드" title="다음에 본 노드" disabled={nav.at >= nav.list.length - 1} onClick={() => goTo(nav.at + 1)}><Icon name="arrow-small-right" size={18} /></button>
+            </div>
+            <ol className={styles.trail} aria-label="최근 본 노드">
+              {nav.list.slice(from, from + TRAIL).map((r, k) => {
+                const at = from + k, on = !!rel && at === nav.at
+                return (
+                  <li key={at} className={k && related(nav.list[at - 1], r) ? styles.linked : ''}>
+                    <button type="button" className={on ? styles.trailOn : ''} aria-current={on ? 'true' : undefined} onClick={() => goTo(at)}>
+                      <i style={{ background: NODE_COLOR[r.type] }} /><span>{r.label}</span>
+                    </button>
+                    {on && r.loading && <small>불러오는 중…</small>}
+                    {on && r.error && <small>불러오지 못했어요 · <button type="button" className={styles.relRetry} onClick={() => expandNode(r.id, r.type, r.label, true)}>다시 시도</button></small>}
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
+        )
+      })()}
+      {chips.length > 0 && centerId && (
+        <div className={styles.cats} role="group" aria-label="기술 대분류">
+          <button type="button" aria-pressed={rel?.id === centerId} onClick={() => openCenter(centerId)}>전체<small>{chips.reduce((a, [, g]) => a + g.items.length, 0)}</small></button>
+          {chips.map(([gid, g]) => (
+            <button key={gid} type="button" aria-pressed={rel?.id === gid} onClick={() => openGroup(gid)}>{g.name}<small>{g.items.length}</small></button>
+          ))}
+        </div>
+      )}
       <button className={`${styles.fab} ${open ? styles.fabHide : ''}`} onClick={() => setOpen(true)} aria-label="챗봇 열기" title="JevRA 어시스턴트">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12Z" /></svg>
       </button>

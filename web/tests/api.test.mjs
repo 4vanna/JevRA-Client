@@ -13,6 +13,43 @@ const users = { pm: { id: 1, email: 'pm@sk.com', name: '홍길동', role: 'PM', 
 const json = (status, body) => new Response(JSON.stringify(body), { status })
 const problem = (status, detail) => json(status, { status, detail })
 
+// 그래프·챗봇: 배포 서버 응답을 줄인 예시 (2026-12-07 확인)
+const overview = { countsByType: { EMPLOYEE: 1, PROJECT: 2, SKILL: 1, CLIENT: 1 }, nodes: [
+  { id: 'EMPLOYEE:V026', type: 'EMPLOYEE', label: 'V026', degree: 3, m: { level: null, career: 34.8 }, ssIds: ['SS01'], ssLevels: [3], ssYears: [5], pfIds: [], pfLevels: [],
+    parts: [{ p: 'P0079', skillIds: ['S270'], start: '2023-01-07', end: '2023-11-12' }, { p: 'P0080', skillIds: [], start: '2025-01-01', end: null }] },
+  { id: 'PROJECT:P0079', type: 'PROJECT', label: '물류 플랫폼 구축', degree: 2 },
+  { id: 'PROJECT:P0080', type: 'PROJECT', label: '운영', degree: 1 },
+  { id: 'SKILL:S270', type: 'SKILL', label: 'Linux', degree: 2 },
+  { id: 'CLIENT:C07', type: 'CLIENT', label: 'SK스퀘어', degree: 0 },
+] }
+const standards = {
+  CLIENT: [{ standardId: 'C07', name: 'SK스퀘어', attributes: { groupName: 'SK그룹', legalName: '에스케이스퀘어 주식회사', englishAbbreviation: 'SKSQ' } }],
+  SKILL: [{ standardId: 'S270', name: 'Linux', attributes: { kind: 'OS' } }],
+  MEMBER_SKILL: [{ standardId: 'MS003', name: 'Java 개발', attributes: { category: '백엔드 개발_프로그래밍 언어' } }],
+  SKILLSET: [{ standardId: 'SS01', name: 'Application PM', attributes: { jobId: 'J01' } }],
+  JOB: [{ standardId: 'J01', name: 'Project Management', attributes: {} }],
+  DOMAIN: [{ standardId: 'D05', name: '제조', attributes: {} }],
+  PROJECT: [{ standardId: 'P0079', name: '물류 플랫폼 구축', attributes: { programKey: 'C07_PG01' } }, { standardId: 'P0080', name: '운영', attributes: { programKey: 'C99_PG01' } }],
+}
+const chatAnswer = { type: 'answer', status: 'OK', message: null,
+  query: { intent: 'employee_search', filters: { skillIds: ['S001'], jobIds: ['J05'] }, target: {}, limit: 20 },
+  resolved: [{ text: 'Java', field: 'skillIds', standardIds: ['S001'], status: 'linked', confidence: 1 }, { text: '개발자', field: 'jobIds', standardIds: ['J05'], status: 'linked', confidence: 1 }],
+  results: [{ employeeId: 'V174', name: 'V174', careerYears: 39.6, availableFrom: null, jobIds: ['J05'], memberSkillIds: ['MS031'],
+    projects: [{ projectId: 'P0487', name: '생산 이력 마이그레이션', start: '2025-07', end: '2025-10', roleIds: ['R07'], skillIds: ['S001'], clientIds: ['C28'], domainIds: ['D05'] }] }],
+  graph: { nodes: [], edges: [] }, compare: null, distribution: null, names: { S001: 'Java', J05: '개발자', R07: '개발자', MS031: 'Java 숙련' } }
+const chatReview = { type: 'answer', status: 'OK', query: { intent: 'project_review', filters: { clientIds: ['C18'] }, limit: 20 },
+  resolved: [{ text: '한국철도공사', field: 'clientIds', standardIds: ['C18'], status: 'linked' }],
+  results: [{ projectId: 'P0296', name: '온라인 업무 포털 구축', domainIds: ['D06'], requiredSkills: [{ skillId: 'S071', name: 'Spring Boot' }],
+    participants: [{ employeeId: 'V013', name: 'V013', roleIds: [] }, { employeeId: 'V187', name: 'V187', roleIds: ['R01'] }] }],
+  names: { C18: '한국철도공사', R01: 'PM' } }
+const chatReplies = {
+  review: chatReview,
+  clarify: { type: 'clarify', about: 'purpose', question: '어떤 용도로 찾으세요?', options: [{ label: '투입 가능한 사람 찾기', intent: 'available_staff' }], resolved: [], pending: { filters: { jobIds: ['J05'] } } },
+  notice: { type: 'notice', reason: 'OUT_OF_SCOPE', message: '인재·프로젝트 검색과 관련된 질문에만 답할 수 있어요.' },
+  dist: { type: 'answer', status: 'OK', query: { intent: 'skill_distribution', filters: {}, limit: 20 }, resolved: [],
+    distribution: { totalEmployees: 200, skills: [{ id: 'S003', name: 'JavaScript', count: 152 }] }, results: [] },
+}
+
 // 서버와 같은 규칙으로 토큰을 다루는 가짜 서버. 이미 쓴 Refresh 토큰이 다시 오면 모두 폐기한다.
 function fakeServer() {
   const server = { calls: [], access: new Set(), refresh: new Set(), used: new Set(), user: users.pm, down: false, hold: null, count: 0 }
@@ -23,9 +60,10 @@ function fakeServer() {
     return { accessToken: `access-${n}`, tokenType: 'Bearer', expiresIn: 1800, refreshToken: `refresh-${n}`, user: server.user }
   }
   server.fetch = async (url, { method, headers, body }) => {
-    const { pathname } = new URL(url)
+    const { pathname: raw, searchParams } = new URL(url)
+    const pathname = decodeURIComponent(raw)
     const data = body ? JSON.parse(body) : undefined
-    server.calls.push({ method, pathname, headers, data })
+    server.calls.push({ method, pathname, query: Object.fromEntries(searchParams), headers, data })
     await new Promise(resolve => setTimeout(resolve))
     if (server.down) throw new TypeError('fetch failed')
     if (pathname === '/api/v1/auth/login') {
@@ -47,6 +85,20 @@ function fakeServer() {
     }
     if (!server.access.has(headers.Authorization?.replace('Bearer ', ''))) return new Response('', { status: 401 })
     if (pathname === '/api/v1/forbidden') return new Response('', { status: 403 })
+    if (pathname === '/api/v1/graph/overview') return json(200, overview)
+    if (pathname === '/api/v1/standard-entities') {
+      const items = standards[searchParams.get('type')] ?? []
+      return json(200, { items: searchParams.get('page') === '0' ? items : [], page: 0, size: 100, totalElements: items.length })
+    }
+    if (pathname === '/api/v1/graph') return json(200, { truncated: true, nodes: [{ id: 'PROJECT:P0079', type: 'PROJECT', label: '물류 플랫폼 구축', properties: { domainIds: ['D05'] } }, { id: 'CLIENT:C07', type: 'CLIENT', label: 'SK스퀘어' }],
+      edges: [{ id: 'x', type: 'FOR_CLIENT', source: 'PROJECT:P0079', target: 'CLIENT:C07' }] })
+    if (pathname === '/api/v1/graph/nodes/PROJECT:P0079') return json(200, { id: 'PROJECT:P0079', neighborCounts: { EMPLOYEE: 55, PROJECT: 0, SKILL: 0, CLIENT: 1 }, properties: { domainIds: ['D05'] } })
+    if (pathname === '/api/v1/graph/nodes/PROJECT:P0079/neighbors') return json(200, { nodes: [{ id: 'EMPLOYEE:V174', type: 'EMPLOYEE', label: 'V174' }],
+      edges: [{ id: 'y', type: 'PARTICIPATED_IN', source: 'EMPLOYEE:V174', target: 'PROJECT:P0079' }], nextCursor: searchParams.get('cursor') ? null : 'c2' })
+    if (pathname === '/api/v1/chat') {
+      if (!data.conversationId) return problem(400, 'conversationId: must not be blank', 'CLIENT_VALIDATION_ERROR')
+      return json(200, chatReplies[data.question] ?? chatAnswer)
+    }
     return json(200, server.user)
   }
   server.callsTo = name => server.calls.filter(call => call.pathname === name).length
@@ -62,8 +114,9 @@ function app(server, store = new Map()) {
   const cache = new Map([
     [path.resolve(root, 'config/api.ts'), { API_BASE_URL: 'http://api.test', USE_MOCK_AUTH: false }],
     [path.resolve(root, 'mock/auth.ts'), {}],
+    [path.resolve(root, 'mock/standards.ts'), {}],
   ])
-  const context = vm.createContext({ sessionStorage, fetch: server.fetch, AbortSignal, console, Error, SyntaxError })
+  const context = vm.createContext({ sessionStorage, fetch: server.fetch, AbortSignal, URLSearchParams, crypto, console, Error, SyntaxError })
   function load(filename) {
     if (cache.has(filename)) return cache.get(filename)
     const exports = {}
@@ -75,7 +128,8 @@ function app(server, store = new Map()) {
       exports, specifier => load(path.resolve(path.dirname(filename), `${specifier}.ts`)))
     return exports
   }
-  return { auth: load(path.resolve(root, 'services/auth.ts')), api: load(path.resolve(root, 'services/api.ts')), store }
+  const service = name => load(path.resolve(root, `services/${name}.ts`))
+  return { auth: service('auth'), api: service('api'), graph: service('graph'), chat: service('chat'), store }
 }
 
 async function loggedIn() {
@@ -110,6 +164,79 @@ test('every server role has a screen role; accounts without an employee ID use t
   const { auth, store } = app(server)
   await assert.rejects(auth.login('a@sk.com', 'right'), /Unknown role/)
   assert.equal(store.size, 0)
+})
+
+test('background graph: overview nodes without prefixes, links from participation, clients·groups·jobs from standards', async () => {
+  const { graph } = await loggedIn()
+  const std = await graph.loadGraph()
+  const byId = Object.fromEntries(std.nodes.map((n, i) => [n.id, { ...n, i }]))
+  assert.deepEqual(Object.keys(byId).sort(), ['C07', 'J01', 'P0079', 'P0080', 'S270', 'V026'])   // 없는 고객사(C99)는 건너뜀
+  assert.deepEqual([byId.V026.t, byId.P0079.t, byId.S270.t, byId.P0079.l, byId.S270.l], ['person', 'proj', 'tech', '물류 플랫폼 구축', 'Linux'])
+  assert.deepEqual({ ...byId.V026.m }, { career: 34.8 })
+  assert.deepEqual([...byId.V026.ss.SS01], [3, 5])
+  assert.equal(byId.V026.s, 1)     // 끝나지 않은 프로젝트에 참여 중
+  assert.equal(byId.P0080.s, 1)
+  const pairs = []
+  for (let k = 0; k < std.links.length; k += 3) pairs.push([std.nodes[std.links[k]].id, std.nodes[std.links[k + 1]].id].sort().join('-'))
+  assert.deepEqual(pairs.sort(), ['C07-P0079', 'J01-V026', 'P0079-S270', 'P0079-V026', 'P0080-V026', 'S270-V026'])
+  assert.deepEqual(Array.from(std.groups, g => `${g.key}:${g.labels.join(',')}`), ['group:SK그룹', 'kind:OS'])
+  assert.deepEqual([byId.C07.t, byId.C07.l, byId.C07.g[0], [...byId.C07.a].join('/'), byId.S270.g[1], byId.J01.l], ['client', 'SK스퀘어', 0, '에스케이스퀘어 주식회사/SKSQ', 0, 'Project Management'])
+})
+
+test('node relations: counts and properties from the node, up to the limit of one kind across pages, local neighbours, tech categories', async () => {
+  const { server, graph } = await loggedIn()
+  assert.equal(graph.hasRelations('proj'), true)
+  assert.equal(graph.hasRelations('job'), false)
+  assert.deepEqual(Array.from(graph.RELATION_KINDS.person, k => k.name), ['참여 프로젝트', '보유 기술'])   // 함께 일한 사람은 없음
+  const node = await graph.loadNode('P0079', 'proj')
+  assert.deepEqual({ ...node.counts }, { EMPLOYEE: 55, PROJECT: 0, SKILL: 0, CLIENT: 1 })
+  assert.deepEqual([...node.properties.domainIds], ['D05'])
+  const people = graph.RELATION_KINDS.proj.find(k => k.nodeType === 'EMPLOYEE')
+  const all = await graph.loadRelations('P0079', 'proj', people, 20)   // 두 쪽(c2 다음은 끝)을 이어 받음
+  assert.deepEqual(Array.from(all.nodes, n => `${n.type}:${n.id}`), ['person:V174'])
+  assert.deepEqual(server.calls.filter(c => c.pathname.endsWith('/neighbors')).map(c => c.query.cursor ?? '-'), ['-', 'c2'])
+  assert.deepEqual({ ...server.calls.at(-1).query }, { limit: '10', cursor: 'c2', types: 'PARTICIPATED_IN' })
+  const std = await graph.loadGraph()
+  assert.deepEqual(Array.from(graph.localNeighbors(std, 'S270', 'proj').nodes, n => n.id), ['P0079'])
+  assert.deepEqual(Array.from(graph.localNeighbors(std, 'P0079', 'tech').nodes, n => n.id), ['S270'])
+  assert.deepEqual({ ...graph.clientsOfProjects(std).get('P0079') }, { id: 'C07', label: 'SK스퀘어' })   // 고객사 묶음
+  assert.equal(graph.clientsOfProjects(std).has('P0080'), false)
+  assert.equal((await graph.domainNames()).get('D05'), '제조')
+  const cats = await graph.techCategories()
+  assert.deepEqual([cats.get('S270'), cats.get('MS003')], ['OS', '백엔드 개발'])
+})
+
+test('chat sends the conversation and keeps its history; every reply kind maps to the screen', async () => {
+  const { server, chat } = await loggedIn()
+  const conv = chat.newConversation()
+  const first = await chat.askChat('Java 개발자', [], conv)
+  const sent = server.calls.at(-1).data
+  assert.equal(sent.conversationId, conv.id)
+  assert.match(conv.id, /^[A-Za-z0-9_-]{1,100}$/)
+  assert.deepEqual([...sent.history], [])
+  assert.equal(first.reply.type, 'query')
+  assert.deepEqual([first.reply.results[0].employeeId, first.reply.results[0].sub], ['V174', '경력 39.6년'])
+  assert.deepEqual(Array.from(first.reply.resolved, r => r.text), ['Java', '개발자'])
+  assert.ok(first.graph.nodes.some(n => n.id === 'V174' && n.role === 'result'))
+  assert.ok(first.graph.nodes.some(n => n.id === 'S001' && n.role === 'condition'))
+  assert.ok(first.graph.edges.some(e => e.source === 'V174' && e.target === 'S001'))   // 근거 프로젝트에서 Java 사용
+
+  const clarify = await chat.askChat('clarify', [], conv)
+  assert.deepEqual([clarify.reply.type, clarify.reply.question, clarify.reply.options[0].label], ['clarify', '어떤 용도로 찾으세요?', '투입 가능한 사람 찾기'])
+  assert.deepEqual(Array.from(server.calls.at(-1).data.history, t => t.role), ['user', 'assistant'])
+  assert.equal(server.calls.at(-1).data.history[1].query.intent, 'employee_search')
+  await chat.askChat('투입 가능한 사람 찾기', [], conv, { option: clarify.reply.options[0], pending: clarify.reply.pending })
+  assert.deepEqual({ ...server.calls.at(-1).data.pending.filters }, { jobIds: ['J05'] })
+  assert.equal(server.calls.at(-1).data.option.intent, 'available_staff')
+
+  const notice = await chat.askChat('notice', [], conv)
+  assert.deepEqual([notice.reply.type, notice.reply.reason, notice.graph.nodes.length], ['notice', 'OUT_OF_SCOPE', 0])
+  const dist = await chat.askChat('dist', [], conv)
+  assert.deepEqual([dist.reply.total, dist.reply.aggregates[0].items[0].label, dist.reply.aggregates[0].items[0].n], [200, 'JavaScript', 152])
+  const review = await chat.askChat('review', [], conv)   // 프로젝트 점검: 참여자마다 그 프로젝트의 기술·역할
+  assert.deepEqual(Array.from(review.reply.aggregates, a => a.kind), ['tech', 'role'])
+  assert.deepEqual(Array.from(review.reply.aggregates[0].items, i => `${i.label}:${i.n}`), ['Spring Boot:2'])
+  assert.equal(chat.newConversation().id === conv.id, false)
 })
 
 test('a wrong password shows the server message without refreshing', async () => {

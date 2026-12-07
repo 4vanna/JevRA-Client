@@ -1,5 +1,5 @@
-// local: 챗봇 질문 → 서버 POST /api/v1/chat (AI 에이전트 → 그래프 검색 → 사람별 상세)
-// → 그래프 화면의 응답 모양(Reply)과 iframe 그래프(조건·결과·펼친 정보 노드)로 바꿈. 모양은 public/graph/api.js 목업과 같음
+// 챗봇 질문 → 서버 POST /api/v1/chat (공개 응답: answer · clarify · notice)
+// → 안쪽 모양(Answer: ai · details · names)으로 옮긴 뒤 그래프 화면의 응답 모양(Reply)과 iframe 그래프(조건·결과·펼친 정보 노드)로 바꿈
 import { apiFetch } from './api'
 import { getStandards } from './standards'
 import type { Reply } from '../pages/hr/GraphView'
@@ -28,6 +28,66 @@ export type Score = {
   jev: { model: string; calls: JevCall[] }
 }
 type Answer = { ai: Ai; details?: Detail[]; names?: Record<string, string>; score?: Score }
+
+// ---- 서버 공개 응답 (Swagger ChatResponse) ----
+type ServerProject = { projectId: string; name: string | null; start?: string | null; end?: string | null; roleIds?: string[]; skillIds?: string[]; clientIds?: string[]; domainIds?: string[] }
+type ServerResult = {
+  employeeId?: string; name?: string | null; careerYears?: number | null; memberSkillIds?: string[]; projects?: ServerProject[]   // 사람 찾기
+  projectId?: string; domainIds?: string[]; requiredSkills?: { skillId: string; name: string }[]; participants?: { employeeId: string; name: string | null; roleIds?: string[] }[]   // 프로젝트 점검
+}
+type ServerResolved = { text: string; field: string; standardIds: string[]; status: string }
+type ServerReply =
+  | { type: 'answer'; status: 'OK' | 'PLANNED' | 'NO_TEAM'; message?: string | null; query?: { intent?: string; filters?: Record<string, unknown>; limit?: number } | null
+      resolved?: ServerResolved[]; results?: ServerResult[] | null; names?: Record<string, string> | null
+      distribution?: { totalEmployees: number; skills: { id: string; name: string; count: number }[] } | null }
+  | { type: 'clarify'; question: string; options: Reply['options']; pending: unknown }
+  | { type: 'notice'; reason: string; message?: string }
+
+/** 대화 하나. 서버가 대화 단위로 앞 질문을 이어서 해석하도록 같은 conversationId 와 지난 대화(history)를 보낸다. */
+export type Conversation = { id: string; history: { role: 'user' | 'assistant'; text: string; query?: unknown }[] }
+export const newConversation = (): Conversation => ({ id: crypto.randomUUID(), history: [] })
+const HISTORY_MAX = 50, TEXT_MAX = 2000   // 서버 제한
+
+// 사람 찾기 결과는 그대로, 프로젝트 점검 결과는 참여자마다 그 프로젝트를 이력으로 가진 사람으로 바꿈
+function toDetails(results: ServerResult[], names: Record<string, string>): Detail[] {
+  const people = new Map<string, Detail>()
+  for (const r of results) {
+    if (r.employeeId) {
+      people.set(r.employeeId, { employeeId: r.employeeId, name: r.name ?? null, careerYears: r.careerYears ?? null,
+        skills: (r.memberSkillIds ?? []).map(id => ({ skillId: id, name: names[id] ?? null })),
+        projects: (r.projects ?? []).map(p => ({ projectId: p.projectId, name: p.name, roleIds: p.roleIds ?? [], skillIds: p.skillIds ?? [],
+          start: p.start ?? null, end: p.end ?? null, clientIds: p.clientIds, domainIds: p.domainIds })) })
+      continue
+    }
+    for (const who of r.participants ?? []) {
+      const d = people.get(who.employeeId) ?? { employeeId: who.employeeId, name: who.name, careerYears: null, skills: [], projects: [] }
+      d.projects.push({ projectId: r.projectId!, name: r.name ?? null, roleIds: who.roleIds ?? [], skillIds: (r.requiredSkills ?? []).map(s => s.skillId),
+        start: null, end: null, domainIds: r.domainIds })
+      people.set(who.employeeId, d)
+    }
+  }
+  return [...people.values()]
+}
+
+function toAnswer(r: Extract<ServerReply, { type: 'answer' }>): Answer {
+  const names = { ...r.names }
+  for (const x of r.results ?? []) for (const s of x.requiredSkills ?? []) names[s.skillId] ??= s.name
+  const filters = r.query?.filters ?? {}, ids = (k: string) => (filters[k] as string[] | undefined) ?? []
+  const resolved = (r.resolved ?? []).map(x => {
+    const list = x.standardIds.map(id => names[id] ?? id)
+    return { ...x, name: list.join(', '), names: list }
+  })
+  return {
+    ai: { type: 'query', intent: r.query?.intent, filters, limit: r.query?.limit, resolved,
+      // 추천·산점도 기준: 물어본 기술이 있으면 기술 사용 이력, 아니면 스킬셋 (서버는 기준을 따로 주지 않음)
+      focus: { skillsetIds: ids('skillsetIds'), skillIds: ids('skillIds'), memberSkillIds: ids('memberSkillIds'),
+        names: resolved.filter(x => x.field === 'skillIds' || x.field === 'skillsetIds').map(x => x.text), via: ids('skillIds').length ? '기술' : '스킬셋' } },
+    details: toDetails(r.results ?? [], names), names,
+  }
+}
+
+const summaryOf = (r: ServerReply) => r.type === 'clarify' ? r.question : r.type === 'notice' ? r.message ?? r.reason
+  : r.message ?? `결과 ${r.results?.length ?? 0}건`
 type Node = { id: string; type: string; label: string; role: 'condition' | 'result' | 'expand'; rank?: number; tip?: string; rec?: boolean }
 // metrics·focus: 산점도가 그대로 씀 (추천과 같은 값). metrics 는 전체 구성원 (회색 점)
 export type ChatGraph = { nodes: Node[]; edges: { source: string; target: string; type: string }[]; metrics?: Record<string, Metrics>; focus?: Focus | null; conds?: ScoreCond[]; axes?: string[]; axisLabels?: Record<string, string>; noScatter?: boolean
@@ -53,10 +113,28 @@ const uniq = <T,>(xs: T[]) => [...new Set(xs)]
 
 // people: 배경 그래프의 사람(지표·스킬셋별 수준). 질문 기준 스킬셋으로 지표를 계산해 추천 1명을 맨 앞으로, 산점도에도 같은 값
 // chosen: 되묻기에서 고른 보기와 이어받을 상태 (AI가 다시 해석하지 않고 이어서 검색)
-export async function askChat(question: string, people: Person[] = [], chosen?: { option: unknown; pending: unknown }): Promise<{ reply: Reply; graph: ChatGraph }> {
-  const a = await apiFetch<Answer>('/api/v1/chat', { method: 'POST', body: { question, ...chosen } })
+// conversation: 이 대화의 ID와 지난 대화. 답을 받으면 이번 질문·답을 history 에 더한다
+export async function askChat(question: string, people: Person[], conversation: Conversation, chosen?: { option: unknown; pending: unknown }): Promise<{ reply: Reply; graph: ChatGraph }> {
+  const r = await apiFetch<ServerReply>('/api/v1/chat', { method: 'POST',
+    body: { conversationId: conversation.id, question, history: conversation.history.slice(-HISTORY_MAX), ...chosen } })
+  conversation.history.push({ role: 'user', text: question.slice(0, TEXT_MAX) },
+    { role: 'assistant', text: summaryOf(r).slice(0, TEXT_MAX), ...(r.type === 'answer' && r.query ? { query: r.query } : {}) })
   const none: ChatGraph = { nodes: [], edges: [] }
-  if (a.ai.type !== 'query') return { reply: { type: a.ai.type, reason: a.ai.reason, question: a.ai.question, options: a.ai.options, pending: a.ai.pending }, graph: none }
+  if (r.type === 'clarify') return { reply: { type: 'clarify', question: r.question, options: r.options, pending: r.pending }, graph: none }
+  if (r.type === 'notice') return { reply: { type: 'notice', reason: r.reason, message: r.message }, graph: none }
+  if (r.status !== 'OK') return { reply: { type: 'notice', reason: r.status, message: r.message ?? undefined }, graph: none }
+  if (r.distribution) {   // 전사 기술 분포: 서버가 센 그대로 막대(트리맵)로
+    const total = r.distribution.totalEmployees
+    return { reply: { type: 'query', label: '기술 분포', total, query: { searchType: r.query?.intent ?? 'skill_distribution', expand: ['tech'], view: 'aggregate', limit: r.query?.limit ?? 20 },
+      resolved: [], results: [],
+      aggregates: [{ kind: 'tech', field: '', name: '기술', items: r.distribution.skills.map(x => ({ id: x.id, label: x.name, n: x.count, pct: x.count / (total || 1) })) }] }, graph: none }
+  }
+  return fromAnswer(toAnswer(r), people)
+}
+
+// 안쪽 모양(Answer) → 화면 응답과 iframe 그래프
+async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; graph: ChatGraph }> {
+  const none: ChatGraph = { nodes: [], edges: [] }
 
   const names = a.names ?? {}, name = (id: string) => names[id] ?? id
   const conds = (a.ai.resolved ?? []).filter(r => r.status === 'linked' && KIND[r.field])

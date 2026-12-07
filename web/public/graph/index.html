@@ -10,7 +10,7 @@
 <script src="graph-data.js"></script>
 <script>
 // local: 앱(부모 GraphPage)이 서버(Neo4j)에서 받은 그래프가 있으면 그것으로 (services/graph.ts). 이 파일만 따로 열면 목업 그대로
-try { if (parent !== window && parent.__JEVRA_GRAPH__) window.STD = parent.__JEVRA_GRAPH__; } catch (e) { console.error(e); }
+try { if (parent !== window && parent.__JEVRA_GRAPH__) { window.STD = parent.__JEVRA_GRAPH__; window.LIVE = true; } } catch (e) { console.error(e); }  // LIVE: 서버 그래프 (노드를 누르면 부모가 관계를 불러옴)
 </script>
 <script src="api.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -161,7 +161,7 @@ try { if (parent !== window && parent.__JEVRA_GRAPH__) window.STD = parent.__JEV
   </div>
 </header>
 <canvas id="cy"></canvas>
-<div class="legend" id="legend"></div>
+<div class="legend" id="legend" style="display:none"></div><!-- 범례는 숨김: 그 자리에 부모 화면의 기술 대분류 선택이 옴 -->
 <div id="tip" hidden></div>
 <div id="tools" hidden>
   <button id="axes" title="축 바꾸기"></button>
@@ -323,6 +323,8 @@ function initGraph() {
     .force('collide', d3.forceCollide())
     .force('link', d3.forceLink([]))
     .force('radial', d3.forceRadial(Math.min(w, h) / 2 - 20))
+    // 누른 노드의 이웃을 종류별 자리(gx, gy) 쪽으로 살살 끌어당김. 핀으로 꽂지 않아 다른 힘(밀어내기·겹침 방지)과 함께 자연스럽게 자리 잡음
+    .force('group', () => { for (const n of G.nodes) if (n.gx != null) { n.vx += (n.gx - n.x) * .18; n.vy += (n.gy - n.y) * .18; } })
     .force('dust', alpha => {
       const a = Math.max(alpha, .3);  // 힘의 세기(alpha)는 .3 아래로 안 떨어뜨림: 시뮬레이션이 식어도 가는 도중 멈추지 않고 끝까지 감
       if (G.idle) {  // 선택 해제 후 1.5초: 대기 화면을 떠날 때 저장한 자리(saveHome)로 끌어당김 (그동안 회전한 만큼 돌려서). 그 뒤엔 원래 물리 그대로
@@ -442,7 +444,7 @@ function initGraph() {
       const panned = moved; pan = null; canvas.style.cursor = '';
       if (panned) return;
       if (G.sc?.sel) scSelect(null);
-      else if (G.focusNode) { G.focusNode = null; magnetize(q.value); }
+      else if (G.focusNode) { G.focusNode = null; magnetize(q.value); parent.postMessage({ type: 'expand', id: null }, '*'); }
       return;
     }
     if (!moved && drag.sc && G.sc.axes && !G.scatter?.graph.lockGraph) toRelation(drag);  // local: 산점도 점 → 관계 그래프로
@@ -450,7 +452,12 @@ function initGraph() {
       if (G.sc.sel === drag && G.sc.result) parent.postMessage({ type: 'drill', id: drag.sc.id, nodeType: drag.type, label: drag.label }, '*');
       else { scSelect(drag); if (G.sc.result) parent.postMessage({ type: 'pick', id: drag.sc.id }, '*'); }
     }
-    else if (!moved) { G.focusNode = drag; magnetize(q.value); }  // 배경 노드도 클릭 가능 (시나리오 중이면 시나리오를 닫고 그 노드로)
+    else if (!moved) {  // 배경 노드도 클릭 가능 (시나리오 중이면 시나리오를 닫고 그 노드로)
+      // 관계가 오기 전엔 노드만 (기술 대분류 'tcat:…'·고객사 묶음 'pcat:…' 노드도 부모가 펼침)
+      if (window.LIVE && (['person', 'proj', 'tech', 'client'].includes(drag.type) || /^[tp]cat:/.test(drag.id))) (G.shown ||= {})[drag.id] = new Set();
+      G.focusNode = drag; magnetize(q.value);
+      parent.postMessage({ type: 'expand', id: drag.id, nodeType: drag.type, label: drag.label }, '*');  // 부모가 서버에서 관계를 불러와 'relations' 로 돌려줌
+    }
     if (drag.level) { drag.fx = drag.fy = null; }  // 자석(level 0)은 놓은 자리에 고정
     if (G.sc?.pull) { sim.force('link').strength(0); sim.alpha(.5); }  // 놓으면 선 힘을 끄고 제자리(동심원)로
     drag = G.drag = null;
@@ -491,7 +498,7 @@ function magnetize(query) {
   clearScenario(); G.bandR = null;
   const { nodes, links, adj, w, h } = G;
   const terms = query.split(/[\s,]+/).filter(Boolean).map(t => t.toLowerCase());
-  nodes.forEach(n => { n.hidden = n.type === 'person' && !S.showBusy && n.busy; n.level = 3; n.via = null; });
+  nodes.forEach(n => { n.hidden = n.type === 'person' && !S.showBusy && n.busy; n.level = 3; n.via = null; n.gx = n.gy = null; });
   // 표준명 부분일치 또는 자유기술 표기 변형 일치(정규화) → 자석
   let mags = G.focusNode ? [G.focusNode] : nodes.filter(n => n.type !== 'person' && terms.some(t => {
     if (n.label.toLowerCase().includes(t)) return true;
@@ -512,6 +519,25 @@ function magnetize(query) {
   // 1단계: 자석마다 종류별로 관계가 강한 이웃 몇 개씩 (한 종류가 다 차지하지 않게), 합쳐서 MAX_L1개까지
   const wOf = (a, b) => links.find(l => (l.source === a && l.target === b) || (l.source === b && l.target === a))?.w || 0;
   mags.forEach(m => {
+    // 서버 그래프에서 누른 노드: 부모가 고른 이웃(관계 종류마다 몇 개씩)만 보여 줌. 불러오는 동안은 노드만
+    const shown = G.shown?.[m.id];
+    // 카드의 숫자와 화면이 같도록, 참여중 구성원 숨김 설정과 상관없이 보여 줌
+    // 종류끼리 모이게: 이웃을 종류 순서로 원 위에 차례로 놓고, 종류가 바뀌는 곳은 한 칸 비움
+    if (shown) {
+      const ORDER = ['proj', 'person', 'tkind', 'tech', 'client', 'domain', 'job'];
+      const list = [...shown].map(id => G.byId[id]).filter(x => x && x.level > 1)
+        .sort((a, b) => (ORDER.indexOf(a.type) + 1 || 99) - (ORDER.indexOf(b.type) + 1 || 99) || a.label.localeCompare(b.label));
+      // 반지름은 아래 선 길이(spread)와 같은 식: 둘이 다르면 서로 당기며 떨림
+      const slots = list.length + new Set(list.map(x => x.type)).size, R = Math.max(130, list.length * 80 / (2 * Math.PI));
+      let slot = 0;
+      list.forEach((x, i) => {
+        if (i && x.type !== list[i - 1].type) slot++;
+        // 같은 종류 안에서 안쪽·바깥쪽 두 줄로 엇갈리고 약간 흔들림 → 딱 맞춘 원이 아니라 덩어리처럼 (이름표도 덜 겹침)
+        const a = -Math.PI / 2 + 2 * Math.PI * (slot++ + (Math.random() - .5) * .3) / slots, r = R * (i % 2 ? .78 : 1.04) * (.95 + Math.random() * .1);
+        x.hidden = false; x.level = 1; x.gx = m.fx + r * Math.cos(a); x.gy = m.fy + r * Math.sin(a);
+      });
+      return;
+    }
     const by = {};
     adj[m.id].filter(x => !x.hidden && x.level > 1).sort((a, b) => wOf(m, b) - wOf(m, a)).forEach(x => (by[x.type] ||= []).push(x));
     const max = Math.max(8, Math.floor(L1_TOTAL / mags.length)), per = Math.max(3, Math.ceil(max / Object.keys(by).length));
@@ -540,7 +566,7 @@ function magnetize(query) {
   // 띠 반지름: 자석 배치 반지름 + 가장 먼 1단계 거리 + 이름표 여백. 처음부터 정해 두고 나중에 다시 흔들지 않음
   G.bandR = (mags.length > 1 ? Math.min(w, h) / 4 : 0) + Math.max(130, ...mags.map(spread)) + 120;
   sim.force('link').links(G.active).distance(l => Math.min(l.source.level, l.target.level) ? 60 : spread(magOf(l)))
-    .strength(l => Math.min(l.source.level, l.target.level) ? .1 : .7);
+    .strength(l => Math.min(l.source.level, l.target.level) ? .1 : G.shown?.[magOf(l).id] ? .15 : .7);  // 서버 이웃은 선을 느슨하게 (자리는 'group' 힘이 잡음)
   useCore(idle ? nodes : nodes.filter(n => n.level < 3));
   sim.force('charge').strength(n => idle ? (hub(n) ? -25 : -1) : n.level < 2 ? -160 : n.level < 3 ? -30 : 0);  // 띠의 노드끼리는 밀지 않음 (띠가 얇게 유지)
   sim.force('collide').radius(n => idle ? n.r + 1.5 : n.level < 3 ? n.room || n.r + 3 : 0).iterations(idle ? 1 : 3);
@@ -566,10 +592,12 @@ function place() {
   const M = 24, vis = G.nodes.filter(n => !n.hidden && (G.idle || n.level < 2) && Number.isFinite(n.x));
   if (!vis.length) { G.tx = G.w / 2; return; }
   if (G.sc?.axes) { G.tx = (G.w - (G.inset || 0)) / 2; if (G.autoFit) G.tk = 1; return; }  // local: 산점도 상자는 이미 보이는 영역 크기
-  const mx = Math.max(...vis.map(n => Math.abs(n.x) + (G.idle ? n.r : (n.room || n.r) + 40)));
-  const my = Math.max(...vis.map(n => Math.abs(n.y) + n.r + 18));
+  // 'group' 힘으로 가는 중인 노드는 지금 자리 대신 갈 자리(gx, gy)로 맞춤: 퍼지기 전에 맞추면 다 퍼진 뒤 화면 밖으로 나감
+  const px = n => n.gx ?? n.x, py = n => n.gy ?? n.y;
+  const mx = Math.max(...vis.map(n => Math.abs(px(n)) + (G.idle ? n.r : (n.room || n.r) + 40)));
+  const my = Math.max(...vis.map(n => Math.abs(py(n)) + n.r + 18));
   const avail = G.w - (G.inset || 0), manual = !G.autoFit && G.tk == null;
-  let k = manual ? G.k : G.idle ? 1 : Math.min(G.sc ? 1 : 1.6, Math.max(.2, Math.min((G.w / 2 - M) / mx, (G.h / 2 - 64) / my)));
+  let k = manual ? G.k : G.idle ? 1 : Math.min(G.sc ? 1 : 1.6, Math.max(.2, Math.min((G.w / 2 - M) / mx, (G.h / 2 - 84) / my)));
   let tx = Math.min(G.w / 2, avail - M - mx * k);
   if (tx - mx * k < M && !manual) { k = Math.max(.2, (avail - 2 * M) / (2 * mx)); tx = avail / 2; }
   G.tx = tx;
@@ -1164,8 +1192,29 @@ function chat(req) {
   else if (r.type === 'query') { G.focusNode = null; q.value = ''; magnetize(''); }  // 집계·결과 없음: 그래프는 대기 화면
   parent.postMessage({ type: 'reply', reply: r }, '*');  // r.type(query·clarify·notice)이 메시지 type 을 덮지 않게 감쌈
 }
+// 서버에서 불러온 관계(노드를 누를 때)를 배경 그래프에 더함. 이미 있는 노드·선은 그대로
+function addRelations({ center, nodes, edges, show }) {
+  const c = G.byId[center];
+  if (!c) return;
+  if (show) (G.shown ||= {})[center] = new Set(show);  // 누른 노드 주변에 보여 줄 이웃 (부모가 관계 종류마다 고른 것)
+  for (const d of nodes) {
+    if (G.byId[d.id]) continue;
+    const n = { id: d.id, label: d.label, type: KIND[d.type] ? d.type : 'tech', alias: [], ring: Math.random(), level: 3, r: 2, hidden: false, x: c.x + (Math.random() - .5) * 40, y: c.y + (Math.random() - .5) * 40 };
+    G.nodes.push(n); G.byId[n.id] = n; G.adj[n.id] = [];
+  }
+  for (const e of edges) {
+    const a = G.byId[e.source], b = G.byId[e.target];
+    if (!a || !b || a === b || G.adj[a.id].includes(b)) continue;
+    G.links.push({ source: a, target: b, w: 1 }); G.adj[a.id].push(b); G.adj[b.id].push(a);
+  }
+  G.nodes.forEach(n => n.deg = G.adj[n.id].length);
+  sim.nodes(G.nodes);
+  // 부모가 보낸 관계 = 지금 볼 노드 (클릭·넘기기·← → 기록). 그 노드를 가운데로 다시 펼침
+  endScatter(); G.focusNode = c; magnetize(q.value);
+}
 addEventListener('message', e => {
   if (e.data?.type === 'chat') return chat(e.data);
+  if (e.data?.type === 'relations') return addRelations(e.data);
   // local: 서버 챗봇 응답의 그래프 (부모 GraphPage 가 services/chat.ts 로 받아 넘김)
   if (e.data?.type === 'result') { if (e.data.graph.nodes.length) showGraphView(e.data.graph); else { endScatter(); G.focusNode = null; q.value = ''; magnetize(''); } return; }
   if (e.data?.type === 'inset') { G.inset = e.data.right; place(); relayoutScatter(); document.getElementById('tools').style.right = G.inset + 16 + 'px'; return; }

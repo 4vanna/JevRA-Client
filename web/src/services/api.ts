@@ -43,6 +43,8 @@ export interface UserResponse {
 interface Options {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
+  /** 쿼리 파라미터. 값이 undefined이거나 빈 문자열이면 보내지 않는다. */
+  query?: Record<string, string | number | boolean | undefined>
   /** false면 토큰 없이 보내고, 401이어도 재발급하지 않는다 (로그인 등) */
   auth?: boolean
 }
@@ -128,12 +130,14 @@ function expire() {
   expiredListeners.forEach(listener => listener())
 }
 
-async function send(path: string, { method = 'GET', body }: Options, token: string | null): Promise<Response> {
+async function send(path: string, { method = 'GET', body, query }: Options, token: string | null): Promise<Response> {
   const headers: Record<string, string> = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
   try {
-    return await fetch(API_BASE_URL + path, {
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(query ?? {})) if (value !== undefined && value !== '') params.set(key, String(value))
+    return await fetch(API_BASE_URL + path + (params.size ? `?${params}` : ''), {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
