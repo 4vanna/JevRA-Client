@@ -33,13 +33,17 @@ const standards = {
   PROJECT: [{ standardId: 'P0079', name: '물류 플랫폼 구축', attributes: { programKey: 'C07_PG01' } }, { standardId: 'P0080', name: '운영', attributes: { programKey: 'C99_PG01' } }],
 }
 const employeeDetails = [
-  { employeeId: 'V026', name: '김철수', currentSkills: [
-    { memberSkillId: 'MS003', skillName: 'Java 개발', techCategory: '백엔드 개발_프로그래밍 언어', proficiency: 3 },
-    { memberSkillId: 'MS999', skillName: '신규 기술', techCategory: '미분류 영역', proficiency: 2 },
+  { employeeId: 'V026', name: '김철수', currentTeam: { teamId: 'T001', name: '플랫폼팀' }, jobSkillsets: [
+    { jobId: 'J01', jobName: 'Project Management', skillsetId: 'SS01', skillsetName: 'Application PM', level: 4 },
+  ], currentSkills: [
+    { memberSkillId: 'MS003', skillName: 'Linux 운영', techCategory: '운영체제·인프라·가상화', standardSkillId: 'S270', proficiency: 3 },
+    { memberSkillId: 'MS999', skillName: '신규 기술', techCategory: '미분류 영역', standardSkillId: null, proficiency: 2 },
   ], participations: [
-    { projectId: 'P0079', projectName: '물류 플랫폼 구축', clients: [{ clientId: 'C07', name: 'SK스퀘어' }], domains: [{ domainId: 'D05', name: '제조' }] },
-    { projectId: 'P0079', projectName: '물류 플랫폼 구축', clients: [{ clientId: 'C07', name: 'SK스퀘어' }], domains: [{ domainId: 'D07', name: '제1금융' }] },
-    { projectId: 'P0080', projectName: '운영', clients: [], domains: [] },
+    { projectId: 'P0079', projectName: '물류 플랫폼 구축', clients: [{ clientId: 'C07', name: 'SK스퀘어' }], domains: [{ domainId: 'D05', name: '제조' }],
+      roles: [{ roleId: 'R01', name: 'PM' }], skills: [{ skillId: 'S270', name: 'Linux' }] },
+    { projectId: 'P0079', projectName: '물류 플랫폼 구축', clients: [{ clientId: 'C07', name: 'SK스퀘어' }], domains: [{ domainId: 'D07', name: '제1금융' }],
+      roles: [{ roleId: 'R02', name: 'PL' }], skills: [{ skillId: 'S270', name: 'Linux' }] },
+    { projectId: 'P0080', projectName: '운영', clients: [], domains: [], roles: [], skills: [] },
   ] },
 ]
 const chatAnswer = { type: 'answer', status: 'OK', message: null,
@@ -113,11 +117,25 @@ function fakeServer() {
     if (pathname === '/api/v1/graph/nodes/PROJECT:P0079/neighbors') return json(200, { nodes: [{ id: 'EMPLOYEE:V174', type: 'EMPLOYEE', label: 'V174' }],
       edges: [{ id: 'y', type: 'PARTICIPATED_IN', source: 'EMPLOYEE:V174', target: 'PROJECT:P0079' }], nextCursor: searchParams.get('cursor') ? null : 'c2' })
     if (pathname === '/api/v1/employees/search' && method === 'POST') {
-      const wanted = data?.filters?.domainIds ?? []
-      const items = wanted.length
-        ? employeeDetails.filter(e => e.participations.some(p => p.domains.some(d => wanted.includes(d.domainId))))
-        : employeeDetails
-      return json(200, { items, applied: { filters: data?.filters ?? {}, target: {} }, unapplied: [], notes: [] })
+      const f = data?.filters ?? {}
+      const items = employeeDetails.filter(e => {
+        if (f.domainIds?.length && !e.participations.some(p => p.domains.some(d => f.domainIds.includes(d.domainId)))) return false
+        if (f.clientIds?.length && !e.participations.some(p => p.clients.some(c => f.clientIds.includes(c.clientId)))) return false
+        if (f.projectIds?.length && !e.participations.some(p => f.projectIds.includes(p.projectId))) return false
+        if (f.jobIds?.length && !e.jobSkillsets.some(js => f.jobIds.includes(js.jobId))) return false
+        if (f.memberSkillIds?.length && !e.currentSkills.some(s => f.memberSkillIds.includes(s.memberSkillId))) return false
+        if (f.skillIds?.length && !e.currentSkills.some(s => f.skillIds.includes(s.standardSkillId))
+          && !e.participations.some(p => p.skills.some(sk => f.skillIds.includes(sk.skillId)))) return false
+        return true
+      })
+      return json(200, { items, applied: { filters: f, target: {} }, unapplied: [], notes: [] })
+    }
+    if (pathname === '/api/v1/employees' && method === 'GET') {
+      const teamId = searchParams.get('teamId')
+      const items = employeeDetails
+        .filter(e => !teamId || e.currentTeam?.teamId === teamId)
+        .map(e => ({ employeeId: e.employeeId, name: e.name, currentTeamId: e.currentTeam?.teamId ?? null, currentTeamName: e.currentTeam?.name ?? null }))
+      return pageOf(items, Object.fromEntries(searchParams))
     }
     if (pathname === '/api/v1/employees/V026' && method === 'GET') return json(200, employeeDetails[0])
     if (pathname === '/api/v1/chat') {
@@ -206,7 +224,7 @@ test('background graph: overview nodes without prefixes, links from participatio
   assert.deepEqual(Object.keys(byId).sort(), ['C07', 'D05', 'D07', 'J01', 'P0079', 'P0080', 'S270', 'V026'])   // 없는 고객사(C99)는 건너뜀, 도메인은 표준 + 참여 이력에서 연결
   assert.equal(byId.D05.t, 'domain')
   assert.equal(byId.D07.l, '제1금융')
-  assert.deepEqual([byId.V026.t, byId.P0079.t, byId.S270.t, byId.P0079.l, byId.S270.l], ['person', 'proj', 'tech', '물류 플랫폼 구축', 'Linux'])
+  assert.deepEqual([byId.V026.t, byId.V026.l, byId.P0079.t, byId.S270.t, byId.P0079.l, byId.S270.l], ['person', '김철수', 'proj', 'tech', '물류 플랫폼 구축', 'Linux'])
   assert.deepEqual({ ...byId.V026.m }, { career: 34.8 })
   assert.deepEqual([...byId.V026.ss.SS01], [3, 5])
   assert.equal(byId.V026.s, 1)     // 끝나지 않은 프로젝트에 참여 중
@@ -222,11 +240,10 @@ test('background graph: overview nodes without prefixes, links from participatio
   assert.equal(graph.domainsOfProjects(std).has('P0080'), false)
 })
 
-test('node relations: counts and properties from the node, up to the limit of one kind across pages, local neighbours, tech categories, domain and person APIs', async () => {
+test('node relations: counts and properties from the node, up to the limit of one kind across pages, local neighbours, tech categories, Swagger ID APIs', async () => {
   const { server, graph } = await loggedIn()
-  assert.equal(graph.hasRelations('proj'), true)
-  assert.equal(graph.hasRelations('domain'), true)
-  assert.equal(graph.hasRelations('job'), false)
+  for (const t of ['person', 'proj', 'tech', 'client', 'domain', 'job', 'team']) assert.equal(graph.hasRelations(t), true, t)
+  assert.equal(graph.hasRelations('cgroup'), false)
   assert.deepEqual(Array.from(graph.RELATION_KINDS.person, k => k.name), ['참여 프로젝트', '보유 기술'])   // 함께 일한 사람은 없음
   const node = await graph.loadNode('P0079', 'proj')
   assert.deepEqual({ ...node.counts }, { EMPLOYEE: 55, PROJECT: 0, SKILL: 0, CLIENT: 1 })
@@ -252,13 +269,49 @@ test('node relations: counts and properties from the node, up to the limit of on
   assert.equal(domRel.projects.nodes[0].clientName, 'SK스퀘어')
   assert.deepEqual(Array.from(domRel.people.nodes, n => [n.id, n.label]), [['V026', '김철수']])
 
-  // 구성원 노드 클릭: 직원 상세 API 한 번으로 다중 도메인 프로젝트와 보유 기술 조회
+  // 직무 노드 클릭: 해당 직무 구성원과 스킬셋·수준 추출
+  const jobRel = await graph.loadJobRelations('J01')
+  assert.deepEqual(plain(server.calls.at(-1).data), { filters: { jobIds: ['J01'] } })
+  assert.deepEqual(plain(jobRel.people.nodes.map(n => [n.id, n.skillsetNames, n.level])), [['V026', ['Application PM'], 4]])
+
+  // 기술 노드 클릭: 표준 기술(S…)은 skillIds로 프로젝트·보유자 함께 조회, 보유 기술(MS…)은 memberSkillIds로 조회
+  const techRel = await graph.loadTechRelations('S270')
+  assert.deepEqual(plain(server.calls.at(-1).data), { filters: { skillIds: ['S270'] } })
+  assert.deepEqual(Array.from(techRel.projects.nodes, n => n.id), ['P0079'])
+  assert.deepEqual(Array.from(techRel.people.nodes, n => [n.id, n.proficiency]), [['V026', 3]])
+  const msRel = await graph.loadTechRelations('MS999')
+  assert.deepEqual(plain(server.calls.at(-1).data), { filters: { memberSkillIds: ['MS999'] } })
+  assert.deepEqual(Array.from(msRel.people.nodes, n => [n.id, n.proficiency]), [['V026', 2]])
+
+  // 고객사 노드 클릭: 도메인 포함 프로젝트·참여 구성원
+  const clientRel = await graph.loadClientRelations('C07')
+  assert.deepEqual(plain(server.calls.at(-1).data), { filters: { clientIds: ['C07'] } })
+  assert.deepEqual(Array.from(clientRel.projects.nodes, n => n.id), ['P0079'])
+  assert.deepEqual([...clientRel.projects.nodes[0].domainIds].sort(), ['D05', 'D07'])
+  assert.deepEqual(Array.from(clientRel.people.nodes, n => n.id), ['V026'])
+
+  // 프로젝트 노드 클릭: 역할 포함 참여자·사용 기술·고객사·도메인
+  const projRel = await graph.loadProjectRelations('P0079')
+  assert.deepEqual(plain(server.calls.at(-1).data), { filters: { projectIds: ['P0079'] } })
+  assert.deepEqual(plain(projRel.people.nodes.map(n => [n.id, n.roleNames.sort()])), [['V026', ['PL', 'PM']]])
+  assert.deepEqual(Array.from(projRel.skills.nodes, n => n.id), ['S270'])
+  assert.deepEqual(Array.from(projRel.clients.nodes, n => n.id), ['C07'])
+  assert.deepEqual(Array.from(projRel.domains.nodes, n => n.id).sort(), ['D05', 'D07'])
+
+  // 팀 노드 클릭: GET /api/v1/employees?teamId=... 로 소속 구성원 조회
+  const teamRel = await graph.loadTeamRelations('T001')
+  assert.deepEqual(plain(server.calls.at(-1).query), { teamId: 'T001', page: '0', size: '100' })
+  assert.deepEqual(Array.from(teamRel.people.nodes, n => [n.id, n.label]), [['V026', '김철수']])
+
+  // 구성원 노드 클릭: 직원 상세 API로 다중 도메인 프로젝트, standardSkillId 통합 보유 기술, 직무, 소속 팀 조회
   const personRel = await graph.loadPersonRelations('V026')
   const p0079 = personRel.projects.nodes.find(n => n.id === 'P0079')
   assert.deepEqual([...p0079.domainIds].sort(), ['D05', 'D07'])
   assert.deepEqual({ ...p0079.domainLabels }, { D05: '제조', D07: '제1금융' })
   assert.equal(p0079.clientName, 'SK스퀘어')
-  assert.deepEqual(Array.from(personRel.skills.nodes, n => [n.id, n.category]), [['MS003', '프로그래밍 언어'], ['MS999', '기타']])
+  assert.deepEqual(Array.from(personRel.skills.nodes, n => [n.id, n.label, n.proficiency]), [['S270', 'Linux', 3], ['MS999', '신규 기술', 2]])
+  assert.deepEqual(Array.from(personRel.jobs.nodes, n => [n.id, n.label]), [['J01', 'Project Management']])
+  assert.deepEqual(Array.from(personRel.team.nodes, n => [n.id, n.label]), [['T001', '플랫폼팀']])
 })
 
 test('standard cache does not keep failed fetches, refreshes on loadGraph, and maps unknown tech kinds to 기타', async () => {
