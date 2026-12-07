@@ -59,6 +59,8 @@ export interface ReviewItem {
   isMock?: boolean
   /** 서버 묶음 판정의 버전. 판정할 때 보내 다른 HR이 먼저 판정했는지 서버가 확인한다. */
   version?: number
+  /** 1순위 후보와 다른 표준에 연결했을 때 그 표준 이름 (서버가 함께 준다) */
+  correctedStandardName?: string
 }
 
 export interface StandardCandidate {

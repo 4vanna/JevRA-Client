@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { getReview, getReviewContexts, ReviewConflictError, submitReview } from '../../services/reviews'
+import { getReview, getReviewContexts, ReviewConflictError, serverReviewAction, submitReview } from '../../services/reviews'
 import { canRegisterStandard, getReviewStandards } from '../../services/standards'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 import { useAuth } from '../../contexts/AuthContext'
@@ -12,7 +12,8 @@ import type { ReviewDetail, SourceRow } from '../../types'
 import styles from './ReviewWorkspace.module.css'
 
 /** onStale: 다른 HR이 먼저 판정했을 때 목록을 새로 불러온다. */
-export function ReviewDetailPanel({ id, registeredId, onSaved, onStale }: { id: string; registeredId: string | null; onSaved: () => void; onStale?: () => void }) {
+/** onSaved(id): 저장한 항목 ID. 한 건짜리는 판정하면 서버가 새 ID를 만들어 바뀐다. onStale: 다른 HR이 먼저 판정했을 때 목록을 새로 불러온다. */
+export function ReviewDetailPanel({ id, registeredId, onSaved, onStale }: { id: string; registeredId: string | null; onSaved: (id: string) => void; onStale?: () => void }) {
   const query = useServiceQuery(useCallback(async () => {
     const item = await getReview(id)
     const [standards, contexts] = item ? await Promise.all([getReviewStandards(item.entityType), getReviewContexts(id, item)]) : [[], []]
@@ -21,13 +22,13 @@ export function ReviewDetailPanel({ id, registeredId, onSaved, onStale }: { id: 
   if (query.loading) return <p role="status">불러오는 중…</p>
   if (query.error) return <RetryState title="검토 상세를 불러오지 못했습니다." onRetry={query.refresh} />
   if (!query.data?.item) return <div><EmptyState>검토 항목을 찾을 수 없습니다.</EmptyState><Link className="btn" to="/hr/review">정규화 검토 목록</Link></div>
-  return <Detail data={query.data as DetailData} registeredId={registeredId} onSaved={() => { query.refresh(); onSaved() }} onStale={onStale} />
+  return <Detail data={query.data as DetailData} registeredId={registeredId} onSaved={savedId => { query.refresh(); onSaved(savedId) }} onStale={onStale} />
 }
 type DetailData = { item: ReviewDetail; standards: string[][]; contexts: Awaited<ReturnType<typeof getReviewContexts>> }
 
 function rowText(row: SourceRow | null) { return row ? Object.entries(row.cells).filter(([, value]) => value && value !== '-').map(([key, value]) => `${key}: ${value.replaceAll('<br>', '\n')}`).join(' / ') : '원문 문맥을 조회할 수 없습니다.' }
 
-function Detail({ data: { item, standards, contexts }, registeredId, onSaved, onStale }: { data: DetailData; registeredId: string | null; onSaved: () => void; onStale?: () => void }) {
+function Detail({ data: { item, standards, contexts }, registeredId, onSaved, onStale }: { data: DetailData; registeredId: string | null; onSaved: (id: string) => void; onStale?: () => void }) {
   const { user } = useAuth()
   const [params] = useSearchParams()
   const registrationParams = new URLSearchParams({ review: item.id })
@@ -46,14 +47,15 @@ function Detail({ data: { item, standards, contexts }, registeredId, onSaved, on
   const matching = standards.filter(row => row.some(value => value.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())))
   const changed = standardId !== currentStandardId(item)
   const newlyRegistered = Boolean(registered && standardId === registeredId)
-  const requiresReason = exclude || (changed && !newlyRegistered)
+  // 서버는 1순위 후보와 다른 표준에 연결(OVERRIDE)하거나 만들지 않을 때 사유를 꼭 받는다. 방금 등록한 표준은 사유를 채워 보낸다.
+  const overrides = serverReviewAction(item, { decision: 'link', standardId }) === 'OVERRIDE'
+  const requiresReason = exclude || ((changed || overrides) && !newlyRegistered)
   const selectedName = standardName(item, standards, standardId)
   async function save(decision: ReviewDecision) {
     if (saving) return
     setSaving(true); setError('')
     try {
-      await submitReview(item.id, { decision, standardId: decision === 'exclude' ? null : standardId, note, actor: user?.name ?? '' })
-      onSaved()
+      onSaved(await submitReview(item.id, { decision, standardId: decision === 'exclude' ? null : standardId, note, actor: user?.name ?? '' }, item))
     } catch (error) {
       setError(error instanceof Error ? error.message : '판정 결과를 저장하지 못했습니다.')
       if (error instanceof ReviewConflictError) onStale?.()

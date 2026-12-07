@@ -27,11 +27,13 @@ export function ReviewListPage() {
     return { items, files }
   }, [fileId]))
   const all = result.data?.items ?? []
+  // 서버 묶음은 만든 시각이 없어(검토 대기면 빈 값) 최신순에서 검토 대기 묶음을 맨 위에 둔다.
+  const recent = (item: { createdAt: string }) => item.createdAt || '\uffff'
   const isMain = (value: EntityType) => (MAIN_ENTITY_TYPES as readonly EntityType[]).includes(value)
   const items = all.filter(item => (!type || (type === 'other' ? !isMain(item.entityType) : type === item.entityType))
     && item.originalText.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
     && (status === 'all' || (status === 'pending' ? item.status === 'pending' : item.status !== 'pending')))
-    .sort((a, b) => sort === 'confidence' ? a.confidence - b.confidence : sort === 'recent' ? b.createdAt.localeCompare(a.createdAt) : b.occurrenceCount - a.occurrenceCount)
+    .sort((a, b) => sort === 'confidence' ? a.confidence - b.confidence : sort === 'recent' ? recent(b).localeCompare(recent(a)) : b.occurrenceCount - a.occurrenceCount)
   const pages = Math.max(1, Math.ceil(items.length / 10))
   const requested = params.get('group') ?? id
   const requestedPage = Math.floor(Math.max(0, items.findIndex(item => item.id === requested)) / 10) + 1
@@ -62,7 +64,7 @@ export function ReviewListPage() {
           </tr>)}</tbody></table></div>}
         <footer className={styles.pagination}><label>정렬 <select value={sort} onChange={event => { setSort(event.target.value); setPage(1) }}><option value="count">발생 건수 많은 순</option><option value="confidence">확신도 낮은 순</option><option value="recent">최신순</option></select></label><span>{currentPage} / {pages} 페이지</span><button className="btn" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>이전</button><button className="btn" disabled={currentPage >= pages} onClick={() => setPage(currentPage + 1)}>다음</button></footer>
       </section>
-      <section className={styles.panel} aria-label="선택 항목 상세">{selected ? <ReviewDetailPanel key={`${selected}:${params.get('standard')}`} id={selected} registeredId={params.get('standard')} onSaved={() => { setParams(selectionParams(selected), { replace: true }); setNotice('판정 결과를 저장했습니다.'); result.refresh() }} onStale={result.refresh} /> : <EmptyState>목록에서 검토할 원문을 선택해 주세요.</EmptyState>}</section>
+      <section className={styles.panel} aria-label="선택 항목 상세">{selected ? <ReviewDetailPanel key={`${selected}:${params.get('standard')}`} id={selected} registeredId={params.get('standard')} onSaved={savedId => { setParams(selectionParams(savedId), { replace: true }); setNotice('판정 결과를 저장했습니다.'); result.refresh() }} onStale={result.refresh} /> : <EmptyState>목록에서 검토할 원문을 선택해 주세요.</EmptyState>}</section>
     </div>
   </div>
 }

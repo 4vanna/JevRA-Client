@@ -64,7 +64,8 @@ export async function getReviewStandards(type: EntityType): Promise<string[][]> 
 }
 
 // 이름과 화면에 있는 칸만으로 서버에 등록할 수 있는 종류. 프로젝트(계약 시작월 등 필수)·보유기술·자격증은 칸이 없어 막는다.
-const SERVER_REGISTRABLE: RegisterCategory[] = ['company', 'skillset', 'skill', 'role', 'domain', 'job', 'grade', 'team']
+// 직무등급은 서버가 G1~G5만 허용하고 이미 다 있어 새로 등록할 수 없다.
+const SERVER_REGISTRABLE: RegisterCategory[] = ['company', 'skillset', 'skill', 'role', 'domain', 'job', 'team']
 const MOCK_REGISTRABLE: RegisterCategory[] = ['company', 'skillset', 'project', 'skill', 'role']
 
 /** 정규화 검토에서 '신규 표준으로 등록'을 보여 줄 종류인지 */

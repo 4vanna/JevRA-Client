@@ -139,7 +139,8 @@ function RegistrationForm({ type, reviewId, original }: { type: RegisterCategory
       ? [value('name'), value('legalName'), value('abbr'), value('group')]
       : skillset ? [value('name'), value('job'), value('scope')]
         : [value('name'), ...additional.map(label => value(label))]
-    if (!fields[0] || ((company || skillset) && !fields[1])) {
+    // 기술은 서버가 '종류'를 꼭 받는다.
+    if (!fields[0] || ((company || skillset || type === 'skill') && !fields[1])) {
       setError('이름과 필수 항목을 입력해 주세요.')
       return
     }
@@ -185,7 +186,7 @@ function RegistrationForm({ type, reviewId, original }: { type: RegisterCategory
             </label>
             <label>표준 역할 범위<textarea className="input" name="scope" placeholder="데이터 플랫폼 설계·구축·운영" /></label>
           </>
-        ) : additional.map(label => <label key={label}>{label}<input className="input" name={label} /></label>)}
+        ) : additional.map((label, index) => <label key={label}>{label}{type === 'skill' && index === 0 && ' · 필수'}<input className="input" name={label} required={type === 'skill' && index === 0} /></label>)}
         {Boolean(query.error) && <RetryState title="표준 목록을 불러오지 못했습니다." onRetry={query.refresh} />}
         <FieldError>{error}</FieldError>
         <div className={styles.filters}>

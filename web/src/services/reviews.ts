@@ -24,7 +24,7 @@ type DecisionStatus = 'AUTO_CONFIRMED' | 'REVIEW_REQUIRED' | 'HR_CONFIRMED' | 'E
 /** 서버 ReviewClusterSummaryItem·ReviewClusterDetailResponse */
 interface ServerCluster {
   clusterId: string; entityType: ServerEntityType; representativeText: string; mentionCount: number
-  status: 'PENDING' | 'CONFIRMED' | 'EXCLUDED'; resolvedStandardId: string | null; version: number; resolvedAt: string | null
+  status: 'PENDING' | 'CONFIRMED' | 'EXCLUDED'; resolvedStandardId: string | null; resolvedStandardName?: string | null; version: number; resolvedAt: string | null
   topSuggestions?: Suggestion[]; suggestions?: Suggestion[]; mentions?: ServerMention[]
 }
 /** 서버 ClusterMentionItem */
@@ -47,6 +47,9 @@ export class ReviewConflictError extends Error {
 }
 const CONFLICTS = ['REVIEW_CLUSTER_VERSION_CONFLICT', 'REVIEW_CLUSTER_ALREADY_RESOLVED', 'REVIEW_CLUSTER_EMPTY', 'DECISION_ALREADY_SUPERSEDED']
 
+// 묶음 상세에서 받은 출처별 원문 행. 원문 문맥을 만들 때 묶음을 다시 읽지 않도록 상세와 함께 둔다.
+const mentionRows = new WeakMap<ReviewDetail, Map<string, SourceRow>>()
+
 const candidatesOf = (suggestions: Suggestion[] | null | undefined): StandardCandidate[] =>
   (suggestions ?? []).map(item => ({ standardId: item.standardId, name: item.name, score: item.probability ?? 0, attrs: {} }))
 const cellsOf = (cells: Record<string, unknown> | null | undefined) =>
@@ -64,11 +67,12 @@ function fromCluster(cluster: ServerCluster): ReviewDetail {
   const status = screenStatus(cluster.status === 'PENDING' ? 'pending' : cluster.status === 'EXCLUDED' ? 'excluded' : 'linked', top, cluster.resolvedStandardId)
   const mentions = cluster.mentions ?? []
   const first = mentions[0]
-  return {
+  const detail: ReviewDetail = {
     id: `c:${cluster.clusterId}`, entityType: ENTITY[cluster.entityType], originalText: cluster.representativeText,
     standardCandidate: top?.name ?? '', standardId: top?.standardId ?? null, confidence: top?.probability ?? 0, status,
     reviewReason: mentions.some(item => item.hrReason === 'NEW') || !top ? 'new' : 'undecidable',
     correctedStandardId: status === 'modified' ? cluster.resolvedStandardId : null,
+    correctedStandardName: status === 'modified' ? cluster.resolvedStandardName ?? undefined : undefined,
     occurrenceCount: cluster.mentionCount, memberIds: [...new Set(mentions.map(item => item.employeeId))],
     sources: mentions.map(item => ({ fileId: item.fileId, line: item.line, rowId: item.sourceRowId, decisionId: item.decisionId })),
     createdAt: cluster.resolvedAt ?? '', reviewedAt: cluster.resolvedAt, version: cluster.version,
@@ -76,6 +80,8 @@ function fromCluster(cluster: ServerCluster): ReviewDetail {
     context: { fileId: first?.fileId ?? '', fileName: first?.fileId ?? '', previousRow: null, nextRow: null,
       row: { rowId: first?.sourceRowId ?? '', line: first?.line ?? 0, cells: cellsOf(first?.sourceRowCells) } },
   }
+  mentionRows.set(detail, new Map(mentions.map(item => [item.decisionId, { rowId: item.sourceRowId, line: item.line, cells: cellsOf(item.sourceRowCells) }])))
+  return detail
 }
 
 function fromDecision(decision: ServerDecision): ReviewDetail {
@@ -91,6 +97,7 @@ function fromDecision(decision: ServerDecision): ReviewDetail {
     confidence: decision.confidence ?? top?.probability ?? 0, status,
     reviewReason: decision.hrReason === 'NEW' || !top ? 'new' : 'undecidable',
     correctedStandardId: status === 'modified' ? decision.standardId : null,
+    correctedStandardName: status === 'modified' ? decision.standardName ?? undefined : undefined,
     occurrenceCount: 1, memberIds: [decision.employeeId],
     sources: [{ fileId: decision.fileId, line, rowId, decisionId: decision.decisionId }],
     createdAt: decision.createdAt, reviewedAt: reviewed ? decision.createdAt : null,
@@ -105,7 +112,9 @@ async function serverSingles(query: Record<string, string> = {}): Promise<Server
     apiFetchAll<ServerDecision>('/api/v1/decisions', { ...query, status: 'REVIEW_REQUIRED' }),
     apiFetchAll<ServerDecision>('/api/v1/decisions', { ...query, method: 'HR' }),
   ])
-  return [...pending, ...reviewed].filter(item => !item.reviewClusterId)
+  // 철회된 판정은 HR이 만든 '검토 대기' 행이라 두 목록에 모두 나온다. 한 번만 쓴다.
+  const unique = new Map([...pending, ...reviewed].map(item => [item.decisionId, item]))
+  return [...unique.values()].filter(item => !item.reviewClusterId)
 }
 
 export async function getReviews(): Promise<ReviewItem[]> {
@@ -133,21 +142,33 @@ export async function getReview(id: string): Promise<ReviewDetail | null> {
   }
 }
 
-/** 경력 파일 하나의 검토 항목. 그 파일의 판정에서 묶음과 한 건짜리 검토를 찾는다. */
+/**
+ * 경력 파일 하나의 검토 결과. 팀장도 보는 읽기 화면이라 HR 전용인 묶음 API를 쓰지 않고 그 파일의 판정만으로 만든다.
+ * 같은 묶음의 판정은 한 줄로 모으고, 이 파일에서 나온 횟수·행을 보여 준다.
+ */
 async function serverFileReviews(fileId: string): Promise<ReviewItem[]> {
   const { items } = await apiFetch<{ items: ServerDecision[] }>(`/api/v1/profile-files/${encodeURIComponent(fileId)}/decisions`)
-  const needsReview = items.filter(item => item.reviewClusterId || item.status === 'REVIEW_REQUIRED' || item.method === 'HR')
-  const clusterIds = [...new Set(needsReview.flatMap(item => item.reviewClusterId ? [item.reviewClusterId] : []))]
-  const clusters = await Promise.all(clusterIds.map(id => apiFetch<ServerCluster>(`/api/v1/review-clusters/${encodeURIComponent(id)}`)))
-  const singles = needsReview.filter(item => !item.reviewClusterId)
-  return [...clusters.map(fromCluster), ...singles.map(fromDecision)]
+  const groups = new Map<string, ServerDecision[]>()
+  for (const item of items.filter(item => item.reviewClusterId || item.status === 'REVIEW_REQUIRED' || item.method === 'HR')) {
+    const key = item.reviewClusterId ? `c:${item.reviewClusterId}` : `d:${item.decisionId}`
+    groups.set(key, [...groups.get(key) ?? [], item])
+  }
+  return [...groups].map(([id, decisions]) => {
+    // 판정이 끝난 행이 있으면 그 결과를, 아니면 검토 대기 행을 대표로 쓴다.
+    const shown = decisions.find(item => item.status !== 'REVIEW_REQUIRED') ?? decisions[0]
+    return { ...fromDecision(shown), id, occurrenceCount: decisions.length, memberIds: [...new Set(decisions.map(item => item.employeeId))],
+      sources: decisions.map(item => ({ fileId: item.fileId, line: item.line ?? 0, rowId: item.sourceRowId ?? '', decisionId: item.decisionId })) }
+  })
 }
 
 export async function getReviewList(fileId?: string) {
   if (!USE_MOCK_AUTH) {
-    const items = fileId ? await serverFileReviews(fileId) : await getReviews()
-    // 서버 묶음·판정은 바뀐 표준의 이름을 따로 주지 않아 ID만 보여 준다.
-    return items.map(item => ({ ...item, correctedStandardName: undefined as string | undefined }))
+    if (fileId) return serverFileReviews(fileId)
+    // 파일을 고르지 않은 전체 검토 목록은 HR만 볼 수 있다. 팀장 등은 빈 목록이다.
+    try { return await getReviews() } catch (error) {
+      if (error instanceof ApiError && error.status === 403) return []
+      throw error
+    }
   }
   const standards = new Map<EntityType, string[][]>()
   const rowsOf = (type: EntityType) => standards.get(type) ?? standards.set(type, isCategory(type) ? readRows(type) : []).get(type)!
@@ -157,27 +178,38 @@ export async function getReviewList(fileId?: string) {
   }))
 }
 
-/** 화면 판정 → 서버 판정. 1순위 후보 그대로면 APPROVE, 다른 표준(신규 등록한 표준 포함)이면 OVERRIDE */
-function serverAction(item: ReviewItem, input: ReviewInput) {
-  if (input.decision === 'exclude') return { action: 'EXCLUDE' }
-  return { action: input.standardId === item.standardId && input.decision === 'link' ? 'APPROVE' : 'OVERRIDE', standardId: input.standardId }
+/** 서버 판정 동작. 1순위 후보 그대로 연결하면 APPROVE, 다른 표준(방금 등록한 표준 포함)이면 OVERRIDE, 만들지 않음은 EXCLUDE */
+export function serverReviewAction(item: Pick<ReviewItem, 'standardId'>, input: Pick<ReviewInput, 'decision' | 'standardId'>): 'APPROVE' | 'OVERRIDE' | 'EXCLUDE' {
+  if (input.decision === 'exclude') return 'EXCLUDE'
+  return input.decision === 'link' && input.standardId === item.standardId ? 'APPROVE' : 'OVERRIDE'
 }
 
-export async function submitReview(id: string, input: ReviewInput): Promise<void> {
+/**
+ * 판정을 저장하고, 저장한 항목의 ID를 돌려준다. 한 건짜리는 서버가 새 판정 ID를 만들어 바뀐다.
+ * loaded: 화면에서 보고 있던 항목. 그 버전으로 보내야 다른 HR이 먼저 판정했을 때 서버가 막는다.
+ */
+export async function submitReview(id: string, input: ReviewInput, loaded?: ReviewDetail): Promise<string> {
   if (USE_MOCK_AUTH) {
     saveReview(id, input)
     // 이 판정으로 검토 대기가 모두 끝난 경력 파일은 처리 상태를 이어서 갱신한다.
     completeReviewedFiles([...new Set((mockReviewDetails[id]?.sources ?? []).map(source => source.fileId))])
-    return
+    return id
   }
-  const item = await getReview(id)
+  const item = loaded ?? await getReview(id)
   if (!item) throw new ReviewConflictError('검토 항목을 찾을 수 없어요. 목록을 새로 불러왔어요.')
   reviewAction(item, input)   // 사유 필수 등 화면 규칙을 서버에 보내기 전에 한 번 더 확인한다.
-  const body = { ...serverAction(item, input), ...(input.note.trim() ? { reason: input.note.trim() } : {}) }
+  const action = serverReviewAction(item, input)
+  // 서버는 OVERRIDE·EXCLUDE에 사유를 꼭 받는다. 방금 등록한 표준에 연결할 때는 사유를 따로 받지 않아 채워 보낸다.
+  const reason = input.note.trim() || (input.decision === 'register' ? '신규 표준 등록' : '')
+  const body = { action, ...(action !== 'EXCLUDE' && { standardId: input.standardId }), ...(reason && { reason }) }
   const serverId = encodeURIComponent(id.slice(2))
   try {
-    if (id.startsWith('c:')) await apiFetch(`/api/v1/review-clusters/${serverId}/resolve`, { method: 'POST', body: { ...body, expectedVersion: item.version } })
-    else await apiFetch(`/api/v1/decisions/${serverId}/reviews`, { method: 'POST', body })
+    if (id.startsWith('c:')) {
+      await apiFetch(`/api/v1/review-clusters/${serverId}/resolve`, { method: 'POST', body: { ...body, expectedVersion: item.version } })
+      return id
+    }
+    const saved = await apiFetch<{ decisionId: string }>(`/api/v1/decisions/${serverId}/reviews`, { method: 'POST', body })
+    return `d:${saved.decisionId}`
   } catch (error) {
     if (error instanceof ApiError && error.code && CONFLICTS.includes(error.code)) {
       throw new ReviewConflictError('다른 HR이 먼저 판정한 항목이에요. 목록을 새로 불러왔어요.', { cause: error })
@@ -185,6 +217,9 @@ export async function submitReview(id: string, input: ReviewInput): Promise<void
     throw error
   }
 }
+
+/** 판정 이력이 '신규 등록'을 따로 기록하는지. 서버는 신규 등록 뒤 연결을 표준 변경(OVERRIDE)과 같이 저장한다. */
+export const historyTracksRegistration = USE_MOCK_AUTH
 
 export interface ReviewHistoryEntry extends ReviewHistory {
   key: string
@@ -196,7 +231,8 @@ export interface ReviewHistoryEntry extends ReviewHistory {
 /** 서버 HR 판정 → 이력 한 줄. 묶음 판정은 표기마다 판정이 생기므로 같은 묶음·같은 시각은 한 줄로 합친다. */
 function serverHistory(decisions: ServerDecision[]): ReviewHistoryEntry[] {
   const groups = new Map<string, ServerDecision[]>()
-  for (const item of decisions) {
+  // 철회(WITHDRAW)로 생긴 '검토 대기' 행은 판정이 아니라 뺀다.
+  for (const item of decisions.filter(item => item.status !== 'REVIEW_REQUIRED')) {
     const key = item.reviewClusterId ? `c:${item.reviewClusterId}:${item.createdAt.slice(0, 19)}` : `d:${item.decisionId}`
     groups.set(key, [...groups.get(key) ?? [], item])
   }
@@ -240,14 +276,13 @@ export interface ReviewContext {
   nextRow: SourceRow | null
 }
 
-/** 서버: 표기가 나온 원문 행. 앞뒤 행은 따로 주지 않아 비운다. 파일 이름은 경력 파일 상세에서 찾는다. */
+/** 서버: 표기가 나온 원문 행(묶음 상세에서 받아 둔 것). 앞뒤 행은 따로 주지 않아 비운다. 파일 이름은 경력 파일 상세에서 찾는다. */
 async function serverContexts(detail: ReviewDetail): Promise<ReviewContext[]> {
   const fileIds = [...new Set(detail.sources.map(source => source.fileId))]
   const files = new Map(await Promise.all(fileIds.map(async id => [id, (await getProfileFile(id).catch(() => null))?.name ?? id] as const)))
-  const cluster = detail.id.startsWith('c:') ? await apiFetch<ServerCluster>(`/api/v1/review-clusters/${encodeURIComponent(detail.id.slice(2))}`) : null
+  const rows = mentionRows.get(detail)
   return detail.sources.map(source => {
-    const mention = cluster?.mentions?.find(item => item.decisionId === source.decisionId)
-    const row: SourceRow = mention ? { rowId: mention.sourceRowId, line: mention.line, cells: cellsOf(mention.sourceRowCells) } : detail.context.row
+    const row = rows?.get(source.decisionId) ?? detail.context.row
     return { fileId: source.fileId, fileName: files.get(source.fileId) ?? source.fileId, line: source.line, row, previousRow: null, nextRow: null }
   })
 }
