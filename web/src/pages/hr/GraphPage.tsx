@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from 'react'
 import styles from './GraphPage.module.css'
 import { RecCard, ScenarioAnswer, type Card } from './GraphScenario'
 import { ReplyCard, type Option, type Reply } from './GraphView'
@@ -6,7 +6,8 @@ import { SCENARIO_Q, scenarioGraph } from './scenarioData'
 import { LevelAnswer } from './SkillLevel'
 import { LEVEL, LEVEL_Q, type LevelResult } from './skillLevelData'
 import { askChat, newConversation } from '../../services/chat'
-import { clientsOfProjects, domainNames, hasRelations, loadGraph, loadNode, loadRelations, localNeighbors, RELATION_KINDS, techCategories, type RelationKind, type Relations } from '../../services/graph'
+import { clientsOfProjects, domainNames, domainsOfProjects, hasRelations, loadClientRelations, loadDomainRelations, loadGraph, loadJobRelations, loadNode, loadPersonRelations, loadProjectRelations, loadRelations, loadTeamRelations, loadTechRelations, localNeighbors, RELATION_KINDS, techCategories, type Relations } from '../../services/graph'
+import { FALLBACK_TECH_CATEGORY } from '../../config/techCategories'
 import { USE_MOCK_AUTH } from '../../config/api'
 import { Icon } from '../../components/Icon'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
@@ -21,10 +22,13 @@ type Message = { role: 'user' | 'bot'; text?: string; scenario?: boolean; level?
 type Item = { node: Relations['nodes'][number]; edge: Relations['edges'][number] }
 type Kind = { name: string; total: number; items: Item[] }
 type Rel = { id: string; type: string; label: string; kinds: Kind[]; loading: boolean; error?: boolean }
-// 대분류 하나: 그 분류의 기술. '그 외' 는 기술 대신 나머지 대분류 노드들(subgroups)
-type Group = { center: Item['node']; name: string; items: Item[]; subgroups?: Item[]; unit: string }
+// 대분류 하나: 그 분류의 기술·프로젝트. '그 외' 는 대신 나머지 대분류 노드들(subgroups)
+type Group = { center: Item['node']; name: string; type: string; items: Item[]; subgroups?: Item[]; unit: string }
 const LIMIT = 20, GROUP_MAX = 30, TOP_GROUPS = 8, HISTORY_MAX = 20, TRAIL = 5   // LIMIT: 종류당 보여 줄 이웃, GROUP_MAX: 대분류 하나에 펼칠 기술, TRAIL: 왼쪽에 보여 줄 최근 기록 수
-const NODE_COLOR: Record<string, string> = { person: '#16a34a', proj: '#3f3f3f', tech: '#2f6fed', client: '#7c3aed', tkind: '#1e3a8a' }
+const NODE_COLOR: Record<string, string> = {
+  person: '#16a34a', proj: '#3f3f3f', tech: '#2f6fed', client: '#7c3aed',
+  domain: '#db2777', job: '#0d9488', team: '#475569', role: '#b45309', tkind: '#1e3a8a',
+}
 const itemsOf = (r: Relations, center: string): Item[] => r.nodes.filter(n => n.id !== center).map(node => ({ node,
   edge: r.edges.find(e => (e.source === center && e.target === node.id) || (e.target === center && e.source === node.id)) ?? { source: center, target: node.id, type: '' } }))
 // 기록에서 앞뒤 두 노드가 서로의 이웃이면 선으로 잇는다 (관계없는 노드로 건너뛰면 선 없이)
@@ -143,53 +147,72 @@ export function GraphPage() {
   useEffect(() => { askRef.current = ask })
 
   // 배경 노드 클릭 → 관계 종류마다 이웃을 LIMIT 개까지 불러와 iframe 에 보냄. id 가 null 이면 선택 해제
-  // 기술 이웃은 끝까지 받아 개별 기술 대신 '기술 대분류' 노드로 묶어 보여 준다 (누르면 그 분류의 기술만 펼침)
+  // 기술·프로젝트 이웃은 대분류·도메인·고객사 묶음 노드로 보여 준다 (누르면 그 묶음의 이웃만 펼침)
   const expandRef = useRef<((id: string | null, type: string, label: string) => void) | null>(null)
-  const cats = useServiceQuery(useCallback(() => USE_MOCK_AUTH ? Promise.resolve(new Map<string, string>()) : techCategories(), []))
-  const groups = useRef(new Map<string, Group>())   // 대분류 노드 ID → 누른 노드와 그 분류의 기술 (서버를 다시 부르지 않고 펼침)
+  const groups = useRef(new Map<string, Group>())   // 대분류 노드 ID → 누른 노드와 그 분류의 이웃 (서버를 다시 부르지 않고 펼침)
   function show(r: Rel) { // iframe: 그 노드를 가운데로, 주변에 보여 줄 이웃만
     const items = r.kinds.flatMap(k => k.items)
     frame.current?.contentWindow?.postMessage({ type: 'relations', center: r.id, nodes: items.map(x => x.node), edges: items.map(x => x.edge), show: items.map(x => x.node.id) }, '*')
   }
   // 이웃 묶기 (묶음 노드를 누르면 그 묶음의 이웃만 펼침)
-  // tech: 기술 분류 10개(고정) · domain: 프로젝트 도메인 10개(고정) · client: 고객사 (많은 TOP_GROUPS 곳 + '그 외')
-  const domains = useServiceQuery(useCallback(() => USE_MOCK_AUTH ? Promise.resolve(new Map<string, string>()) : domainNames(), []))
+  // tech: 기술 분류 10개(+ '기타') · domain: 프로젝트 도메인 10개(다중 도메인 포함) · client: 고객사 (많은 TOP_GROUPS 곳 + '그 외')
   const projectClients = useMemo(() => graph.data ? clientsOfProjects(graph.data) : new Map<string, { id: string; label: string }>(), [graph.data])
-  function groupBy(center: Item['node'], list: Item[], how: 'tech' | 'domain' | 'client'): Kind {
-    const keyOf = (it: Item) => how === 'tech' ? cats.data?.get(it.node.id) ?? '기타'
-      : how === 'domain' ? domains.data?.get(it.node.domainIds?.[0] ?? '') ?? '도메인 미상'
-      : projectClients.get(it.node.id)?.label ?? '고객사 미상'
+  const projectDomains = useMemo(() => graph.data ? domainsOfProjects(graph.data) : new Map<string, string[]>(), [graph.data])
+  type GroupMaps = { catMap?: Map<string, string>; domainMap?: Map<string, string> }
+  function groupBy(center: Item['node'], list: Item[], how: 'tech' | 'domain' | 'client' | 'skillset' | 'role', { catMap, domainMap }: GroupMaps = {}): Kind {
+    const keysOf = (it: Item): string[] => {
+      if (how === 'tech') return [catMap?.get(it.node.id) ?? it.node.category ?? FALLBACK_TECH_CATEGORY]
+      if (how === 'domain') {
+        const ids = it.node.domainIds?.length ? it.node.domainIds : projectDomains.get(it.node.id) ?? []
+        const names = [...new Set(ids.map(d => domainMap?.get(d) ?? it.node.domainLabels?.[d]).filter((x): x is string => Boolean(x)))]
+        return names.length ? names : ['도메인 미상']
+      }
+      if (how === 'skillset') return it.node.skillsetNames?.length ? it.node.skillsetNames : ['스킬셋 미지정']
+      if (how === 'role') return it.node.roleNames?.length ? it.node.roleNames : ['역할 미상']
+      return [it.node.clientName ?? projectClients.get(it.node.id)?.label ?? '고객사 미상']
+    }
     const by = new Map<string, Item[]>()
-    for (const it of list) by.set(keyOf(it), [...(by.get(keyOf(it)) ?? []), it])
+    for (const it of list) {
+      for (const key of keysOf(it)) by.set(key, [...(by.get(key) ?? []), it])
+    }
     const pf = graph.data?.nodes.find(n => n.id === center.id)?.pf ?? {}
-    const order = (a: Item, b: Item) => (how === 'tech' ? (pf[b.node.id] ?? 0) - (pf[a.node.id] ?? 0) : 0) || a.node.label.localeCompare(b.node.label)
-    const prefix = how === 'tech' ? 'tcat' : 'pcat', unit = how === 'tech' ? '기술' : '프로젝트'
-    const type = { tech: 'tkind', domain: 'domain', client: 'client' }[how], kindName = { tech: '기술 분류', domain: '도메인별 프로젝트', client: '고객사별 프로젝트' }[how]
+    const order = (a: Item, b: Item) =>
+      (how === 'tech' ? (b.node.proficiency ?? pf[b.node.id] ?? 0) - (a.node.proficiency ?? pf[a.node.id] ?? 0)
+        : how === 'skillset' ? (b.node.level ?? 0) - (a.node.level ?? 0) : 0)
+      || a.node.label.localeCompare(b.node.label)
+    const prefix = { tech: 'tcat', domain: 'pcat', client: 'pcat', skillset: 'scat', role: 'rcat' }[how]
+    const unit = { tech: '기술', domain: '프로젝트', client: '프로젝트', skillset: '구성원', role: '참여자' }[how]
+    const type = { tech: 'tkind', domain: 'domain', client: 'client', skillset: 'job', role: 'role' }[how]
+    const kindName = { tech: '기술 분류', domain: '도메인별 프로젝트', client: '고객사별 프로젝트', skillset: '스킬셋별 구성원', role: '역할별 참여자' }[how]
     const node = (id: string, label: string): Item => ({ node: { id, type, label }, edge: { source: center.id, target: id, type: 'GROUP' } })
     const all = [...by].sort((a, b) => b[1].length - a[1].length).map(([name, items]) => {
       const id = `${prefix}:${center.id}:${name}`
-      groups.current.set(id, { center, name, items: [...items].sort(order), unit })
+      groups.current.set(id, { center, name, type, items: [...items].sort(order), unit })
       return node(id, `${name} (${items.length})`)
     })
-    // 분류·도메인은 10개로 정해져 있어 다 보여 주고, 고객사만 많으면 접음
+    // 분류·도메인·스킬셋·역할은 개수가 적당해 다 보여 주고, 고객사만 많으면 접음
     if (how !== 'client' || all.length <= TOP_GROUPS + 1) return { name: kindName, total: list.length, items: all }
     const rest = all.slice(TOP_GROUPS), restId = `${prefix}:${center.id}:__rest`
     const restItems = rest.flatMap(r => groups.current.get(r.node.id)!.items)
-    groups.current.set(restId, { center, name: '그 외', items: restItems, subgroups: rest, unit })
+    groups.current.set(restId, { center, name: '그 외', type, items: restItems, subgroups: rest, unit })
     return { name: kindName, total: list.length, items: [...all.slice(0, TOP_GROUPS), node(restId, `그 외 ${rest.length}곳 (${restItems.length})`)] }
   }
-  function openGroup(id: string) { // 대분류 노드: 그 분류의 기술(GROUP_MAX 개까지) + 원래 노드
+  function openGroup(id: string) { // 대분류 노드: 그 분류의 이웃(GROUP_MAX 개까지) + 원래 노드
     const g = groups.current.get(id)
     if (!g) return false
     relTurn.current++
-    const inner = g.subgroups ?? g.items.slice(0, GROUP_MAX)   // '그 외' 는 나머지 분류 노드, 나머지는 그 분류의 기술
-    const next: Rel = { id, type: g.unit === '기술' ? 'tkind' : 'client', label: `${g.center.label} › ${g.name}`, loading: false, kinds: [
+    const inner = g.subgroups ?? g.items.slice(0, GROUP_MAX)   // '그 외' 는 나머지 분류 노드, 나머지는 그 분류의 이웃
+    const next: Rel = { id, type: g.type, label: `${g.center.label} › ${g.name}`, loading: false, kinds: [
       { name: `${g.name} ${g.unit}`, total: g.items.length, items: inner.map(it => ({ node: it.node, edge: { source: id, target: it.node.id, type: 'IN_CATEGORY' } })) },
       { name: g.center.label, total: 1, items: [{ node: g.center, edge: { source: id, target: g.center.id, type: 'HAS_CATEGORY' } }] },
     ] }
     setRel(next)
     show(next)
     return true
+  }
+  function mergeItems(primary: Item[], fallback: Item[]): Item[] {
+    const seen = new Set(primary.map(it => it.node.id))
+    return [...primary, ...fallback.filter(it => !seen.has(it.node.id))]
   }
   async function expandNode(id: string | null, type: string, label: string, focus = false) {
     if (id && openGroup(id)) return
@@ -199,24 +222,82 @@ export function GraphPage() {
     setRel(loading)
     if (focus) show(loading)   // 기록에서 다시 불러올 때: 받기 전엔 그 노드만
     try {
-      const kinds = RELATION_KINDS[type], center = { id, type, label }
-      // 구성원의 기술·참여 프로젝트는 끝까지 받아 묶음 노드로 (기술 대분류, 고객사)
-      const grouped = (k: RelationKind) => k.nodeType === 'SKILL' || (type === 'person' && k.nodeType === 'PROJECT')
-      const [node, ...lists] = await Promise.all([loadNode(id, type), ...kinds.map(k => loadRelations(id, type, k, grouped(k) ? Infinity : LIMIT))])
-      const list: Kind[] = kinds.map((k, i) => grouped(k) ? groupBy(center, itemsOf(lists[i], id), k.nodeType === 'SKILL' ? 'tech' : 'domain')
-        : { name: k.name, total: node.counts[k.nodeType] ?? 0, items: itemsOf(lists[i], id).slice(0, LIMIT) })
-      // 배경 그래프에 있는 관계: 기술 → 그 기술을 쓴 프로젝트, 프로젝트 → 사용 기술(대분류로)
-      const local = graph.data && ({ tech: ['proj', '사용 프로젝트'], proj: ['tech', '사용 기술'] } as Record<string, [string, string]>)[type]
-      if (local && graph.data) {
-        const found = itemsOf(localNeighbors(graph.data, id, local[0]), id)
-        list.unshift(groupBy(center, found, local[0] === 'tech' ? 'tech' : 'client'))   // 배경 그래프 프로젝트엔 도메인이 없어 고객사로
-      }
-      // 프로젝트 도메인: 서버 관계에 없어 노드 속성(domainIds)으로
-      const domainIds = (node.properties.domainIds ?? []) as string[]
-      if (type === 'proj' && domainIds.length) {
-        const names = await domainNames()
-        list.push({ name: '도메인', total: domainIds.length,
-          items: domainIds.map(d => ({ node: { id: d, type: 'domain', label: names.get(d) ?? d }, edge: { source: id, target: d, type: 'IN_DOMAIN' } })) })
+      const center = { id, type, label }
+      const list: Kind[] = []
+      if (type === 'domain') {
+        const { projects, people } = await loadDomainRelations(id)
+        const projItems = itemsOf(projects, id)
+        if (projItems.length) list.push(groupBy(center, projItems, 'client'))
+        const peopleItems = itemsOf(people, id)
+        if (peopleItems.length) list.push({ name: '참여 구성원', total: peopleItems.length, items: peopleItems.slice(0, LIMIT) })
+      } else if (type === 'job') {
+        const { people } = await loadJobRelations(id)
+        const peopleItems = itemsOf(people, id)
+        if (peopleItems.length) list.push(groupBy(center, peopleItems, 'skillset'))
+      } else if (type === 'team') {
+        const { people } = await loadTeamRelations(id)
+        const peopleItems = itemsOf(people, id)
+        if (peopleItems.length) list.push({ name: '소속 구성원', total: peopleItems.length, items: peopleItems.slice(0, LIMIT) })
+      } else if (type === 'person') {
+        // 직원 상세 API 1회 호출로 참여 프로젝트(다중 도메인·고객사), 통합 보유 기술(standardSkillId 우선), 직무, 소속 팀을 받는다.
+        const [{ projects, skills, jobs, team }, catMap, domainMap] = await Promise.all([loadPersonRelations(id), techCategories(), domainNames()])
+        const projItems = itemsOf(projects, id)
+        if (projItems.length) list.push(groupBy(center, projItems, 'domain', { domainMap }))
+        const skillItems = itemsOf(skills, id)
+        if (skillItems.length) list.push(groupBy(center, skillItems, 'tech', { catMap }))
+        const jobItems = itemsOf(jobs, id)
+        if (jobItems.length) list.push({ name: '직무', total: jobItems.length, items: jobItems })
+        const teamItems = itemsOf(team, id)
+        if (teamItems.length) list.push({ name: '소속 팀', total: teamItems.length, items: teamItems })
+      } else if (type === 'tech') {
+        const [{ projects, people }, domainMap] = await Promise.all([loadTechRelations(id), domainNames()])
+        const localProjs = graph.data ? itemsOf(localNeighbors(graph.data, id, 'proj'), id) : []
+        const projItems = mergeItems(itemsOf(projects, id), localProjs)
+        if (projItems.length) {
+          const hasDomains = projItems.some(it => it.node.domainIds?.length || projectDomains.has(it.node.id))
+          list.push(groupBy(center, projItems, hasDomains ? 'domain' : 'client', { domainMap }))
+        }
+        const peopleItems = itemsOf(people, id)
+        if (peopleItems.length) list.push({ name: '보유·경험 구성원', total: peopleItems.length, items: peopleItems.slice(0, LIMIT) })
+      } else if (type === 'client') {
+        const [{ projects, people }, domainMap] = await Promise.all([loadClientRelations(id), domainNames()])
+        const localProjs = graph.data ? itemsOf(localNeighbors(graph.data, id, 'proj'), id) : []
+        const projItems = mergeItems(itemsOf(projects, id), localProjs)
+        if (projItems.length) {
+          const hasDomains = projItems.some(it => it.node.domainIds?.length || projectDomains.has(it.node.id))
+          list.push(hasDomains ? groupBy(center, projItems, 'domain', { domainMap }) : { name: '프로젝트', total: projItems.length, items: projItems.slice(0, LIMIT) })
+        }
+        const peopleItems = itemsOf(people, id)
+        if (peopleItems.length) list.push({ name: '참여 구성원', total: peopleItems.length, items: peopleItems.slice(0, LIMIT) })
+      } else if (type === 'proj') {
+        const [{ people, skills, clients, domains }, catMap, domainMap] = await Promise.all([loadProjectRelations(id), techCategories(), domainNames()])
+        const localTechs = graph.data ? itemsOf(localNeighbors(graph.data, id, 'tech'), id) : []
+        const skillItems = mergeItems(itemsOf(skills, id), localTechs)
+        if (skillItems.length) list.push(groupBy(center, skillItems, 'tech', { catMap }))
+        const peopleItems = itemsOf(people, id)
+        if (peopleItems.length) {
+          const hasRoles = peopleItems.some(it => it.node.roleNames?.length)
+          list.push(hasRoles ? groupBy(center, peopleItems, 'role') : { name: '참여자', total: peopleItems.length, items: peopleItems.slice(0, LIMIT) })
+        }
+        const clientItems = itemsOf(clients, id)
+        if (clientItems.length) list.push({ name: '고객사', total: clientItems.length, items: clientItems })
+        const domainItems = itemsOf(domains, id)
+        if (domainItems.length) list.push({ name: '도메인', total: domainItems.length, items: domainItems })
+        // 참여 이력이 없는 프로젝트는 기존 그래프 노드 API로 보완
+        if (!peopleItems.length && !clientItems.length && !domainItems.length) {
+          const kinds = RELATION_KINDS.proj
+          const [node, ...lists] = await Promise.all([loadNode(id, type), ...kinds.map(k => loadRelations(id, type, k, LIMIT))])
+          for (let i = 0; i < kinds.length; i++) {
+            const k = kinds[i]
+            list.push({ name: k.name, total: node.counts[k.nodeType] ?? 0, items: itemsOf(lists[i], id).slice(0, LIMIT) })
+          }
+          const propDomains = Array.isArray(node.properties.domainIds) ? (node.properties.domainIds as string[]) : []
+          const domainIds = propDomains.length ? propDomains : (projectDomains.get(id) ?? [])
+          if (domainIds.length) {
+            list.push({ name: '도메인', total: domainIds.length,
+              items: domainIds.map(d => ({ node: { id: d, type: 'domain', label: domainMap?.get(d) ?? d }, edge: { source: id, target: d, type: 'IN_DOMAIN' } })) })
+          }
+        }
       }
       if (mine !== relTurn.current) return
       const next: Rel = { id, type, label, loading: false, kinds: list.filter(k => k.items.length) }

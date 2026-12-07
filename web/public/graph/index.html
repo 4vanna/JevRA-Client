@@ -361,8 +361,8 @@ function drawCenteredText(ctx, text, x, y) {
   ctx.fillText(text, x, y + (Number.isFinite(offset) ? offset : 0));
 }
 // 관계 종류별 선 색 (양 끝 노드 종류로 정함)
-const REL = { 'person-proj': ['참여', '#16a34a'], 'job-person': ['직무', '#0d9488'], 'person-tech': ['보유 기술', '#2f6fed'], 'proj-tech': ['사용 기술', '#60a5fa'],
-  'client-proj': ['고객사', '#7c3aed'], 'domain-proj': ['도메인', '#db2777'],
+const REL = { 'person-proj': ['참여', '#16a34a'], 'job-person': ['직무', '#0d9488'], 'job-job': ['스킬셋', '#0d9488'], 'person-tech': ['보유 기술', '#2f6fed'], 'proj-tech': ['사용 기술', '#60a5fa'],
+  'client-proj': ['고객사', '#7c3aed'], 'domain-proj': ['도메인', '#db2777'], 'proj-role': ['역할', '#b45309'],
   'cgroup-client': ['고객사 그룹', '#4c1d95'], 'tech-tkind': ['기술 분류', '#1e3a8a'],
   'person-role': ['역할', '#b45309'], 'person-time': ['투입 가능', '#0891b2'], 'person-team': ['팀원', '#475569'], 'client-person': ['고객사 경험', '#7c3aed'], 'domain-person': ['도메인 경험', '#db2777'] };
 const relOf = l => { const a = l.source.type, b = l.target.type; return REL[a < b ? a + '-' + b : b + '-' + a] || ['관계', '#94a3b8']; };
@@ -540,8 +540,8 @@ function initGraph() {
       else { scSelect(drag); if (G.sc.result) parent.postMessage({ type: 'pick', id: drag.sc.id }, '*'); }
     }
     else if (!moved) {  // 배경 노드도 클릭 가능 (시나리오 중이면 시나리오를 닫고 그 노드로)
-      // 관계가 오기 전엔 노드만 (기술 대분류 'tcat:…'·고객사 묶음 'pcat:…' 노드도 부모가 펼침)
-      if (window.LIVE && (['person', 'proj', 'tech', 'client'].includes(drag.type) || /^[tp]cat:/.test(drag.id))) (G.shown ||= {})[drag.id] = new Set();
+      // 관계가 오기 전엔 노드만 (기술·프로젝트·스킬셋·역할 묶음 노드도 부모가 펼침)
+      if (window.LIVE && (['person', 'proj', 'tech', 'client', 'domain', 'job', 'team'].includes(drag.type) || /^[tpsr]cat:/.test(drag.id))) (G.shown ||= {})[drag.id] = new Set();
       G.focusNode = drag; magnetize(q.value);
       parent.postMessage({ type: 'expand', id: drag.id, nodeType: drag.type, label: drag.label }, '*');  // 부모가 서버에서 관계를 불러와 'relations' 로 돌려줌
     }
@@ -585,8 +585,8 @@ function magnetize(query) {
   clearScenario(); G.bandR = null;
   const { nodes, links, adj, w, h } = G;
   const terms = query.split(/[\s,]+/).filter(Boolean).map(t => t.toLowerCase());
-  // 묶음 노드(기술 분류·도메인·고객사로 묶은 'tcat:'·'pcat:')는 그 노드를 볼 때만 (지나간 묶음이 대기 화면에 쌓이지 않게)
-  nodes.forEach(n => { n.hidden = (n.type === 'person' && !S.showBusy && n.busy) || /^[tp]cat:/.test(n.id); n.level = 3; n.via = null; n.gx = n.gy = null; });
+  // 묶음 노드(기술·도메인·고객사·스킬셋·역할 묶음)는 그 노드를 볼 때만 (지나간 묶음이 대기 화면에 쌓이지 않게)
+  nodes.forEach(n => { n.hidden = (n.type === 'person' && !S.showBusy && n.busy) || /^[tpsr]cat:/.test(n.id); n.level = 3; n.via = null; n.gx = n.gy = null; });
   // 표준명 부분일치 또는 자유기술 표기 변형 일치(정규화) → 자석
   let mags = G.focusNode ? [G.focusNode] : nodes.filter(n => n.type !== 'person' && terms.some(t => {
     if (n.label.toLowerCase().includes(t)) return true;
@@ -612,7 +612,7 @@ function magnetize(query) {
     // 카드의 숫자와 화면이 같도록, 참여중 구성원 숨김 설정과 상관없이 보여 줌
     // 종류끼리 모이게: 이웃을 종류 순서로 원 위에 차례로 놓고, 종류가 바뀌는 곳은 한 칸 비움
     if (shown) {
-      const ORDER = ['proj', 'person', 'tkind', 'tech', 'client', 'domain', 'job'];
+      const ORDER = ['proj', 'person', 'tkind', 'tech', 'client', 'domain', 'job', 'role', 'team'];
       const list = [...shown].map(id => G.byId[id]).filter(x => x && x.level > 1)
         .sort((a, b) => (ORDER.indexOf(a.type) + 1 || 99) - (ORDER.indexOf(b.type) + 1 || 99) || a.label.localeCompare(b.label));
       // 반지름은 아래 선 길이(spread)와 같은 식: 둘이 다르면 서로 당기며 떨림
