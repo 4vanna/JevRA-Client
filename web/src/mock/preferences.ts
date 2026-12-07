@@ -8,3 +8,4 @@ export function readSidebarClosed(): boolean {
 export function saveSidebarClosed(closed: boolean) {
   try { localStorage.setItem(SIDEBAR_KEY, closed ? '1' : '0') } catch { /* 기억만 못 할 뿐 토글은 동작 */ }
 }
+

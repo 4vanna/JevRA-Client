@@ -10,6 +10,12 @@
   max-width: 420px; padding: 14px 18px; border-radius: var(--r-card);
   background: var(--primary); color: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
 }
+/* 오른쪽 밖에서 밀려 들어오고, 닫힐 때 오른쪽 밖으로 다시 나간다 */
+.toast { animation: toastIn 240ms cubic-bezier(.2, .8, .2, 1); }
+.leaving { animation: toastOut 200ms ease-in forwards; }
+@keyframes toastIn { from { transform: translateX(calc(100% + 32px)); opacity: 0; } }
+@keyframes toastOut { to { transform: translateX(calc(100% + 32px)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .toast, .leaving { animation: none; } }
 .toast :global(.fi) { margin-top: 3px; flex: none; }
 .toastTitle { font-weight: 700; }
 /* 쌓이는 토스트: 묶음만 화면에 고정하고 각 토스트는 그 안에 세로로 놓는다 */

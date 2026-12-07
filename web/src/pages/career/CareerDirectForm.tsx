@@ -4,7 +4,7 @@ import { sections, type Section } from '../../config/careerFields'
 import { type Category } from '../../config/standards'
 import { useAuth } from '../../contexts/AuthContext'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
-import { RetryState, Toast, ToastStack } from '../../components/Feedback'
+import { EmptyState, RetryState, Toast, ToastStack } from '../../components/Feedback'
 import { Modal } from '../../components/Modal'
 import { getStandards } from '../../services/standards'
 import { CareerFileError, getCareer, getCareerDraft, saveCareerDraft, getCareerTemplate, submitCareerTemplate, sameMarkdownMessage, type CareerDraft } from '../../services/career'
@@ -38,6 +38,7 @@ export function CareerDirectForm({ userId, revisionId }: { userId: string; revis
   }, [userId]))
   if (query.loading) return <p role="status">경력 입력 정보를 불러오는 중…</p>
   if (!query.data) return <RetryState title="경력 입력 정보를 불러오지 못했습니다." onRetry={query.refresh} />
+  if (query.data.record.unlinked) return <><h1 className="page-title">경력 입력</h1><EmptyState>계정에 팀원 번호가 연결되지 않았어요. HR에 문의해 주세요.</EmptyState></>
   return <TemplateForm userId={userId} revisionId={revisionId} {...query.data} />
 }
 

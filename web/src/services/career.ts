@@ -1,12 +1,102 @@
 import * as local from '../mock/career'
 import { managerReports } from '../mock/accounts'
+import { USE_MOCK_AUTH } from '../config/api'
+import { ApiError, apiFetch, apiFetchAll } from './api'
 import type { User } from '../types'
 import type { CareerEntries } from '../config/careerFields'
 import { careerTemplate, parseCareerTemplate, populatedEntries, submissionMarkdown } from '../domain/careerTemplate'
 import { CareerSubmitError, CareerValidationError, SameCareerError, trimDateFields, validateCareerEntries } from '../domain/careerValidation'
-import { approvedMarkdown, currentSubmission, deletionTargets, hasCareerRows, statusOf, type CareerRecord, type DeletionTarget, type Submission, type CareerDraft, type CareerImportResult } from '../domain/career'
+import { approvedMarkdown, currentSubmission, deletionTargets, hasCareerRows, statusOf, type CareerRecord, type CareerStatus, type DeletionTarget, type Processing, type StageStatus, type Submission, type CareerDraft, type CareerImportResult } from '../domain/career'
+
+/** 서버 제출 상태. RESUBMITTED는 보완 요청 뒤 다시 내서 닫힌 건이다. */
+type ServerSubmissionStatus = 'SUBMITTED' | 'REVISION_REQUESTED' | 'RESUBMITTED' | 'APPROVED_TO_HR'
+/** 팀장 승인(HR 전송) 뒤 정규화·그래프 반영이 어디까지 왔는지 */
+type ReflectionStatus = 'NOT_STARTED' | 'PROCESSING' | 'COMPLETED' | 'FAILED'
+
+/** 서버 ProfileSubmissionListItem. 상세(ProfileSubmissionDetailResponse)에는 제출한 md가 더 있다. */
+interface ServerSubmission {
+  submissionId: string
+  status: ServerSubmissionStatus
+  revisionReason: string | null
+  levelGrantReason: string | null
+  submittedAt: string
+  approvedAt: string | null
+  reflectionStatus: ReflectionStatus
+  markdown?: string
+}
+
+/** 서버 LatestMarkdownResponse. 검토 중인 제출이 있으면 그 md, 없으면 승인된 md다. */
+interface LatestMarkdown {
+  employeeId: string
+  source: 'SUBMISSION' | 'APPROVED' | 'NONE'
+  submissionId: string | null
+  markdown: string | null
+}
+
+const SERVER_STATUSES: Record<Exclude<ServerSubmissionStatus, 'RESUBMITTED'>, CareerStatus> = {
+  SUBMITTED: 'pending', REVISION_REQUESTED: 'revision', APPROVED_TO_HR: 'approved',
+}
+
+/** 팀원 화면은 반영 완료 여부만 보므로 단계별 상태는 반영 상태에서 대략 만든다. */
+function toProcessing(reflection: ReflectionStatus): Processing | undefined {
+  const stages = (first: StageStatus, rest: StageStatus) => ({ normalize: first, hrReview: rest, store: rest, graph: rest })
+  if (reflection === 'COMPLETED') return { stages: stages('done', 'done'), retries: 0 }
+  if (reflection === 'PROCESSING') return { stages: stages('running', 'waiting'), retries: 0 }
+  if (reflection === 'FAILED') return { stages: stages('failed', 'waiting'), retries: 0 }
+  return undefined
+}
+
+/** 서버가 받은 md가 경력 템플릿 형식이 아니면 입력창을 채우지 않는다. */
+function entriesOf(markdown: string | null | undefined) {
+  if (!markdown) return {}
+  try { return parseCareerTemplate(markdown) } catch { return {} }
+}
+
+function toSubmission(item: ServerSubmission, markdown = item.markdown): Submission | null {
+  if (item.status === 'RESUBMITTED') return null
+  const status = SERVER_STATUSES[item.status]
+  return {
+    id: item.submissionId, kind: 'direct', template: true, createdAt: item.submittedAt, status,
+    entries: entriesOf(markdown), ...(markdown !== undefined && { markdown }),
+    ...(item.revisionReason && { revisionReason: item.revisionReason }),
+    ...(item.levelGrantReason && { levelReason: item.levelGrantReason }),
+    ...(item.approvedAt && { approvedAt: item.approvedAt }),
+    ...(status === 'approved' && { processing: toProcessing(item.reflectionStatus) }),
+  }
+}
+
+const isSubmission = (item: Submission | null): item is Submission => item !== null
+
+/** 계정에 팀원 번호가 연결되지 않아 경력 기능을 쓸 수 없다. */
+export class CareerNotLinkedError extends Error {
+  name = 'CareerNotLinkedError'
+}
+const isNotLinked = (error: unknown) => error instanceof ApiError && error.code === 'USER_EMPLOYEE_NOT_LINKED'
+
+/**
+ * 제출 목록에는 md가 없어 검토 중인 제출의 md는 최신 md 조회로 채운다.
+ * 승인된 경력은 최신 md가 승인본이면 그대로 쓰고, 검토 중인 제출이 있으면 따로 읽는다.
+ */
+async function getServerCareer(): Promise<CareerRecord> {
+  const [items, latest] = await Promise.all([
+    apiFetchAll<ServerSubmission>('/api/v1/profile-submissions/me'),
+    apiFetch<LatestMarkdown>('/api/v1/profiles/me/latest-markdown'),
+  ])
+  const approved = latest.source === 'SUBMISSION'
+    ? (await apiFetch<{ markdown: string | null }>(`/api/v1/employees/${encodeURIComponent(latest.employeeId)}/profile`)).markdown
+    : latest.markdown
+  const submissions = items.map(item => toSubmission(item,
+    latest.source === 'SUBMISSION' && item.submissionId === latest.submissionId ? latest.markdown ?? undefined : undefined)).filter(isSubmission)
+  return { entries: {}, submissions, registered: entriesOf(approved) }
+}
 
 export async function getCareer(userId: string): Promise<CareerRecord> {
+  if (!USE_MOCK_AUTH) {
+    try { return await getServerCareer() } catch (error) {
+      if (isNotLinked(error)) return { entries: {}, submissions: [], registered: {}, unlinked: true }
+      throw error
+    }
+  }
   return structuredClone(local.readCareer(userId))
 }
 
@@ -21,6 +111,15 @@ const submissionViews = (record: CareerRecord): SubmissionView[] =>
   record.submissions.map(submission => ({ submission, deletions: deletionTargets(submission, record) }))
 
 export async function getSubmissionView(userId: string, id: string): Promise<SubmissionView | null> {
+  if (!USE_MOCK_AUTH) {
+    try {
+      const submission = toSubmission(await apiFetch<ServerSubmission>(`/api/v1/profile-submissions/${encodeURIComponent(id)}`))
+      return submission && { submission, deletions: [] }
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null
+      throw error
+    }
+  }
   return submissionViews(await getCareer(userId)).find(view => view.submission.id === id) ?? null
 }
 
@@ -49,13 +148,16 @@ export async function sendToHr(userId: string, id: string, levelReason: string):
   return structuredClone(local.sendToHr(userId, id, requiredReason(levelReason, '레벨 부여 사유를 입력해 주세요.')))
 }
 
-/** 아직 확인하지 않은 보완 요청 */
+/**
+ * 아직 다시 제출하지 않은 보완 요청. 확인했다고 사라지지 않고, 다시 제출해야 빠진다.
+ * 팀원 번호가 없는 계정이면 CareerNotLinkedError를 던져 더 확인하지 않게 한다.
+ */
 export async function getRevisionNotices(userId: string): Promise<Submission[]> {
-  return (await getCareer(userId)).submissions.filter(item => statusOf(item) === 'revision' && item.revisionSeen === false)
-}
-
-export async function markRevisionNoticesSeen(userId: string, ids: string[]): Promise<void> {
-  local.markRevisionsSeen(userId, ids)
+  const submissions = USE_MOCK_AUTH ? (await getCareer(userId)).submissions
+    : (await apiFetchAll<ServerSubmission>('/api/v1/profile-submissions/me', { status: 'REVISION_REQUESTED' }).catch(error => {
+      throw isNotLinked(error) ? new CareerNotLinkedError('계정에 팀원 번호가 연결되지 않았습니다.') : error
+    })).map(item => toSubmission(item)).filter(isSubmission)
+  return submissions.filter(item => statusOf(item) === 'revision')
 }
 
 /** 로그인해 있는 동안 새 보완 요청을 다시 확인하는 간격 */
@@ -68,15 +170,8 @@ const REVISION_CHECK_MS = 30_000
  */
 export function watchRevisionNotices(userId: string, onCheck: () => void): () => void {
   const timer = setInterval(onCheck, REVISION_CHECK_MS)
-  const stop = local.onCareerChange(userId, onCheck)
+  const stop = USE_MOCK_AUTH ? local.onCareerChange(userId, onCheck) : () => {}
   return () => { clearInterval(timer); stop() }
-}
-
-/** 로그인 중에 새로 온 보완 요청. 이미 알린 건(known)은 빼고, 돌려준 건은 토스트로 알리므로 확인 처리해 다음 접속 모달에 다시 띄우지 않는다. */
-export async function takeNewRevisionNotices(userId: string, known: readonly string[]): Promise<Submission[]> {
-  const fresh = (await getRevisionNotices(userId)).filter(item => !known.includes(item.id))
-  if (fresh.length) local.markRevisionsSeen(userId, fresh.map(item => item.id))
-  return fresh
 }
 
 /** approved: 비교 기준인 승인된 최신 md. 없으면 첫 제출이다. */
@@ -141,6 +236,7 @@ export async function importCareerMarkdown(file: { name: string; size: number; t
 }
 
 export const sameMarkdownMessage = '승인된 경력과 내용이 같아요. 바뀐 내용이 있을 때 제출해 주세요.'
+const pendingMessage = '승인 대기 중인 제출이 있어요. 팀장 검토가 끝난 뒤 다시 제출해 주세요.'
 
 /**
  * 입력창 전체를 md 하나로 만들어 제출한다. 한 번에 한 건만 제출할 수 있어 승인 대기 중에는 막고,
@@ -149,7 +245,7 @@ export const sameMarkdownMessage = '승인된 경력과 내용이 같아요. 바
 export async function submitCareerTemplate(userId: string, draft: CareerDraft): Promise<void> {
   const record = await getCareer(userId)
   const current = currentSubmission(record)
-  if (current && statusOf(current) === 'pending') throw new CareerSubmitError('승인 대기 중인 제출이 있어요. 팀장 검토가 끝난 뒤 다시 제출해 주세요.')
+  if (current && statusOf(current) === 'pending') throw new CareerSubmitError(pendingMessage)
   const entries = trimDateFields(populatedEntries(draft.entries))
   if ((entries.profile?.length ?? 0) > 1) throw new CareerSubmitError('프로필 요약은 한 행만 입력해 주세요.')
   if (!hasCareerRows(entries)) throw new CareerSubmitError('제출할 경력을 입력해 주세요.')
@@ -157,5 +253,24 @@ export async function submitCareerTemplate(userId: string, draft: CareerDraft): 
   if (invalid) throw new CareerValidationError(invalid)
   const markdown = submissionMarkdown(entries)
   if (markdown === approvedMarkdown(record)) throw new SameCareerError(sameMarkdownMessage)
+  if (!USE_MOCK_AUTH) {
+    await submitServerMarkdown(markdown)
+    // 서버는 이미 제출을 받았으므로 임시 저장을 지우지 못해도 제출 실패로 알리지 않는다.
+    try { local.clearCareerDraft(userId) } catch { /* 다음 입력 때 승인 대기로 잠겨 남은 초안은 쓰이지 않는다 */ }
+    return
+  }
   local.saveTemplateSubmission(userId, { entries, markdown, importInfo: draft.importInfo, revisionId: current?.id })
+}
+
+/** 보완 요청 뒤 재제출도 같은 API다. 서버가 보완 요청 건을 닫고 새 제출을 만든다. 임시 저장은 서버에 없어 브라우저에 둔다. */
+async function submitServerMarkdown(markdown: string): Promise<void> {
+  try {
+    await apiFetch('/api/v1/profile-submissions', { method: 'POST', body: { markdown } })
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error
+    if (error.code === 'SUBMISSION_IDENTICAL_TO_APPROVED') throw new SameCareerError(sameMarkdownMessage)
+    if (error.code === 'SUBMISSION_ALREADY_PENDING') throw new CareerSubmitError(pendingMessage)
+    if (error.code === 'PAYLOAD_TOO_LARGE') throw new CareerSubmitError('경력 내용이 1MB를 넘어 제출할 수 없어요. 내용을 줄여 다시 제출해 주세요.')
+    throw error
+  }
 }

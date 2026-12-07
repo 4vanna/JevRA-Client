@@ -131,6 +131,12 @@ export function saveCareerDraft(userId: string, draft: CareerDraft) {
   storeCareer(userId, record.entries, record.submissions, draft)
 }
 
+/** 서버에 제출한 뒤 이 기기의 임시 저장을 지운다. */
+export function clearCareerDraft(userId: string) {
+  const record = readCareer(userId)
+  storeCareer(userId, record.entries, record.submissions, null)
+}
+
 /** md 전체 제출을 저장한다. 서버 연동 후에는 승인 전 md를 제출 건 데이터에 두고, HR 전송 때 정식 md로 저장한다. */
 export function saveTemplateSubmission(userId: string, draft: CareerDraft & { markdown: string }) {
   const record = readCareer(userId)
@@ -209,11 +215,6 @@ export function onCareerChange(userId: string, listener: () => void): () => void
   const handle = (event: StorageEvent) => { if (event.key === storageKey(userId)) listener() }
   window.addEventListener('storage', handle)
   return () => window.removeEventListener('storage', handle)
-}
-
-export function markRevisionsSeen(userId: string, ids: string[]) {
-  const { entries, submissions } = readCareer(userId)
-  storeCareer(userId, entries, submissions.map(row => ids.includes(row.id) ? { ...row, revisionSeen: true } : row))
 }
 
 /** HR 재처리는 승인 상태와 md를 바꾸지 않는다. 과거 버전을 다시 처리해 최신 등록 경력을 덮어쓰지 않는다. */
