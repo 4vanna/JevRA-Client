@@ -6,10 +6,10 @@ import { getRefreshToken } from './session'
 
 const ROLES: Record<string, UserRole> = { HR: 'hr', PM: 'pm', TEAM_LEAD: 'manager', EMPLOYEE: 'employee' }
 
-function toUser({ id, name, role, employeeId }: UserResponse): User {
+function toUser({ id, name, role, employeeId, team }: UserResponse): User {
   if (!Object.hasOwn(ROLES, role)) throw new Error(`Unknown role: ${role}`)
   // 화면 데이터는 구성원 ID(예: V072) 기준이다. 연결되지 않은 계정만 계정 번호를 쓴다.
-  return { id: employeeId ?? String(id), name, role: ROLES[role] }
+  return { id: employeeId ?? String(id), name, role: ROLES[role], team: team?.name ?? null }
 }
 
 /** 로그인. 이메일이나 비밀번호가 틀리면 ApiError(401), 연결하지 못하면 NetworkError */

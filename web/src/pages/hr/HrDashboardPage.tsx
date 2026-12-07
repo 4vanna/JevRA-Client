@@ -179,7 +179,7 @@ export function HrDashboardPage() {
               setParams({}, { replace: true })
               throw new Error('Demo directory failure')
             }
-            await updateUser(editedUser.id, value)
+            await updateUser(editedUser, value)
             directoryQuery.refresh()
             setEditing(null)
             setChanged(true)

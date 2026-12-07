@@ -4,6 +4,8 @@ export interface User {
   id: string
   name: string
   role: UserRole
+  /** 소속 팀 이름. 팀이 없으면 null */
+  team?: string | null
 }
 
 export interface ListResponse<T> {

@@ -23,9 +23,9 @@ function fakeServer() {
     return { accessToken: `access-${n}`, tokenType: 'Bearer', expiresIn: 1800, refreshToken: `refresh-${n}`, user: server.user }
   }
   server.fetch = async (url, { method, headers, body }) => {
-    const { pathname } = new URL(url)
+    const { pathname, searchParams } = new URL(url)
     const data = body ? JSON.parse(body) : undefined
-    server.calls.push({ method, pathname, headers, data })
+    server.calls.push({ method, pathname, query: Object.fromEntries(searchParams), headers, data })
     await new Promise(resolve => setTimeout(resolve))
     if (server.down) throw new TypeError('fetch failed')
     if (pathname === '/api/v1/auth/login') {
@@ -47,6 +47,8 @@ function fakeServer() {
     }
     if (!server.access.has(headers.Authorization?.replace('Bearer ', ''))) return new Response('', { status: 401 })
     if (pathname === '/api/v1/forbidden') return new Response('', { status: 403 })
+    const routed = server.route?.({ method, pathname, query: Object.fromEntries(searchParams), data })
+    if (routed) return routed
     return json(200, server.user)
   }
   server.callsTo = name => server.calls.filter(call => call.pathname === name).length
@@ -62,8 +64,11 @@ function app(server, store = new Map()) {
   const cache = new Map([
     [path.resolve(root, 'config/api.ts'), { API_BASE_URL: 'http://api.test', USE_MOCK_AUTH: false }],
     [path.resolve(root, 'mock/auth.ts'), {}],
+    [path.resolve(root, 'mock/directory.ts'), {}],
+    [path.resolve(root, 'mock/accounts.ts'), {}],
+    [path.resolve(root, 'mock/standards.ts'), {}],
   ])
-  const context = vm.createContext({ sessionStorage, fetch: server.fetch, AbortSignal, console, Error, SyntaxError })
+  const context = vm.createContext({ sessionStorage, fetch: server.fetch, AbortSignal, URLSearchParams, structuredClone, console, Error, SyntaxError })
   function load(filename) {
     if (cache.has(filename)) return cache.get(filename)
     const exports = {}
@@ -75,7 +80,8 @@ function app(server, store = new Map()) {
       exports, specifier => load(path.resolve(path.dirname(filename), `${specifier}.ts`)))
     return exports
   }
-  return { auth: load(path.resolve(root, 'services/auth.ts')), api: load(path.resolve(root, 'services/api.ts')), store }
+  const service = name => load(path.resolve(root, `services/${name}.ts`))
+  return { auth: service('auth'), api: service('api'), users: service('users'), standards: service('standards'), store }
 }
 
 async function loggedIn() {
@@ -89,7 +95,7 @@ test('login maps the server user and sends the bearer token afterwards', async (
   const server = fakeServer()
   const { auth, store } = app(server)
   const user = await auth.login(' pm@sk.com ', 'right')
-  assert.deepEqual({ ...user }, { id: 'V072', name: '홍길동', role: 'pm' })
+  assert.deepEqual({ ...user }, { id: 'V072', name: '홍길동', role: 'pm', team: null })
   assert.deepEqual(server.calls[0].data, { email: 'pm@sk.com', password: 'right' })
   assert.equal(server.calls[0].headers.Authorization, undefined)
   assert.equal(store.get(KEY), 'refresh-1')
@@ -233,4 +239,72 @@ test('a request from the previous login never uses the next login', async () => 
   assert.equal(auth.hasSession(), true)
   assert.equal((await auth.getMe()).id, 'V072')
   assert.ok(server.refresh.has(store.get(KEY)))
+})
+
+// HR 사용자 관리 (API-061~063) · 표준 목록 (API-009)
+const adminUser = (userId, extra = {}) => ({
+  userId, email: `u${userId}@sk.com`, name: `사용자${userId}`, role: 'EMPLOYEE', employeeId: `V${userId}`,
+  team: { id: 'T001', name: '플랫폼팀' }, job: { id: 'J01', name: '개발' }, position: '팀원', createdAt: '2026-12-01T00:00:00Z', ...extra,
+})
+
+function pageOf(items, { page = '0', size = '20' }) {
+  const start = Number(page) * Number(size)
+  return json(200, { items: items.slice(start, start + Number(size)), page: Number(page), size: Number(size), totalElements: items.length })
+}
+
+test('the HR user list reads every page and keeps team and job IDs next to their names', async () => {
+  const { server, users } = await loggedIn()
+  const rows = Array.from({ length: 130 }, (_, i) => adminUser(i + 1))
+  rows[0] = adminUser(1, { role: 'TEAM_LEAD', team: null, job: null, position: null, employeeId: null })
+  server.route = ({ pathname, query }) => pathname === '/api/v1/admin/users' ? pageOf(rows, query) : undefined
+  const list = await users.getUsers()
+  assert.equal(list.length, 130)
+  assert.deepEqual({ ...list[0] }, { id: '1', name: '사용자1', team: '', teamId: null, job: '', jobId: null, title: '', role: 'manager' })
+  assert.deepEqual({ ...list[1] }, { id: '2', name: '사용자2', team: '플랫폼팀', teamId: 'T001', job: '개발', jobId: 'J01', title: '팀원', role: 'employee' })
+  assert.deepEqual(server.calls.filter(call => call.pathname === '/api/v1/admin/users').map(call => call.query), [{ page: '0', size: '100' }, { page: '1', size: '100' }])
+})
+
+test('saving a user sends only the changed fields in server terms, and deleting sends DELETE', async () => {
+  const { server, users } = await loggedIn()
+  let rows = [adminUser(7)]
+  server.route = ({ method, pathname, query, data }) => {
+    if (pathname === '/api/v1/admin/users') return pageOf(rows, query)
+    if (pathname === '/api/v1/admin/users/7' && method === 'PATCH') {
+      rows = [adminUser(7, { role: data.role ?? 'EMPLOYEE', ...(data.teamId && { team: { id: data.teamId, name: '데이터팀' } }) })]
+      return json(200, rows[0])
+    }
+    if (pathname === '/api/v1/admin/users/7' && method === 'DELETE') { rows = []; return new Response(null, { status: 204 }) }
+  }
+  const [before] = await users.getUsers()
+  const afterRole = await users.updateUser(before, { ...before, role: 'manager' })
+  assert.deepEqual(server.calls.at(-2).data, { role: 'TEAM_LEAD' })
+  assert.equal(afterRole[0].role, 'manager')
+  await users.updateUser(afterRole[0], { ...afterRole[0], team: '데이터팀', teamId: 'T002' })
+  assert.deepEqual(server.calls.at(-2).data, { teamId: 'T002' })
+  assert.equal((await users.updateUser(before, null)).length, 0)
+  assert.equal(server.calls.at(-2).method, 'DELETE')
+})
+
+test('server error codes reach the screen with the server message', async () => {
+  const { server, users } = await loggedIn()
+  server.route = ({ method }) => method === 'DELETE' ? json(400, { status: 400, detail: '자기 자신은 삭제할 수 없습니다.', code: 'CANNOT_DELETE_SELF' }) : undefined
+  await assert.rejects(users.updateUser({ id: '1', name: '나', team: '', teamId: null, job: '', jobId: null, title: '', role: 'hr' }, null),
+    { name: 'ApiError', status: 400, code: 'CANNOT_DELETE_SELF', message: '자기 자신은 삭제할 수 없습니다.' })
+})
+
+test('team and job choices come from the standard list with their IDs', async () => {
+  const { server, standards } = await loggedIn()
+  server.route = ({ pathname, query }) => pathname === '/api/v1/standard-entities'
+    ? pageOf([{ type: 'TEAM', standardId: 'T001', name: '플랫폼팀', attributes: {}, activeAliasCount: 0 }], query) : undefined
+  assert.deepEqual([...await standards.getStandardOptions('team')].map(option => ({ ...option })), [{ id: 'T001', name: '플랫폼팀' }])
+  assert.deepEqual(server.calls.at(-1).query, { type: 'TEAM', page: '0', size: '100' })
+})
+
+test('my team name comes with my account information', async () => {
+  const server = fakeServer()
+  server.user = { ...users.pm, team: { id: 'T001', name: '플랫폼팀' } }
+  const { auth } = app(server)
+  assert.equal((await auth.login('pm@sk.com', 'right')).team, '플랫폼팀')
+  server.user = { ...users.pm, team: null }
+  assert.equal((await auth.getMe()).team, null)
 })

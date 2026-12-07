@@ -22,7 +22,8 @@ function app() {
     },
     removeItem: key => store.delete(key),
   }
-  const cache = new Map()
+  // 서버 주소 설정은 import.meta를 읽어 여기서 불러올 수 없다. 이 파일은 서버 없는 목업 모드만 확인한다.
+  const cache = new Map([[path.resolve(root, 'config/api.ts'), { API_BASE_URL: 'http://api.test', USE_MOCK_AUTH: true }]])
   const context = vm.createContext({ localStorage, structuredClone, crypto, console, URLSearchParams })
   function load(relative) {
     const filename = path.resolve(root, relative)
@@ -68,9 +69,9 @@ test('empty datasets stay empty, login remains available, reads return independe
   const first = await a.users.getUsers()
   first[0].name = 'changed in view'
   assert.equal((await a.users.getUsers())[0].name, '테스트')
-  await a.users.updateUser('u1', { ...(await a.users.getUsers())[0], role: 'pm' })
+  await a.users.updateUser((await a.users.getUsers())[0], { ...(await a.users.getUsers())[0], role: 'pm' })
   assert.equal((await a.users.getUsers())[0].role, 'pm')
-  await a.users.updateUser('u1', null)
+  await a.users.updateUser((await a.users.getUsers())[0], null)
   assert.equal((await a.users.getUsers()).length, 0)
 })
 
@@ -85,7 +86,7 @@ test('legacy PM permissions migrate to roles without losing user fields; explici
   const users = await a.users.getUsers()
   assert.deepEqual(users.map(row => row.role), ['employee', 'pm', 'manager'])
   for (const role of ['employee', 'manager', 'pm', 'hr']) {
-    await a.users.updateUser('V015', { ...users[0], role })
+    await a.users.updateUser(users[0], { ...users[0], role })
     const saved = (await a.users.getUsers())[0]
     assert.equal(saved.role, role)
     for (const [field, value] of Object.entries(base)) assert.equal(saved[field], value)
@@ -95,7 +96,7 @@ test('legacy PM permissions migrate to roles without losing user fields; explici
   assert.equal(persisted.some(row => Object.hasOwn(row, 'pm')), false)
   assert.equal(persisted[1].role, 'pm')
   assert.equal(persisted[2].role, 'manager')
-  await a.users.updateUser('V015', { ...(await a.users.getUsers())[0], team: '새 팀', job: '새 직무', title: '팀장' })
+  await a.users.updateUser((await a.users.getUsers())[0], { ...(await a.users.getUsers())[0], team: '새 팀', job: '새 직무', title: '팀장' })
   assert.equal((await a.users.getUsers())[0].role, 'hr')
   assert.equal((await a.users.getUsers())[0].team, '새 팀')
 })
@@ -105,7 +106,7 @@ test('directory roles apply on next login without mutating an existing session o
   const row = { id: 'V023', name: '권한 테스트', team: '팀', job: '직무', title: '팀원', role: 'pm' }
   a.store.set('jevra.hr.directory', JSON.stringify([row]))
   const session = await a.auth.login('pm', 'anything')
-  await a.users.updateUser(row.id, { ...row, role: 'manager' })
+  await a.users.updateUser(row, { ...row, role: 'manager' })
   assert.equal(session.role, 'pm')
   assert.equal((await a.auth.login('pm', 'anything')).role, 'manager')
   assert.equal((await a.auth.login('hr', 'anything')).role, 'hr')
@@ -120,12 +121,12 @@ test('invalid roles and failed directory writes preserve the last saved user', a
   const row = { id: 'V015', name: '오류 테스트', team: '팀', job: '직무', title: '팀원', role: 'employee' }
   const saved = JSON.stringify([row])
   a.store.set('jevra.hr.directory', saved)
-  await assert.rejects(a.users.updateUser(row.id, { ...row, role: 'admin' }), /Invalid user role/)
-  await assert.rejects(a.users.updateUser('missing', row), /Missing user/)
+  await assert.rejects(a.users.updateUser(row, { ...row, role: 'admin' }), /Invalid user role/)
+  await assert.rejects(a.users.updateUser({ ...row, id: 'missing' }, row), /Missing user/)
   assert.equal(a.store.get('jevra.hr.directory'), saved)
   a.failWrites()
-  await assert.rejects(a.users.updateUser(row.id, { ...row, role: 'hr' }), /Storage unavailable/)
-  await assert.rejects(a.users.updateUser(row.id, null), /Storage unavailable/)
+  await assert.rejects(a.users.updateUser(row, { ...row, role: 'hr' }), /Storage unavailable/)
+  await assert.rejects(a.users.updateUser(row, null), /Storage unavailable/)
   assert.equal((await a.users.getUsers())[0].role, 'employee')
   assert.equal(a.store.get('jevra.hr.directory'), saved)
   a.store.set('jevra.hr.directory', JSON.stringify([{ ...row, role: 'admin', pm: true }]))
