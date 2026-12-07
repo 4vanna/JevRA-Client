@@ -5,16 +5,21 @@ import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from './sess
 
 const TIMEOUT = 15_000
 
-/** 서버가 오류로 응답했다. message는 화면에 그대로 보여 줄 수 있다. code는 서버 오류 종류(예: CANNOT_DELETE_SELF)다. */
+/**
+ * 서버가 오류로 응답했다. message는 화면에 그대로 보여 줄 수 있다. code는 서버 오류 종류(예: CANNOT_DELETE_SELF)다.
+ * details는 오류와 함께 온 나머지 값(예: 겹친 표준의 existingStandardId)이다.
+ */
 export class ApiError extends Error {
   readonly status: number
   readonly code?: string
+  readonly details: Record<string, unknown>
 
-  constructor(status: number, message: string, code?: string) {
+  constructor(status: number, message: string, code?: string, details: Record<string, unknown> = {}) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.details = details
   }
 }
 
@@ -187,6 +192,9 @@ async function send(path: string, { method = 'GET', body, query }: Options, toke
   }
 }
 
+// 서버 오류(ProblemDetail)의 기본 칸. 나머지는 ApiError.details로 넘긴다.
+const PROBLEM_FIELDS = new Set(['type', 'title', 'status', 'detail', 'instance', 'code'])
+
 async function parse<T>(response: Response): Promise<T> {
   let data: unknown
   try {
@@ -197,9 +205,11 @@ async function parse<T>(response: Response): Promise<T> {
   }
   if (response.ok) return data as T
   // 서버 오류는 ProblemDetail 형식이고, 401·403은 본문이 없을 수 있다.
-  const { detail, code } = (data ?? {}) as { detail?: unknown; code?: unknown }
+  const body = (data ?? {}) as Record<string, unknown>
+  const { detail, code } = body
+  const details = Object.fromEntries(Object.entries(body).filter(([key]) => !PROBLEM_FIELDS.has(key)))
   throw new ApiError(response.status, typeof detail === 'string' && detail ? detail : defaultMessage(response.status),
-    typeof code === 'string' && code ? code : undefined)
+    typeof code === 'string' && code ? code : undefined, details)
 }
 
 function defaultMessage(status: number): string {

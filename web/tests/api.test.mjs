@@ -798,7 +798,10 @@ function standardServer(server, items) {
   server.route = ({ method, pathname, query, data }) => {
     if (pathname !== '/api/v1/standard-entities') return undefined
     if (method === 'POST') {
-      if ((items[data.type] ?? []).some(item => item.name === data.name)) return json(409, { status: 409, detail: '이미 있음', code: 'STANDARD_ENTITY_DUPLICATE' })
+      // 서버 PR #154: 띄어쓰기·기호를 빼고 비교하고, 겹친 표준을 알려 준다.
+      const key = name => name.toLowerCase().replace(/[^0-9a-z가-힣+#&.]/g, '')
+      const existing = (items[data.type] ?? []).find(item => key(item.name) === key(data.name))
+      if (existing) return json(409, { status: 409, detail: '이미 있음', code: 'STANDARD_ENTITY_DUPLICATE', existingStandardId: existing.standardId, existingName: existing.name })
       const created = { type: data.type, standardId: `${data.type[0]}9${(items[data.type] ?? []).length}`, name: data.name, attributes: data.attributes ?? {}, activeAliasCount: 0 }
       items[data.type] = [...items[data.type] ?? [], created]
       return json(201, { ...created, catalogVersion: 'v2' })
@@ -853,7 +856,11 @@ test('a skillset is registered under its job ID; a duplicate name or a failed re
   standardServer(server, items)
   await standards.createStandard('skillset', ['Data Platform Engineering', 'Software Development', '데이터 플랫폼 설계'])
   assert.deepEqual(server.calls.at(-1).data, { type: 'SKILLSET', name: 'Data Platform Engineering', attributes: { jobId: 'J05', skillsetScope: '데이터 플랫폼 설계' } })
-  await assert.rejects(standards.createStandard('skillset', ['Data Platform Engineering', 'Software Development', '']), { message: '같은 이름의 표준이 이미 등록되어 있습니다.' })
+  await assert.rejects(standards.createStandard('skillset', ['Data Platform  engineering', 'Software Development', '']),
+    { message: '이미 등록된 표준과 겹쳐요: Data Platform Engineering (S90)' })
+  // 겹친 표준을 알려 주지 않는 서버(PR #154 이전)면 지금 문구 그대로
+  server.route = ({ method }) => method === 'POST' ? json(409, { status: 409, detail: '이미 있음', code: 'STANDARD_ENTITY_DUPLICATE' }) : undefined
+  await assert.rejects(standards.createStandard('company', ['SK', '', '', '']), { message: '같은 이름의 표준이 이미 등록되어 있습니다.' })
   server.route = () => json(500, { status: 500, detail: '오류' })
   await assert.rejects(standards.getStandards('role'))
   standardServer(server, { ROLE: [std('ROLE', 'R01', 'PM')] })

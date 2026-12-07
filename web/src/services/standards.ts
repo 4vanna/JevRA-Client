@@ -86,7 +86,12 @@ export async function createStandard(type: RegisterCategory, fields: string[]): 
       body: { type: SERVER_TYPES[type], name, attributes: await serverAttributes(type, fields) } })
     return created.standardId
   } catch (error) {
-    if (error instanceof ApiError && error.code === 'STANDARD_ENTITY_DUPLICATE') throw new Error('같은 이름의 표준이 이미 등록되어 있습니다.', { cause: error })
+    if (error instanceof ApiError && error.code === 'STANDARD_ENTITY_DUPLICATE') {
+      // 서버는 띄어쓰기·기호만 다른 이름이나 별칭과 겹쳐도 막고, 겹친 표준을 알려 준다.
+      const { existingStandardId: id, existingName: existing } = error.details
+      throw new Error(typeof existing === 'string' && typeof id === 'string'
+        ? `이미 등록된 표준과 겹쳐요: ${existing} (${id})` : '같은 이름의 표준이 이미 등록되어 있습니다.', { cause: error })
+    }
     throw error
   } finally {
     // 등록했거나 이미 있으면 목록이 바뀌었을 수 있으니 다시 받게 한다. 그래프도 같은 표준을 쓴다.
