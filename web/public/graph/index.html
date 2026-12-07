@@ -8,6 +8,7 @@
 <script src="d3.min.js"></script>
 <script src="profiles.js"></script>
 <script src="graph-data.js"></script>
+<script src="brand-icons.js"></script>
 <script>
 // local: 앱(부모 GraphPage)이 서버(Neo4j)에서 받은 그래프가 있으면 그것으로 (services/graph.ts). 이 파일만 따로 열면 목업 그대로
 try { if (parent !== window && parent.__JEVRA_GRAPH__) { window.STD = parent.__JEVRA_GRAPH__; window.LIVE = true; } } catch (e) { console.error(e); }  // LIVE: 서버 그래프 (노드를 누르면 부모가 관계를 불러옴)
@@ -308,8 +309,8 @@ function nodeIcon(n) {
   return kindOf(n)[1];
 }
 function clientMark(n) {
-  if (n.type !== 'client' && n.type !== 'cgroup') return null;
-  const raw = n.type === 'client' ? groupKey(n, 'pcat:') : n.label;
+  if (!['client', 'cgroup', 'pcat'].includes(n.type)) return null;
+  const raw = n.type === 'cgroup' ? n.label : groupKey(n, 'pcat:');
   if (raw === '__rest') return '그외';
   if (!raw || SKIP_MARK.has(raw)) return null;
   const alias = n.alias?.length ? n.alias : G.clientByName?.[raw]?.alias || [];
@@ -324,6 +325,38 @@ function clientMark(n) {
   const head = name.match(/^[A-Z0-9]{2,4}(?=[^A-Za-z]|$)/);
   if (head) return head[0];
   return name.replace(/\s+/g, '').slice(0, 2);
+}
+// Same normalization as scripts/build-brand-icons.mjs; preserve C++ and C#.
+const normalizeBrandName = name => name.normalize('NFKC').toLowerCase().replace(/[\s._-]+/g, '');
+const brandPathCache = new Map();
+function nodeBrand(n) {
+  if (n.type === 'tech') return { d: window.BRAND_ICONS?.tech?.[normalizeBrandName(n.label)] };
+  if (['client', 'cgroup', 'pcat'].includes(n.type)) {
+    const name = n.type === 'cgroup' ? n.label : groupKey(n, 'pcat:');
+    return window.BRAND_ICONS?.client?.[name];
+  }
+}
+function drawBrandPath(ctx, d, x, y, size) {
+  if (!d || typeof Path2D === 'undefined') return false;
+  if (!brandPathCache.has(d)) {
+    try { brandPathCache.set(d, new Path2D(d)); }
+    catch { brandPathCache.set(d, null); }
+  }
+  const path = brandPathCache.get(d);
+  if (!path) return false;
+  ctx.save();
+  ctx.translate(x - size / 2, y - size / 2);
+  ctx.scale(size / 24, size / 24);
+  ctx.fill(path);
+  ctx.restore();
+  return true;
+}
+function drawCenteredText(ctx, text, x, y) {
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  const metrics = ctx.measureText(text);
+  const offset = (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+  ctx.fillText(text, x, y + (Number.isFinite(offset) ? offset : 0));
 }
 // 관계 종류별 선 색 (양 끝 노드 종류로 정함)
 const REL = { 'person-proj': ['참여', '#16a34a'], 'job-person': ['직무', '#0d9488'], 'person-tech': ['보유 기술', '#2f6fed'], 'proj-tech': ['사용 기술', '#60a5fa'],
@@ -718,16 +751,18 @@ function draw() {
       ctx.lineWidth = (ring ? 3 : 1.5) / G.k; ctx.strokeStyle = ring ? '#30332f' : '#fff'; ctx.stroke();
       if (r * G.k >= 10) {
         ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        const mark = clientMark(n);
-        if (mark) {
+        const brand = nodeBrand(n);
+        const mark = brand?.mark || clientMark(n);
+        const drewLogo = drawBrandPath(ctx, brand?.d, n.x, n.y, r * 1.1);
+        if (!drewLogo && mark) {
           const base = mark.length <= 1 ? r * .95 : mark.length === 2 ? r * .76 : mark.length === 3 ? r * .64 : mark.length === 4 ? r * .54 : r * .46;
           ctx.font = `700 ${base}px Inter,"Noto Sans KR",sans-serif`;
           const mw = ctx.measureText(mark).width, maxW = r * 1.58;
           if (mw > maxW) ctx.font = `700 ${base * maxW / mw}px Inter,"Noto Sans KR",sans-serif`;
-          ctx.fillText(mark, n.x, n.y + r * .04);
-        } else {
+          drawCenteredText(ctx, mark, n.x, n.y);
+        } else if (!drewLogo) {
           ctx.font = `${r * 1.15}px "Material Symbols Rounded"`;
-          ctx.fillText(nodeIcon(n), n.x, n.y);
+          drawCenteredText(ctx, nodeIcon(n), n.x, n.y);
         }
       }
     }
