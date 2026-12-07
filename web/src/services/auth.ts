@@ -30,13 +30,11 @@ export async function login(email: string, password: string): Promise<User> {
 /** 가입할 수 있는 회사 이메일(sk.com)인지. 서버도 같은 규칙으로 다시 확인한다. */
 export const isCompanyEmail = (email: string) => /^[^\s@]+@sk\.com$/i.test(email.trim())
 
-export type SignupRole = 'EMPLOYEE' | 'TEAM_LEAD' | 'PM' | 'HR'
-
-/** 회원가입. 토큰은 주지 않으므로 가입 후 다시 로그인한다. 이미 가입된 이메일이면 ApiError(409) */
-export async function signup(form: { name: string; email: string; password: string; role: SignupRole }): Promise<void> {
+/** 회원가입. 서버는 role이 필수라 항상 팀원(EMPLOYEE)으로 가입하며, 권한 변경은 HR이 사용자 관리에서 한다. 이미 가입된 이메일이면 ApiError(409) */
+export async function signup(form: { name: string; email: string; password: string }): Promise<void> {
   if (USE_MOCK_AUTH) return // 테스트 로그인은 정해진 계정만 쓰므로 가입한 계정으로는 로그인할 수 없다.
   await apiFetch<UserResponse>('/api/v1/auth/signup', {
-    method: 'POST', auth: false, body: { ...form, name: form.name.trim(), email: form.email.trim() },
+    method: 'POST', auth: false, body: { name: form.name.trim(), email: form.email.trim(), password: form.password, role: 'EMPLOYEE' },
   })
 }
 
