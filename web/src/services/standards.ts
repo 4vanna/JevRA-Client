@@ -74,8 +74,17 @@ async function serverAttributes(type: RegisterCategory, [, ...rest]: string[]): 
   return {}
 }
 
-// 표준 ID는 숫자로 끝난다. 끝 숫자를 읽을 때 받침이 있으면 '이', 없으면 '가' (C81 → 일 → 이, C02 → 이 → 가)
-const subjectParticle = (id: string) => '2459'.includes(id.at(-1) ?? '') ? '가' : '이'
+/**
+ * 이름 끝소리에 받침이 있으면 '이', 없으면 '가'. 한글은 글자로, 숫자는 읽는 소리로(1 일 → 이, 2 이 → 가) 정한다.
+ * 영어는 읽는 소리를 대략 따른다: -ng·-m·-n·-l(엔지니어링·파이썬)은 받침, 나머지(리액트·도커)는 받침 없음.
+ */
+function subjectParticle(name: string): '이' | '가' {
+  const last = name.trim().at(-1) ?? ''
+  const code = last.charCodeAt(0) - 0xac00
+  if (code >= 0 && code < 11172) return code % 28 ? '이' : '가'
+  if (/[0-9]/.test(last)) return '2459'.includes(last) ? '가' : '이'
+  return /(ng|[mnl])$/i.test(name.trim()) ? '이' : '가'
+}
 
 export async function createStandard(type: RegisterCategory, fields: string[]): Promise<string> {
   if (USE_MOCK_AUTH) {
@@ -93,7 +102,7 @@ export async function createStandard(type: RegisterCategory, fields: string[]): 
       // 서버는 띄어쓰기·기호만 다른 이름이나 별칭과 겹쳐도 막고, 겹친 표준을 알려 준다.
       const { existingStandardId: id, existingName: existing } = error.details
       throw new Error(typeof existing === 'string' && typeof id === 'string'
-        ? `${existing} ${id}${subjectParticle(id)} 이미 있습니다.` : '같은 이름의 표준이 이미 등록되어 있습니다.', { cause: error })
+        ? `${id}: ${existing}${subjectParticle(existing)} 이미 있습니다.` : '같은 이름의 표준이 이미 등록되어 있습니다.', { cause: error })
     }
     throw error
   } finally {

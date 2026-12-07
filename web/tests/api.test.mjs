@@ -857,9 +857,11 @@ test('a skillset is registered under its job ID; a duplicate name or a failed re
   await standards.createStandard('skillset', ['Data Platform Engineering', 'Software Development', '데이터 플랫폼 설계'])
   assert.deepEqual(server.calls.at(-1).data, { type: 'SKILLSET', name: 'Data Platform Engineering', attributes: { jobId: 'J05', skillsetScope: '데이터 플랫폼 설계' } })
   await assert.rejects(standards.createStandard('skillset', ['Data Platform  engineering', 'Software Development', '']),
-    { message: 'Data Platform Engineering S90이 이미 있습니다.' })
-  items.SKILLSET[0].standardId = 'SS02'
-  await assert.rejects(standards.createStandard('skillset', ['data-platform engineering', 'Software Development', '']), { message: 'Data Platform Engineering SS02가 이미 있습니다.' })
+    { message: 'S90: Data Platform Engineering이 이미 있습니다.' })
+  items.SKILLSET.push(std('SKILLSET', 'SS02', 'React'), std('SKILLSET', 'SS03', '새봄저축은행'), std('SKILLSET', 'SS04', 'SK텔레콤 2'))
+  for (const [name, message] of [['react', 'SS02: React가 이미 있습니다.'], ['새봄 저축은행', 'SS03: 새봄저축은행이 이미 있습니다.'], ['SK텔레콤2', 'SS04: SK텔레콤 2가 이미 있습니다.']]) {
+    await assert.rejects(standards.createStandard('skillset', [name, 'Software Development', '']), { message })
+  }
   // 겹친 표준을 알려 주지 않는 서버(PR #154 이전)면 지금 문구 그대로
   server.route = ({ method }) => method === 'POST' ? json(409, { status: 409, detail: '이미 있음', code: 'STANDARD_ENTITY_DUPLICATE' }) : undefined
   await assert.rejects(standards.createStandard('company', ['SK', '', '', '']), { message: '같은 이름의 표준이 이미 등록되어 있습니다.' })
