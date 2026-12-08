@@ -61,7 +61,7 @@
 
 
 /* 시나리오 답변 카드 */
-.bot:has(.answer) { max-width: 100%; }
+.bot:has(.answer) { width: 100%; max-width: 100%; box-sizing: border-box; }   /* 답변 말풍선은 내용 너비가 아니라 채팅창 너비로 */
 .answer { display: flex; flex-direction: column; }
 .rec { padding: 12px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); }
 .recHead { display: flex; align-items: baseline; gap: 8px; }
