@@ -37,7 +37,7 @@ type ServerResult = {
 }
 type ServerResolved = { text: string; field: string; standardIds: string[]; status: string }
 type ServerReply =
-  | { type: 'answer'; status: 'OK' | 'PLANNED' | 'NO_TEAM'; message?: string | null; query?: { intent?: string; filters?: Record<string, unknown>; limit?: number } | null
+  | { type: 'answer'; status: 'OK' | 'PLANNED' | 'NO_TEAM'; message?: string | null; query?: { intent?: string; filters?: Record<string, unknown>; limit?: number; branch?: Ai['branch']; expand?: string[]; view?: string } | null
       resolved?: ServerResolved[]; results?: ServerResult[] | null; names?: Record<string, string> | null
       distribution?: { totalEmployees: number; skills: { id: string; name: string; count: number }[] } | null }
   | { type: 'clarify'; question: string; options: Reply['options']; pending: unknown }
@@ -78,7 +78,9 @@ function toAnswer(r: Extract<ServerReply, { type: 'answer' }>): Answer {
     return { ...x, name: list.join(', '), names: list }
   })
   return {
+    // 분기·펼칠 것·보여 줄 방식: AI 가 query 안에 넣어 보낸다 (서버 Answer 에 따로 칸이 없어 query 로 중계됨)
     ai: { type: 'query', intent: r.query?.intent, filters, limit: r.query?.limit, resolved,
+      branch: r.query?.branch, expand: r.query?.expand, view: r.query?.view,
       // 추천·산점도 기준: 물어본 기술이 있으면 기술 사용 이력, 아니면 스킬셋 (서버는 기준을 따로 주지 않음)
       focus: { skillsetIds: ids('skillsetIds'), skillIds: ids('skillIds'), memberSkillIds: ids('memberSkillIds'),
         names: resolved.filter(x => x.field === 'skillIds' || x.field === 'skillsetIds').map(x => x.text), via: ids('skillIds').length ? '기술' : '스킬셋' } },

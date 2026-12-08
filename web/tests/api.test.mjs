@@ -61,6 +61,9 @@ const chatReplies = {
   review: chatReview,
   clarify: { type: 'clarify', about: 'purpose', question: '어떤 용도로 찾으세요?', options: [{ label: '투입 가능한 사람 찾기', intent: 'available_staff' }], resolved: [], pending: { filters: { jobIds: ['J05'] } } },
   notice: { type: 'notice', reason: 'OUT_OF_SCOPE', message: '인재·프로젝트 검색과 관련된 질문에만 답할 수 있어요.' },
+  // 사람 한 명 + 펼칠 정보: AI 는 분기·펼칠 것·보여 줄 방식을 query 안에 넣어 보낸다
+  detail: { ...chatAnswer, query: { intent: 'employee_detail', filters: {}, target: { employeeName: 'V174' }, limit: 20, branch: 'people', expand: ['skill', 'project'], view: 'graph' },
+    resolved: [{ text: 'V174', field: 'employeeName', standardIds: [], status: 'name' }] },
   dist: { type: 'answer', status: 'OK', query: { intent: 'skill_distribution', filters: {}, limit: 20 }, resolved: [],
     distribution: { totalEmployees: 200, skills: [{ id: 'S003', name: 'JavaScript', count: 152 }] }, results: [] },
 }
@@ -370,6 +373,12 @@ test('chat sends the conversation and keeps its history; every reply kind maps t
   await chat.askChat('투입 가능한 사람 찾기', [], conv, { option: clarify.reply.options[0], pending: clarify.reply.pending })
   assert.deepEqual({ ...server.calls.at(-1).data.pending.filters }, { jobIds: ['J05'] })
   assert.equal(server.calls.at(-1).data.option.intent, 'available_staff')
+
+  assert.deepEqual(Array.from(first.reply.query.expand), [])   // 펼칠 것을 말하지 않은 사람 찾기
+  const detail = await chat.askChat('detail', [], conv)   // "V174 기술과 프로젝트 보여줘": query 의 펼칠 것을 그래프에
+  assert.deepEqual(Array.from(detail.reply.query.expand), ['tech', 'proj'])
+  assert.deepEqual(Array.from(detail.graph.nodes.filter(n => n.role === 'expand'), n => n.id).sort(), ['MS031', 'P0487'])   // 보유 기술 · 프로젝트
+  assert.ok(detail.graph.edges.some(e => e.source === 'V174' && e.target === 'P0487'))
 
   const notice = await chat.askChat('notice', [], conv)
   assert.deepEqual([notice.reply.type, notice.reply.reason, notice.graph.nodes.length], ['notice', 'OUT_OF_SCOPE', 0])
