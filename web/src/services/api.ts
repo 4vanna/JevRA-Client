@@ -73,6 +73,8 @@ interface Options {
   auth?: boolean
   /** 주소 뒤에 붙일 검색 조건. 값이 없는 항목은 빼고 보낸다. */
   query?: Query
+  /** 요청 제한 시간(ms). 지정하지 않으면 기본 15초를 쓴다. */
+  timeoutMs?: number
 }
 
 // 로그인·로그아웃할 때마다 바뀐다. 이전 로그인에서 보낸 요청이 새 로그인의 토큰을 쓰거나 지우지 않게 한다.
@@ -177,7 +179,7 @@ function withQuery(path: string, query: Query = {}): string {
   return search ? `${path}?${search}` : path
 }
 
-async function send(path: string, { method = 'GET', body, query }: Options, token: string | null): Promise<Response> {
+async function send(path: string, { method = 'GET', body, query, timeoutMs }: Options, token: string | null): Promise<Response> {
   // 파일(FormData)은 그대로 보낸다. Content-Type 은 브라우저가 경계(boundary)까지 넣어 정한다.
   const form = typeof FormData !== 'undefined' && body instanceof FormData
   const headers: Record<string, string> = {}
@@ -188,7 +190,7 @@ async function send(path: string, { method = 'GET', body, query }: Options, toke
       method,
       headers,
       body: body === undefined ? undefined : form ? body as FormData : JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT),
+      signal: AbortSignal.timeout(timeoutMs ?? TIMEOUT),
     })
   } catch (error) {
     throw new NetworkError(error)

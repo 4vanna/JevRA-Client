@@ -508,13 +508,15 @@ function initGraph() {
 
   // d3 타이머 대신 직접 돌림: 회전·그리기는 매 프레임, 물리 계산(sim.tick)은 자리 잡는 동안·끄는 중·검색 중엔 매 프레임,
   // 자리 잡은 대기 화면은 3프레임에 한 번 (전체 노드 계산이라 가장 무거움. 미세한 떨림만 남은 상태라 눈에 띄는 차이 없음)
-  let frame = 0;
+  let frame = 0, lastT = performance.now();
   (function loop() {
     requestAnimationFrame(loop);
+    const now = performance.now(), dt = Math.max(4, Math.min(250, now - lastT));
+    lastT = now;
     spin();
     if (G.drag || !G.idle || sim.alpha() > sim.alphaTarget() + .005 || ++frame % 3 === 0) sim.tick();
-    if (G.sc?.axes) easeScatter();
-    draw();
+    if (G.sc?.axes || G.sc?.result) easeScenario(dt);
+    draw(dt);
   })();
   function spin() {
     // 회전 속도는 목표값으로 서서히: 검색·선택·시나리오 중엔 천천히 멈추고, 해제하면 다시 천천히 돎
@@ -741,8 +743,8 @@ function place() {
   const M = 24, vis = G.nodes.filter(n => !n.hidden && (G.idle || n.level < 2) && Number.isFinite(n.x));
   if (!vis.length) { G.tx = G.w / 2; return; }
   if (G.sc?.axes) { G.tx = (G.w - (G.inset || 0)) / 2; if (G.autoFit) G.tk = 1; return; }  // local: 산점도 상자는 이미 보이는 영역 크기
-  // 'group' 힘으로 가는 중인 노드는 지금 자리 대신 갈 자리(gx, gy)로 맞춤: 퍼지기 전에 맞추면 다 퍼진 뒤 화면 밖으로 나감
-  const px = n => n.gx ?? n.x, py = n => n.gy ?? n.y;
+  // 'group' 힘·시나리오 목표로 가는 중인 노드는 지금 자리 대신 갈 자리(sc.x·gx)로 맞춤: 퍼지기 전에 맞추면 다 퍼진 뒤 화면 밖으로 나감
+  const px = n => n.sc?.x ?? n.gx ?? n.x, py = n => n.sc?.y ?? n.gy ?? n.y;
   const mx = Math.max(...vis.map(n => Math.abs(px(n)) + (G.idle ? n.r : (n.room || n.r) + 40)));
   const my = Math.max(...vis.map(n => Math.abs(py(n)) + n.r + 18));
   const avail = G.w - (G.inset || 0), manual = !G.autoFit && G.tk == null;
@@ -765,12 +767,13 @@ function line(ctx, l, color, width) {
   ctx.strokeStyle = color; ctx.lineWidth = width / G.k;
   ctx.beginPath(); ctx.moveTo(l.source.x, l.source.y); ctx.lineTo(l.target.x, l.target.y); ctx.stroke();
 }
-function draw() {
+function draw(dt = 16.67) {
   const { ctx, w, h, dpr, nodes, active, adj } = G, hv = G.hover;
+  const f12 = 1 - Math.pow(.88, dt / 16.67), f08 = 1 - Math.pow(.92, dt / 16.67);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  G.cx += (G.tx - G.cx) * .12; G.px += (G.tpx - G.px) * .12; G.py += (G.tpy - G.py) * .12;
-  if (G.tk && Math.abs(G.tk - G.k) > .002) { G.k += (G.tk - G.k) * .08; document.getElementById('zoom').textContent = Math.round(G.k * 100) + '%'; }
+  G.cx += (G.tx - G.cx) * f12; G.px += (G.tpx - G.px) * f12; G.py += (G.tpy - G.py) * f12;
+  if (G.tk && Math.abs(G.tk - G.k) > .002) { G.k += (G.tk - G.k) * f08; document.getElementById('zoom').textContent = Math.round(G.k * 100) + '%'; }
   ctx.translate(G.cx + G.px, h / 2 + G.py);
   ctx.scale(G.k, G.k);
   // 시나리오: 호버하거나 고른 노드가 지나는 근거 줄기(사람 단위)만 진하게
@@ -1065,22 +1068,22 @@ function showScenario(sc) {
   const by = Object.fromEntries(own.map(n => [n.sc.id, n]));
   const gx = Math.min(300, (w - 240) / 3), gy = Math.min(150, (h - 200) / 3);
   const X = n => n.sc.x ?? (n.sc.col - 1.5) * gx, Y = n => n.sc.y ?? n.sc.row * gy;  // 좌표(x·y)를 주면 그 자리, 아니면 열·행
-  nodes.forEach(n => { n.level = 3; n.r = 2; n.room = 0; });
+  nodes.forEach(n => { n.level = 3; n.r = 2; n.room = 0; n.gx = n.gy = null; });
   own.forEach(n => {
     n.level = n.sc.main ? 0 : 1; n.hidden = false; n.r = n.sc.r || (n.sc.main ? 22 : 14); n.fx = n.fy = null;
-    if (G.sc.added.includes(n)) { n.x = X(n) * .3; n.y = Y(n) * .3; }  // 가운데서 퍼져 나오게
+    if (G.sc.added.includes(n)) { n.x = X(n) * .7; n.y = Y(n) * .7; }  // 목표 고리 안쪽에서 부드럽게 제자리로
   });
   own.filter(n => n.sc.main).forEach(n => { n.fx = X(n); n.fy = Y(n); });
   // local: 끝 노드가 없는 선은 뺌 (같은 이름 노드 두 개가 기존 노드 하나에 붙으면 한쪽 ID 가 사라짐)
   G.active = sc.links.filter(l => by[l.s] && by[l.t]).map(l => ({ source: by[l.s], target: by[l.t], color: l.color, dash: l.dash, w: l.w, p: l.p }));
   sim.nodes(nodes);
-  // 챗봇 결과: 자리(동심원)는 x·y 힘으로만 잡음 (밀어내기·충돌·선 힘이 있으면 동심원이 깨지고 서로 걸려 안 돌아옴)
+  // 챗봇 결과: 자리(동심원)는 easeScenario 가 정확히 목표 좌표로 이징 (forceX/Y는 alpha 가 식으면 중도에 멈춰 노드가 겹침)
   // 선은 노드를 끄는 동안만 당김(G.sc.pull) → 이어진 노드가 따라오고, 놓으면 모두 제자리로
   const R = !!sc.result, dist = l => Math.hypot(X(l.source) - X(l.target), Y(l.source) - Y(l.target));
   G.sc.pull = R ? .25 : 0;
   sim.force('link').links(G.active).distance(R ? dist : gx * .9).strength(R ? 0 : .05);
-  sim.force('x').x(n => n.sc ? X(n) : 0).strength(n => n.sc ? (R ? .12 : .3) : .03);
-  sim.force('y').y(n => n.sc ? Y(n) : 0).strength(n => n.sc ? (R ? .12 : .3) : .03);
+  sim.force('x').x(n => n.sc ? X(n) : 0).strength(n => n.sc ? (R ? 0 : .3) : .03);
+  sim.force('y').y(n => n.sc ? Y(n) : 0).strength(n => n.sc ? (R ? 0 : .3) : .03);
   useCore(own);
   sim.force('charge').strength(n => n.sc && !R ? -250 : 0);  // 띠의 노드끼리는 밀지 않음
   sim.force('collide').radius(n => n.sc && !R ? n.r + 22 : 0).iterations(2);
@@ -1151,7 +1154,7 @@ const API = JevApi.build(STD);
 const BADGE = { rank: '#facc15', expand: '#30332f' };
 // 응답 graph(nodes · edges)를 동심원으로: 조건은 가운데, 결과(사람)는 안쪽 고리, 펼친 정보는 바깥 고리에서 이어진 사람 쪽 방향
 // 고리 반지름은 노드 사이가 최소 GAP px 이 되게 (이름표가 겹치지 않게). 선은 관계 종류 색, 사람 단위로 강조
-const GAP = 140;
+const GAP = 150;
 function showResult(graph) {
   const type = Object.fromEntries(graph.nodes.map(n => [n.id, n.type]));
   // 사람 고리 순서: 펼친 정보를 많이 공유하는 사람끼리 이웃하게 (선이 고리를 가로지르지 않게). 순위는 배지로 보임
@@ -1166,32 +1169,38 @@ function showResult(graph) {
   let R = 0;
   rings.forEach((list, k) => {
     const m = list.length;
-    R = k === 0 ? (m === 1 ? 0 : Math.max(70, m * 90 / (2 * Math.PI))) : Math.max(R + 150, m * GAP / (2 * Math.PI));
+    const isExpand = list[0]?.role === 'expand';
+    const gap = isExpand ? 168 : GAP;
+    R = k === 0 ? (m === 1 ? 0 : Math.max(95, m * 125 / (2 * Math.PI))) : Math.max(R + (isExpand ? 185 : 165), m * gap / (2 * Math.PI));
     const near = list.map(d => {  // 바깥 고리: 이어진 안쪽 노드 각도의 평균 방향 (없으면 고르게)
       const as = graph.edges.filter(e => e.target === d.id || e.source === d.id).map(e => ang[e.source === d.id ? e.target : e.source]).filter(a => a != null);
       return d.role === 'expand' && as.length ? Math.atan2(as.reduce((s, a) => s + Math.sin(a), 0), as.reduce((s, a) => s + Math.cos(a), 0)) : null;
     });
     const even = i => -Math.PI / 2 + 2 * Math.PI * i / m;
     if (near.every(a => a == null)) list.forEach((d, i) => ang[d.id] = even(i));
-    else {  // 고리에 같은 간격 자리를 만들고, 연결 많은 노드부터 원하는 방향에서 가장 가까운 빈자리에 (겹치지 않게)
-      const S = Math.max(m, Math.floor(2 * Math.PI * R / GAP)), free = new Set(Array.from({ length: S }, (_, i) => i));
-      const slot = i => -Math.PI / 2 + 2 * Math.PI * i / S, gap = (x, y) => Math.abs(Math.atan2(Math.sin(x - y), Math.cos(x - y)));
+    else {  // 고리에 같은 간격 자리를 만들고, 연결 많은 노드부터 원하는 방향에서 가장 가까운 빈자리에 (라벨 겹침 방지)
+      const S = Math.max(m, Math.floor(2 * Math.PI * R / gap)), free = new Set(Array.from({ length: S }, (_, i) => i));
+      const slot = i => -Math.PI / 2 + 2 * Math.PI * i / S, distA = (x, y) => Math.abs(Math.atan2(Math.sin(x - y), Math.cos(x - y)));
       const deg = id => graph.edges.filter(e => e.source === id || e.target === id).length;
       list.map((d, i) => [d.id, near[i] ?? even(i)]).sort((x, y) => deg(y[0]) - deg(x[0])).forEach(([id, want]) => {
-        const best = [...free].reduce((p, c) => gap(slot(c), want) < gap(slot(p), want) ? c : p);
+        const best = [...free].reduce((p, c) => distA(slot(c), want) < distA(slot(p), want) ? c : p);
         free.delete(best); ang[id] = slot(best);
       });
     }
     list.forEach(d => pos[d.id] = [R * Math.cos(ang[d.id]), R * Math.sin(ang[d.id])]);
     if (!R) list.forEach(d => delete ang[d.id]);  // 가운데 노드는 방향이 없음 (바깥 고리를 고르게)
   });
-  const sc = graph.nodes.map(d => ({
-    id: d.id, type: d.type, label: d.label.length > 16 ? d.label.slice(0, 15) + '…' : d.label, x: pos[d.id][0], y: pos[d.id][1],
-    main: d.role === 'condition' || rings[0][0] === d && rings[0].length === 1,
-    r: d.role === 'expand' ? 8 : d.role === 'result' && !(rings[0][0] === d && rings[0].length === 1) ? 12 : 22,  // 가운데 노드는 크게
-    tip: d.tip || `${d.label.length > 16 ? d.label + ' · ' : ''}${(KIND[d.type] || ['관계'])[0]}${d.role === 'condition' ? ' · 조건' : d.role === 'expand' ? ' · 펼친 정보' : ''}`,
-    badge: d.rank ? String(d.rank) : d.badge || undefined, bc: d.rank ? BADGE.rank : BADGE.expand, bt: d.rank ? '#3d3300' : undefined,
-  }));
+  const sc = graph.nodes.map(d => {
+    const maxLen = d.role === 'expand' ? 12 : 16;
+    const label = d.label.length > maxLen ? d.label.slice(0, maxLen - 1) + '…' : d.label;
+    return {
+      id: d.id, type: d.type, label, x: pos[d.id][0], y: pos[d.id][1],
+      main: d.role === 'condition' || rings[0][0] === d && rings[0].length === 1,
+      r: d.role === 'expand' ? 9 : d.role === 'result' && !(rings[0][0] === d && rings[0].length === 1) ? 13 : 22,  // 가운데 노드는 크게
+      tip: d.tip || `${d.label.length > maxLen ? d.label + ' · ' : ''}${(KIND[d.type] || ['관계'])[0]}${d.role === 'condition' ? ' · 조건' : d.role === 'expand' ? ' · 펼친 정보' : ''}`,
+      badge: d.rank ? String(d.rank) : d.badge || undefined, bc: d.rank ? BADGE.rank : BADGE.expand, bt: d.rank ? '#3d3300' : undefined,
+    };
+  });
   const links = graph.edges.map(e => {
     const [a, b] = [type[e.source], type[e.target]], rel = REL[a < b ? a + '-' + b : b + '-' + a] || ['관계', '#94a3b8'];
     return { s: e.source, t: e.target, color: rel[1], w: 1.2, p: type[e.source] === 'person' ? e.source : e.target };
@@ -1214,21 +1223,25 @@ const TECH_PAIRS = [['techYears', 'techProjects'], ['years', 'level'], ['skill',
 // 검색 조건(method filter)은 모두 1이라 축에서 뺌. 나머지 쌍은 축 바꾸기 버튼으로
 const COND_AXIS = { fixed: true, lo: -.08, hi: 1.08, ticks: [0, .25, .5, .75, 1].map(v => [v, v.toFixed(2)]) };   // 연속값: 흩뜨리지 않고 실제 값 자리
 function condPairs(graph) {
+  const axes = { ...AXES, ...(graph.axisDefs || {}) };   // 질의마다 지역 사본 사용 (이전 질의 축이 전역 AXES에 남지 않게)
   const cs = (graph.conds || []).filter(c => c.method !== 'filter');
-  cs.forEach(c => AXES[c.key] = { ...COND_AXIS, label: `${c.label} (Jev 적합)` });
-  Object.assign(AXES, graph.axisDefs || {});   // 성장 확인: chat.ts 가 정한 비교 축 (경력 × 숙련도·수준)
-  Object.entries(graph.axisLabels || {}).forEach(([k, label]) => { if (k.includes(':')) AXES[k] = { ...COND_AXIS, label }; });   // 나눈 축 (경험량·최근성, 서버가 0~1로 맞춤)
-  const first = (graph.axes || []).filter(k => AXES[k]), ks = [...first, ...cs.map(c => c.key).filter(k => !first.includes(k))].slice(0, 4), pairs = [];
+  cs.forEach(c => axes[c.key] = { ...COND_AXIS, label: `${c.label} (Jev 적합)` });
+  Object.entries(graph.axisLabels || {}).forEach(([k, label]) => { if (k.includes(':')) axes[k] = { ...COND_AXIS, label }; });   // 나눈 축 (경험량·최근성, 서버가 0~1로 맞춤)
+  const valid = new Set([...cs.map(c => c.key), ...Object.keys(graph.axisDefs || {}), ...Object.keys(graph.axisLabels || {}).filter(k => k.includes(':'))]);
+  const first = (graph.axes || []).filter(k => axes[k] && valid.has(k)), ks = [...first, ...cs.map(c => c.key).filter(k => !first.includes(k))].slice(0, 4), pairs = [];
   for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) pairs.push([ks[j], ks[i]]);
-  return pairs;
+  return { pairs, axes };
 }
-const pairsOf = graph => { const c = condPairs(graph); return c.length ? c : graph.focus?.via === '기술' && graph.focus.skillIds?.length ? TECH_PAIRS : PAIRS; };  // 첫 쌍 = 추천 기준
+const pairsOf = graph => {
+  const c = condPairs(graph);
+  return { pairs: c.pairs.length ? c.pairs : graph.focus?.via === '기술' && graph.focus.skillIds?.length ? TECH_PAIRS : PAIRS, axes: c.axes };
+};  // 첫 쌍 = 추천 기준
 const jitter = id => ((id.split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) % 1000) / 1000 - .5) * .36;
 // 축 상자 = 보이는 영역(챗봇에 가리지 않은 부분)을 꽉 채움. M: 모서리에서 축까지 (눈금·축 이름·범례·버튼 자리), pad: 축 선과 첫·끝 눈금 사이
 const SCAT = { M: { l: 52, r: 28, t: 64, b: 84 }, pad: 28,  // b: 눈금 아래 범례·기준 스킬셋 두 줄 자리 (왼쪽 아래)
   all: 'rgba(150,155,163,.45)', hit: '#3aa776', rec: '#3d4249' };
-function scale(key, values, label) {  // 지표 → 축: 등급은 칸 가운데에 점, 숫자는 0부터 step 단위. label: 질문 기준 스킬셋 이름
-  const a = { ...AXES[key], ...(label ? { label } : {}) };
+function scale(key, values, label, axisMap = AXES) {  // 지표 → 축: 등급은 칸 가운데에 점, 숫자는 0부터 step 단위. label: 질문 기준 스킬셋 이름
+  const a = { ...axisMap[key], ...(label ? { label } : {}) };
   if (a.fixed) return { ...a, fmt: v => v.toFixed(2) };   // 조건별 점수 축: 0~1 고정
   if (a.grades) { const f = a.from ?? 0, n = a.grades.length;
     return { ...a, grade: true, lo: f - .5, hi: f + n - .5, ticks: a.grades.map((t, i) => [f + i, t]),
@@ -1239,16 +1252,18 @@ function scale(key, values, label) {  // 지표 → 축: 등급은 칸 가운데
 }
 function showScatter(graph) {
   G.scatter = { graph, pair: G.scatter?.graph === graph ? G.scatter.pair : 0, sel: G.scatter?.graph === graph ? G.scatter.sel : null };  // 같은 결과로 돌아오면 축·고른 사람 유지
-  const pairs = pairsOf(graph), [kx, ky] = pairs[G.scatter.pair % pairs.length], tech = kx.startsWith('tech') || ky.startsWith('tech');
+  const { pairs, axes: axisMap } = pairsOf(graph), [kx, ky] = pairs[G.scatter.pair % pairs.length], tech = kx.startsWith('tech') || ky.startsWith('tech');
   // 지표: 챗봇이 질문 기준 스킬셋으로 계산해 보낸 값(graph.metrics), 없으면 배경 그래프의 주력 스킬셋 값
   // 기준 스킬셋이 있으면 그 스킬셋이 없는 사람은 수준·경력 축에서 빠짐 (회색 = 그 스킬셋 보유자)
   const mOf = n => graph.metrics?.[n.id] ?? n.m;
-  const people = G.nodes.filter(n => n.type === 'person' && mOf(n) && Number.isFinite(mOf(n)[kx]) && Number.isFinite(mOf(n)[ky]));
+  const known = new Set(G.nodes.map(n => n.id));
+  const extra = (graph.extraPoints || []).filter(p => !known.has(p.id)).map(p => ({ id: p.id, type: 'person', label: p.label, synthetic: true }));
+  const people = [...G.nodes.filter(n => n.type === 'person'), ...extra].filter(n => mOf(n) && Number.isFinite(mOf(n)[kx]) && Number.isFinite(mOf(n)[ky]));
   if (!people.length) { showResult(graph); setView('graph'); return; }  // 지표 없음(시드 전) → 기존 동심원
   const f = graph.focus, ss = f?.skillsetIds?.length, tn = f?.skillNames?.length ? f.skillNames[0] + (f.skillNames.length > 1 ? ` 외 ${f.skillNames.length - 1}` : '') : '';
   const label = { level: ss ? '스킬셋 수준' : '주력 스킬셋 수준', years: ss ? '스킬셋 경력(년)' : '주력 스킬셋 경력(년)',
     ...(tn ? { techYears: `${tn} 사용 경력(년)`, techProjects: `${tn} 사용 프로젝트 수` } : {}) };
-  const sx = scale(kx, people.map(n => mOf(n)[kx]), label[kx]), sy = scale(ky, people.map(n => mOf(n)[ky]), label[ky]);
+  const sx = scale(kx, people.map(n => mOf(n)[kx]), label[kx], axisMap), sy = scale(ky, people.map(n => mOf(n)[ky]), label[ky], axisMap);
   const vw = G.w - (G.inset || 0), M = SCAT.M, P = SCAT.pad;  // 배율 1, 가운데 = 보이는 영역 가운데 (place)
   const box = { L: -vw / 2 + M.l, R: vw / 2 - M.r, T: -G.h / 2 + M.t, B: G.h / 2 - M.b };
   const X = v => box.L + P + (v - sx.lo) / (sx.hi - sx.lo) * (box.R - box.L - 2 * P),
@@ -1256,11 +1271,12 @@ function showScatter(graph) {
   const hit = Object.fromEntries(graph.nodes.filter(d => d.role === 'result').map(d => [d.id, d]));
   const sc = people.map(n => {
     const d = hit[n.id], vx = mOf(n)[kx], vy = mOf(n)[ky];
+    const canInspect = !!d || (!n.synthetic && !graph.lockGraph);
     return { id: n.id, type: 'person', label: n.label, x: X(vx + (sx.jitter ? jitter(n.id) * (sx.jitAmp ?? 1) : 0)), y: Y(vy + (sy.jitter ? jitter(n.id + '.') * (sy.jitAmp ?? 1) : 0)), lab: !!d,
       r: d ? (d.rec ? 9 : 7) : 4, fill: d ? (d.rec ? SCAT.rec : SCAT.hit) : SCAT.all, shape: d?.rec ? 'diamond' : null,
       badge: d?.rank ? String(d.rank) : undefined, bc: BADGE.rank, bt: '#3d3300',
       tip: `${sx.label} ${sx.fmt(vx)} · ${sy.label} ${sy.fmt(vy)}${tech && mOf(n).techProf ? ` · 숙련도 ${'하중상'[mOf(n).techProf - 1]}` : ''}`
-        + `${d ? (d.rec ? ' · 추천' : ' · 검색 결과') : ''} · 눌러서 관계 보기` };
+        + `${d ? (d.rec ? ' · 추천' : ' · 검색 결과') : ''}${canInspect ? ' · 눌러서 관계 보기' : ''}` };
   });
   showScenario({ nodes: sc, links: [], result: true });
   sim.force('x').strength(0); sim.force('y').strength(0);  // 자리는 easeScatter 가 잡음 (clearScenario 가 기본값으로 되돌림)
@@ -1268,7 +1284,7 @@ function showScatter(graph) {
   G.sc.axes = { box, sx, sy, X, Y, mean: [avg(kx), avg(ky)], rec: rec && [mOf(rec)[kx] + (sx.jitter ? jitter(rec.id) * (sx.jitAmp ?? 1) : 0), mOf(rec)[ky] + (sy.jitter ? jitter(rec.id + '.') * (sy.jitAmp ?? 1) : 0)],  // 십자선 = ◆ 자리
     recRaw: rec && [mOf(rec)[kx], mOf(rec)[ky]],
     // 범례 옆 한 줄: 기준 스킬셋 (질문 기술·직무·스킬셋에서), 그 스킬셋이 없어 빠진 검색 결과 수
-    basis: graph.basis ?? (graph.conds?.length && AXES[kx]?.fixed ? '기준 · 축 = 후보끼리 차이가 큰 두 조건 · (1,1)까지 가까울수록 추천도 높음 · 상위 10명 강조' : tech ? `기준 기술 · ${f.skillNames.join(', ')} (참여 프로젝트 이력)` : ss ? `기준 스킬셋 · ${f.names.join(', ')}` : '기준 · 사람마다 주력 스킬셋')
+    basis: graph.basis ?? (graph.conds?.length && axisMap[kx]?.fixed ? '기준 · 축 = 후보끼리 차이가 큰 두 조건 · (1,1)까지 가까울수록 추천도 높음 · 상위 10명 강조' : tech ? `기준 기술 · ${(f?.skillNames?.length ? f.skillNames : (f?.names || [])).join(', ')} (참여 프로젝트 이력)` : ss ? `기준 스킬셋 · ${(f?.names || []).join(', ')}` : '기준 · 사람마다 주력 스킬셋')
       + ((n => n ? ` · 검색 결과 ${Object.keys(hit).length}명 중 ${n}명은 ${tech ? '그 기술을 쓴 프로젝트' : '기준 스킬셋'}이 없어 제외` : '')
         (Object.keys(hit).filter(id => !people.some(p => p.id === id)).length)) };
   G.manyLabels = true;  // 회색 점 이름은 호버할 때만 (결과·추천은 lab)
@@ -1281,12 +1297,14 @@ function showScatter(graph) {
   const keep = G.nodes.find(n => n.sc?.id === G.scatter.sel);  // 관계 그래프에서 고른 사람은 돌아와도 강조
   if (keep) scSelect(keep);
 }
-// 산점도 자리 잡기: 힘(forceX/Y)은 alpha 가 식으면 목표에 못 닿고 멈춰 점이 값에서 어긋남 (◆와 십자선이 안 맞던 원인)
-// → 매 프레임 남은 거리의 15%씩 다가감. 끝까지 정확히 도착하고, 끄는 노드는 손을 따라감
-function easeScatter() {
+// 산점도·결과 동심원 자리 잡기: 힘(forceX/Y)은 alpha 가 식으면 목표에 못 닿고 멈춰 노드가 겹치거나 축에서 어긋남
+// → 경과 시간(dt) 기준으로 목표(n.sc.x, n.sc.y)로 부드럽게 다가감. 끝까지 정확히 도착하고, 끄는 노드는 손을 따라감
+function easeScenario(dt = 16.67) {
+  if (G.drag && !G.sc?.axes) return;  // 관계 그래프에서 노드를 끄는 동안은 선 당김(G.sc.pull)이 동작하도록 양보
+  const k = 1 - Math.pow(.82, dt / 16.67);
   for (const n of G.core) {
-    if (!n.sc || n === G.drag) continue;
-    n.x += (n.sc.x - n.x) * .15; n.y += (n.sc.y - n.y) * .15; n.vx = n.vy = 0;
+    if (!n.sc || n === G.drag || n.sc.x == null || n.sc.y == null) continue;
+    n.x += (n.sc.x - n.x) * k; n.y += (n.sc.y - n.y) * k; n.vx = n.vy = 0;
   }
 }
 // 산점도 점 클릭 → 관계 그래프: 검색 결과는 결과 관계 그래프(동심원)에서 그 사람 선택, 회색 점은 그 사람의 관계 보기
@@ -1300,7 +1318,11 @@ function toRelation(n) {
     const m = G.nodes.find(x => x.sc?.id === id);
     if (m) scSelect(m);
     parent.postMessage({ type: 'pick', id }, '*');  // 챗봇 카드도 선택
-  } else { G.focusNode = n; magnetize(''); }
+  } else if (!G.sc.added.includes(n)) {
+    G.focusNode = n; magnetize('');
+  } else {
+    return;  // 배경 그래프에 없는 임시·익명 점은 관계 탐색 불가 (clearScenario 삭제 크래시 방지)
+  }
   setView('graph');  // 스위치의 산점도 버튼으로 돌아감
 }
 // 산점도 축: 점선 격자, 평균선, 추천 십자선, 눈금(추천 값은 초록 알약), 축 이름, 범례. 글자·선 굵기는 확대율과 무관하게 (÷ G.k)

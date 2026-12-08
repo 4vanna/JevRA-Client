@@ -4,7 +4,8 @@
 
 export const LEVEL_Q = '김도윤의 현재 Software Architect 스킬셋 수준이 평균에 비해 어때?'
 
-export type Holder = { id: string; name?: string; years: number; level: number; grade: string }
+export type Holder = { id: string; name?: string; years: number; level: number; grade: string; anonymous?: boolean }
+export type CompareBasis = 'SKILLSET' | 'MEMBER_SKILL'
 
 // [사번, 직무별 경력(년), 스킬셋 수준, 직무등급]
 const ROWS: [string, number, number, string][] = [
@@ -22,9 +23,10 @@ const ROWS: [string, number, number, string][] = [
 const target: Holder = { id: 'P60', name: '김도윤', years: 12, level: 2, grade: 'Expert' }
 const holders: Holder[] = [...ROWS.map(([id, years, level, grade]) => ({ id, years, level, grade })), target]
 
-const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
+const avg = (xs: number[]) => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0
 /** 평균 대비 위치: (값 - 평균) / 표준편차. 스킬셋 수준 비교와 추천이 같이 씀 */
 export const zScore = (v: number, xs: number[]) => {
+  if (!xs.length) return 0
   const m = avg(xs), sd = Math.sqrt(avg(xs.map(x => (x - m) ** 2)))
   return sd ? (v - m) / sd : 0
 }
@@ -81,18 +83,29 @@ export function recommend(ids: string[], scores: Record<string, Record<string, n
   return best
 }
 
-/** 비교 결과: 직무별 경력 ±2년 구성원과 같은 직무등급 구성원의 스킬셋 수준 평균. 성장 점검(그래프 데이터)도 같은 계산을 씀 */
-export function levelResult(skillset: { id: string; name: string; job: string }, target: Holder, holders: Holder[]) {
-  const from = Math.floor(target.years) - 2, to = Math.floor(target.years) + 2  // 비교 연차대: 직무별 경력 ±2년
-  const peers = holders.filter(h => h.years >= from && h.years < to + 1).map(h => h.level)
-  const mean = avg(peers), sd = Math.sqrt(avg(peers.map(l => (l - mean) ** 2)))
-  const sorted = [...peers].sort((a, b) => a - b), k = sorted.length >> 1
-  const same = holders.filter(h => h.grade === target.grade).map(h => h.level)
+/** 비교 결과: 경력 ±2년 구성원과 같은 직무등급 구성원의 수준·숙련도 평균. 성장 점검(서버 compare · 그래프 데이터)도 같은 계산을 씀 */
+export function levelResult(
+  skillset: { id: string; name: string; job: string },
+  target: Holder,
+  holders: Holder[],
+  basis: CompareBasis = 'SKILLSET',
+) {
+  const from = Math.max(0, Math.floor(target.years) - 2), to = Math.floor(target.years) + 2  // 비교 연차대: 경력 ±2년
+  // AI compare.py / to_compare와 동일하게 비교군 평균·백분위·표준편차는 본인을 제외하고 계산한다 (비교군이 비었을 때만 전체 폴백)
+  const others = holders.filter(h => h !== target && h.id !== target.id)
+  const pool = others.length ? others : holders
+  const peers = pool.filter(h => h.years >= from && h.years < to + 1).map(h => h.level)
+  const overallLevels = pool.map(h => h.level)
+  const ref = peers.length ? peers : overallLevels
+  const mean = avg(ref), sd = Math.sqrt(avg(ref.map(l => (l - mean) ** 2)))
+  const sorted = [...ref].sort((a, b) => a - b), k = sorted.length >> 1
+  const median = !sorted.length ? 0 : sorted.length % 2 ? sorted[k] : (sorted[k - 1] + sorted[k]) / 2
+  const same = target.grade ? pool.filter(h => h.grade && h.grade === target.grade).map(h => h.level) : []
   return {
-    skillset, target, holders,
-    band: { from, to, n: peers.length, mean, sd, median: sorted.length % 2 ? sorted[k] : (sorted[k - 1] + sorted[k]) / 2,
-      below: peers.filter(l => l < target.level).length + peers.filter(l => l === target.level).length / 2 },
-    z: zScore(target.level, peers), overall: { n: holders.length, mean: avg(holders.map(h => h.level)) },
+    basis, skillset, target, holders,
+    band: { from, to, n: peers.length, mean, sd, median,
+      below: ref.filter(l => l < target.level).length + ref.filter(l => l === target.level).length / 2 },
+    z: zScore(target.level, ref), overall: { n: pool.length, mean: avg(overallLevels) },
     grade: { n: same.length, mean: avg(same) },
   }
 }
@@ -101,7 +114,8 @@ export type LevelResult = typeof LEVEL
 
 /** 연차별 평균 곡선: 각 연차 ±2년 이웃의 평균 (이웃 3명 이상인 연차만) */
 export function meanCurve(hs: Holder[]) {
-  const max = Math.ceil(Math.max(...hs.map(h => h.years)))
+  if (!hs.length) return []
+  const max = Math.ceil(Math.max(0, ...hs.map(h => h.years)))
   return Array.from({ length: max + 1 }, (_, x) => {
     const ls = hs.filter(h => Math.abs(h.years - x) <= 2).map(h => h.level)
     return ls.length >= 3 ? { x, y: avg(ls) } : null
