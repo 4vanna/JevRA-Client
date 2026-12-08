@@ -4,7 +4,7 @@
 import { apiFetch } from './api'
 import { getStandards } from './standards'
 import type { Reply } from '../pages/hr/GraphView'
-import type { CompareBasis, Holder, Metrics, Person } from '../pages/hr/skillLevelData'
+import type { CompareAverage, CompareBasis, Holder, Metrics, Person } from '../pages/hr/skillLevelData'
 
 // vague: 모호한 조건을 AI가 관련 표준 ID로 푼 것 (여러 ID → 그래프 노드 하나)
 type Resolved = { text: string; field: string | null; standardIds: string[]; status: string; name?: string; names?: string[]; vague?: boolean }
@@ -238,6 +238,7 @@ export type ChatGraph = {
   focus?: Focus | null; conds?: ScoreCond[]; axes?: string[]; axisLabels?: Record<string, string>; noScatter?: boolean
   axisDefs?: Record<string, Record<string, unknown>>; basis?: string; lockGraph?: boolean   // 성장 확인: 비교 산점도 축·설명, 관계 그래프 잠금
   mean?: [number, number]   // 서버가 계산한 비교 평균 [x, y]
+  noMean?: boolean          // 서버 compare.average가 없으면 평균선 숨김
 }
 
 const KIND: Record<string, string> = {
@@ -327,10 +328,14 @@ function buildCompareFromServer(
   }
   const allHolders = [...others, target]
   const metrics = Object.fromEntries(allHolders.map(h => [h.id, { cmpX: h.years, cmpY: h.level }]))
-  const extraPoints = allHolders.map(h => ({ id: h.id, label: h.anonymous ? '익명 구성원' : (h.name ?? h.id) }))
+  const extraPoints = allHolders.map(h => ({ id: h.id, label: h.anonymous ? '' : (h.name ?? h.id) }))
   const cleanName = ssName.replace(/ 숙련도$/, '')
+  const average: CompareAverage | undefined = raw.average && (raw.average.level != null || raw.average.years != null)
+    ? { level: raw.average.level ?? null, years: raw.average.years ?? null }
+    : undefined
+  const hasMean = average?.years != null && average?.level != null
   return {
-    compare: { basis, skillset: { id: ssId, name: ssName, job: jobName }, target, holders: allHolders },
+    compare: { basis, skillset: { id: ssId, name: ssName, job: jobName }, target, holders: allHolders, average },
     graph: {
       nodes: [{ id: target.id, type: 'person', label: target.name ?? target.id, role: 'result', rank: 1, rec: true }],
       edges: [], metrics, extraPoints, axes: ['cmpY', 'cmpX'],
@@ -342,7 +347,8 @@ function buildCompareFromServer(
       },
       basis: `비교 · ${target.name ?? target.id} (◆) vs ${cleanName} 보유 구성원 ${others.length}명 (회색)`,
       lockGraph: true,
-      mean: raw.average?.years != null && raw.average?.level != null ? [raw.average.years, raw.average.level] : undefined,
+      mean: hasMean ? [average.years!, average.level!] : undefined,
+      noMean: !hasMean,
     },
   }
 }
@@ -555,23 +561,9 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
     results, recommend: rec ?? undefined, score: sc,
   }
 
-  if (view === 'compare') {   // 폴백(서버가 compare를 안 준 구형 응답): 배경 그래프 지표로 비교
-    const c = details[0] && compareOf(details[0], people, a.ai.focus, name)
-    if (!c) return { reply, graph: none }
-    reply.compare = c
-    const skill = c.basis === 'MEMBER_SKILL'
-    const metrics = Object.fromEntries([...c.holders, c.target].map(h => [h.id, { cmpX: h.years, cmpY: h.level }]))
-    return {
-      reply, graph: {
-        nodes: [{ id: c.target.id, type: 'person', label: c.target.name ?? c.target.id, role: 'result', rank: 1, rec: true }], edges: [], metrics, axes: ['cmpY', 'cmpX'],
-        axisDefs: {
-          cmpX: { label: skill ? '총 경력(년)' : '직무별 경력(년)', step: 'auto' },
-          cmpY: skill ? { label: c.skillset.name, grades: ['없음', '하', '중', '상'], from: 0, jitter: true }
-            : { label: `${c.skillset.name} 수준`, grades: ['Lv.1', 'Lv.2', 'Lv.3', 'Lv.4', 'Lv.5'], from: 1, jitter: true },
-        },
-        basis: `비교 · ${c.target.name ?? c.target.id} (◆) vs ${c.skillset.name.replace(/ 숙련도$/, '')} 보유 구성원 ${c.holders.length}명 (회색)`, lockGraph: true,
-      },
-    }
+  if (view === 'compare') {   // 서버가 compare를 내려주지 않았으면 배경 데이터로 임의 비교하지 않고 안내만 표시 (#92)
+    reply.compareNotice = a.message ?? '비교할 자료가 충분하지 않아요.'
+    return { reply, graph: none }
   }
 
   if (view === 'aggregate') {   // 레거시 폴백(서버가 distribution을 안 준 경우)
@@ -643,29 +635,5 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
       axisLabels: sc ? Object.fromEntries(sc.conditions.map(c => [c.key, c.label])) : undefined,
       noScatter: review || !sc || sc.axes.length < 2,
     },
-  }
-}
-
-// 성장 확인 폴백(서버가 compare를 내려주지 않는 구형 응답용)
-function compareOf(d: Detail, people: Person[], f: Focus | null | undefined, name: (id: string) => string): Reply['compare'] | null {
-  const me = people.find(p => p.id === d.employeeId)
-  if (!me) return null
-  const years = (p: Person) => p.m?.career ?? 0
-  const ms = f?.memberSkillIds?.find(id => people.some(p => p.pf?.[id] != null))
-  if (ms) {
-    const holders = people.filter(p => p.pf?.[ms] != null).map(p => ({ id: p.id, years: years(p), level: p.pf![ms], grade: '' }))
-    return {
-      basis: 'MEMBER_SKILL',
-      skillset: { id: ms, name: `${f?.names?.[0] ?? name(ms)} 숙련도`, job: '보유기술' },
-      target: { id: me.id, name: d.name ?? me.id, years: years(me), level: me.pf?.[ms] ?? 0, grade: '' }, holders,
-    }
-  }
-  const ss = f?.skillsetIds?.find(id => me.ss?.[id]) ?? Object.entries(me.ss ?? {}).sort((x, y) => y[1][1] - x[1][1])[0]?.[0]
-  if (!ss || !me.ss?.[ss]) return null
-  const holders = people.filter(p => p.ss?.[ss]).map(p => ({ id: p.id, years: p.ss![ss][1], level: p.ss![ss][0], grade: '' }))
-  return {
-    basis: 'SKILLSET',
-    skillset: { id: ss, name: name(ss), job: '스킬셋' },
-    target: { id: me.id, name: d.name ?? me.id, years: me.ss[ss][1], level: me.ss[ss][0], grade: '' }, holders,
   }
 }

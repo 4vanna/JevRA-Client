@@ -2,7 +2,7 @@ import type { CareerEntries } from '../../config/careerFields'
 import styles from './GraphPage.module.css'
 import { RecCard, type Card } from './GraphScenario'
 import { LevelAnswer } from './SkillLevel'
-import { levelResult, type CompareBasis, type Holder } from './skillLevelData'
+import { levelResult, type CompareAverage, type CompareBasis, type Holder } from './skillLevelData'
 import { Treemap } from './Treemap'
 import type { Score, ScoreRow } from '../../services/chat'
 
@@ -19,7 +19,7 @@ export type Reply = {
   recommend?: string   // 추천 1명 (산점도 ◆, 카드 '추천')
   score?: Score        // AI 조건별 Jev 적합도 (순위·근거·산점도 축·안내)
   aggregates?: { kind: string; field: string; name: string; items: { id: string; label: string; n: number; pct: number; group?: string }[] }[]
-  compare?: { basis?: CompareBasis; skillset: { id: string; name: string; job: string }; target: Holder; holders: Holder[] }
+  compare?: { basis?: CompareBasis; skillset: { id: string; name: string; job: string }; target: Holder; holders: Holder[]; average?: CompareAverage }
   compareNotice?: string
 }
 
@@ -111,7 +111,7 @@ export function ReplyCard({ r, sel, onSelect, onExpand, onOption }: {
     const hs = hasSelf
       ? r.compare.holders.map(h => h.id === t.id ? t : h)
       : [...r.compare.holders, t]
-    return levelResult(r.compare.skillset, t, hs, r.compare.basis ?? 'SKILLSET')
+    return levelResult(r.compare.skillset, t, hs, r.compare.basis ?? 'SKILLSET', r.compare.average ?? null)
   })()
   const hasUnapplied = (r.unapplied?.length ?? 0) > 0 || (r.resolved?.some(x => x.status === 'unresolved') ?? false)
   const showBanner = Boolean(r.message && (hasUnapplied || (isAggregateView && !hasAggregates) || (!results.length && !hasAggregates && !lv && !r.compareNotice)))

@@ -579,7 +579,8 @@ function initGraph() {
       G.hover = hit(x, y);
       tip.hidden = !G.hover;
       if (G.hover) {
-        tip.innerHTML = `${esc(G.hover.label)}<small>${esc(G.hover.sc?.tip || kindOf(G.hover)[0] + ' · 연결 ' + G.hover.deg)}</small>`;
+        const sub = G.hover.sc?.tip || kindOf(G.hover)[0] + ' · 연결 ' + G.hover.deg;
+        tip.innerHTML = G.hover.label ? `${esc(G.hover.label)}<small>${esc(sub)}</small>` : `<small style="margin-left:0">${esc(sub)}</small>`;
         const pad = 12, maxX = Math.max(pad, G.w - (G.inset || 0) - pad), maxY = Math.max(pad, G.h - pad);
         const w = tip.offsetWidth, h = tip.offsetHeight;
         const left = e.clientX + 12 + w > maxX ? Math.max(pad, Math.min(e.clientX - 12 - w, maxX - w)) : Math.max(pad, e.clientX + 12);
@@ -1292,7 +1293,7 @@ function showScatter(graph) {
   const rec = people.find(n => hit[n.id]?.rec);
   const avgPool = graph.lockGraph && rec ? people.filter(n => n !== rec) : people;
   const avg = k => avgPool.length ? avgPool.reduce((a, n) => a + mOf(n)[k], 0) / avgPool.length : 0;
-  G.sc.axes = { box, sx, sy, X, Y, mean: graph.mean || [avg(kx), avg(ky)], rec: rec && [mOf(rec)[kx], mOf(rec)[ky]],  // 십자선 = ◆ 자리
+  G.sc.axes = { box, sx, sy, X, Y, mean: graph.noMean ? null : (graph.mean || [avg(kx), avg(ky)]), rec: rec && [mOf(rec)[kx], mOf(rec)[ky]],  // 십자선 = ◆ 자리
     recRaw: rec && [mOf(rec)[kx], mOf(rec)[ky]],
     grayLabel: graph.lockGraph ? '비교 구성원' : graph.conds?.length ? '나머지 후보' : '전체 구성원',
     // 범례 옆 한 줄: 기준 스킬셋 (질문 기술·직무·스킬셋에서), 그 스킬셋이 없어 빠진 검색 결과 수
@@ -1353,15 +1354,17 @@ function drawAxes(ctx, a) {
   ctx.save(); ctx.globalAlpha = 1; ctx.lineWidth = u;
   ctx.strokeStyle = '#e4e6e9'; ctx.setLineDash([2 * u, 3 * u]);
   sx.ticks.forEach(([v]) => seg(X(v), T, X(v), B)); sy.ticks.forEach(([v]) => seg(L, Y(v), R, Y(v)));
-  ctx.strokeStyle = '#a2a7ad'; ctx.setLineDash([6 * u, 4 * u]);  // 전체 평균
-  seg(X(a.mean[0]), T, X(a.mean[0]), B); seg(L, Y(a.mean[1]), R, Y(a.mean[1]));
+  if (a.mean) {
+    ctx.strokeStyle = '#a2a7ad'; ctx.setLineDash([6 * u, 4 * u]);  // 전체 평균
+    seg(X(a.mean[0]), T, X(a.mean[0]), B); seg(L, Y(a.mean[1]), R, Y(a.mean[1]));
+  }
   ctx.setLineDash([]);
   ctx.strokeStyle = '#cdd0d4'; ctx.lineWidth = 2 * u; seg(L, T, L, B); seg(L, B, R, B);
   if (a.rec) { ctx.strokeStyle = hexA(SCAT.hit, .7); ctx.lineWidth = 1.5 * u; seg(L, Y(a.rec[1]), X(a.rec[0]), Y(a.rec[1])); seg(X(a.rec[0]), Y(a.rec[1]), X(a.rec[0]), B); }
   ctx.font = `${12 * u}px "Noto Sans KR",sans-serif`; ctx.fillStyle = '#8a8f95';
   ctx.textAlign = 'center'; ctx.textBaseline = 'top'; sx.ticks.forEach(([v, t]) => ctx.fillText(t, X(v), B + 8 * u));
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; sy.ticks.forEach(([v, t]) => ctx.fillText(t, L - 10 * u, Y(v)));
-  ctx.textAlign = 'left'; ctx.fillText('평균', X(a.mean[0]) + 4 * u, T + 6 * u);
+  if (a.mean) { ctx.textAlign = 'left'; ctx.fillText('평균', X(a.mean[0]) + 4 * u, T + 6 * u); }
   if (a.rec) {
     const pill = (t, x, y) => {
       ctx.font = `700 ${12 * u}px "Noto Sans KR",sans-serif`;

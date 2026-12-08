@@ -6,6 +6,7 @@ export const LEVEL_Q = '김도윤의 현재 Software Architect 스킬셋 수준�
 
 export type Holder = { id: string; name?: string; years: number; level: number; grade: string; anonymous?: boolean }
 export type CompareBasis = 'SKILLSET' | 'MEMBER_SKILL'
+export type CompareAverage = { level: number | null; years: number | null }
 
 // [사번, 직무별 경력(년), 스킬셋 수준, 직무등급]
 const ROWS: [string, number, number, string][] = [
@@ -83,12 +84,13 @@ export function recommend(ids: string[], scores: Record<string, Record<string, n
   return best
 }
 
-/** 비교 결과: 경력 ±2년 구성원과 같은 직무등급 구성원의 수준·숙련도 평균. 성장 점검(서버 compare · 그래프 데이터)도 같은 계산을 씀 */
+/** 비교 결과: 경력 ±2년 구성원과 같은 직무등급 구성원의 수준·숙련도 평균. 서버 compare는 serverAverage가 있을 때만 평균을 표시한다 */
 export function levelResult(
   skillset: { id: string; name: string; job: string },
   target: Holder,
   holders: Holder[],
   basis: CompareBasis = 'SKILLSET',
+  serverAverage?: CompareAverage | null,
 ) {
   const from = Math.max(0, Math.floor(target.years) - 2), to = Math.floor(target.years) + 2  // 비교 연차대: 경력 ±2년
   // AI compare.py / to_compare와 동일하게 비교군 평균·백분위·표준편차는 본인을 제외하고 계산한다 (비교군이 비었을 때만 전체 폴백)
@@ -101,11 +103,13 @@ export function levelResult(
   const sorted = [...ref].sort((a, b) => a - b), k = sorted.length >> 1
   const median = !sorted.length ? 0 : sorted.length % 2 ? sorted[k] : (sorted[k - 1] + sorted[k]) / 2
   const same = target.grade ? pool.filter(h => h.grade && h.grade === target.grade).map(h => h.level) : []
+  const showAverage = serverAverage === undefined ? true : serverAverage?.level != null
+  const overallMean = serverAverage?.level != null ? serverAverage.level : avg(overallLevels)
   return {
-    basis, skillset, target, holders,
+    basis, skillset, target, holders, showAverage,
     band: { from, to, n: peers.length, mean, sd, median,
       below: ref.filter(l => l < target.level).length + ref.filter(l => l === target.level).length / 2 },
-    z: zScore(target.level, ref), overall: { n: pool.length, mean: avg(overallLevels) },
+    z: zScore(target.level, ref), overall: { n: pool.length, mean: overallMean },
     grade: { n: same.length, mean: avg(same) },
   }
 }
