@@ -64,6 +64,132 @@ const chatReplies = {
   // 사람 한 명 + 펼칠 정보: AI 는 분기·펼칠 것·보여 줄 방식을 query 안에 넣어 보낸다
   detail: { ...chatAnswer, query: { intent: 'employee_detail', filters: {}, target: { employeeName: 'V174' }, limit: 20, branch: 'people', expand: ['skill', 'project'], view: 'graph' },
     resolved: [{ text: 'V174', field: 'employeeName', standardIds: [], status: 'name' }] },
+  no_team: { type: 'answer', status: 'NO_TEAM', message: '로그인한 계정에 연결된 팀이 없어 팀원 안에서 찾을 수 없어요.', results: [] },
+  agent_people: {
+    type: 'answer', status: 'OK',
+    message: '조건에 맞는 3명을 찾았어요. 자격증 조건은 반영하지 못했어요.',
+    query: { intent: 'available_staff', branch: 'people', view: 'graph', expand: ['domain'], filters: { skillIds: ['S001'], clientIds: ['C02'] }, limit: 20 },
+    resolved: [
+      { text: 'Java', field: 'skillIds', standardIds: ['S001'], status: 'linked', name: 'Java' },
+      { text: 'SK텔레콤', field: 'clientIds', standardIds: ['C02'], status: 'linked', name: 'SK텔레콤' },
+      { text: '자격증', field: 'certificationIds', standardIds: ['CE021'], status: 'linked', name: '정보처리기사' },
+    ],
+    results: [
+      { employeeId: 'V010', name: '김이박', careerYears: 18.0, availableFrom: '2027-01', memberSkillIds: ['MS001'], projects: [{ projectId: 'P0010', name: 'SKT 코어', start: '2025-01', end: '2026-12', roleIds: ['R07'], skillIds: ['S001'], clientIds: ['C02'], domainIds: ['D01'] }] },
+      { employeeId: 'V020', name: '박최정', careerYears: 16.5, availableFrom: '2026-12', memberSkillIds: ['MS001'], projects: [{ projectId: 'P0020', name: 'SKT 클라우드', start: '2024-01', end: '2026-11', roleIds: ['R07'], skillIds: ['S001'], clientIds: ['C02'], domainIds: ['D02'] }] },
+    ],
+    score: {
+      conditions: [
+        { key: 'c0', label: 'Java', kind: '기술', field: 'skillIds', ids: ['S001'] },
+        { key: 'c1', label: 'SK텔레콤', kind: '고객사', field: 'clientIds', ids: ['C02'] },
+      ],
+      rows: [
+        { employeeId: 'V020', rank: 1, recommended: true, recommend: 0.91, scores: { c0: 0.95, c1: 0.92 } },
+        { employeeId: 'V010', rank: 2, recommended: true, recommend: 0.72, scores: { c0: 0.80, c1: 0.65 } },
+        { employeeId: 'V030', rank: 3, recommended: true, recommend: 0.50, scores: { c0: 0.55, c1: 0.50 } },
+      ],
+      axes: ['c0', 'c1'],
+      notes: ['1명은 추가 확인이 필요합니다.'],
+    },
+    evidence: [
+      { employeeId: 'V020', profileStatus: 'available', nodes: [{ type: 'domain', id: 'D02', name: '통신', source: 'graph' }], notes: [] },
+      { employeeId: 'V010', profileStatus: 'missing', nodes: [{ type: 'domain', id: 'D01', name: '공공', source: 'graph' }], notes: ['원문 경력 MD 가 없거나 비어 있습니다.'] },
+    ],
+    unapplied: [{ field: 'certificationIds', reason: 'UNSUPPORTED' }],
+    names: { S001: 'Java', C02: 'SK텔레콤', D01: '공공', D02: '통신', MS001: 'Java' },
+  },
+  agent_dist: {
+    type: 'answer', status: 'OK',
+    message: '조건에 맞는 61명을 찾았어요.',
+    query: { intent: 'project_review', branch: 'aggregate', view: 'aggregate', expand: ['role'], filters: { projectStatus: 'ended' }, limit: 20 },
+    resolved: [{ text: '결제 정산 시스템', field: 'projectIds', standardIds: ['P001', 'P002'], status: 'linked', vague: true }],
+    results: [],
+    distribution: {
+      totalEmployees: 61,
+      roles: [{ id: 'R01', name: 'PM', count: 12, group: null }, { id: 'R07', name: '개발자', count: 40, group: null }],
+      jobs: [{ id: 'J05', name: 'Application Dev', count: 35, group: null }],
+    },
+    names: { R01: 'PM', R07: '개발자', J05: 'Application Dev' },
+  },
+  agent_compare_skill: {
+    type: 'answer', status: 'OK',
+    message: '조건에 맞는 1명을 찾았어요.',
+    query: { intent: 'growth_check', branch: 'growth', view: 'average', target: { employeeName: 'V014' } },
+    resolved: [{ text: 'V014', field: 'employeeName', standardIds: [], status: 'name', name: 'V014' }, { text: 'Java', field: 'skillIds', standardIds: ['S001'], status: 'linked', name: 'Java' }],
+    results: [{ employeeId: 'V014', name: 'V014', careerYears: 8.5, projects: [] }],
+    compare: {
+      status: 'OK', basis: 'MEMBER_SKILL',
+      skillset: { id: 'MS031', jobId: null, name: 'Java' },
+      target: { id: 'V014', name: 'V014', years: 8.5, level: 2, grade: null },
+      holders: [
+        { id: 'V001', name: '김철수', years: 7.0, level: 3, grade: null },
+        { years: 8, level: 2 },
+        { years: 9, level: 3 },
+        { years: 6, level: 1 },
+        { years: 10, level: 3 },
+      ],
+      average: { level: 2.4, years: 8.0 },
+    },
+    names: { S001: 'Java', MS031: 'Java' },
+  },
+  agent_compare_not_enough: {
+    type: 'answer', status: 'OK',
+    message: '조건에 맞는 1명을 찾았어요.',
+    query: { intent: 'growth_check', branch: 'growth', view: 'average', target: { employeeName: 'V099' } },
+    resolved: [{ text: 'V099', field: 'employeeName', standardIds: [], status: 'name', name: 'V099' }],
+    results: [{ employeeId: 'V099', name: 'V099', careerYears: 3.0, projects: [] }],
+    compare: { status: 'NOT_ENOUGH', message: '비교할 보유자가 5명보다 적어요.', basis: 'SKILLSET', skillset: { id: 'SS10', jobId: 'J03', name: 'Software Architect' }, target: null, holders: [] },
+    names: { SS10: 'Software Architect', J03: 'Architect' },
+  },
+  agent_similar: {
+    type: 'answer', status: 'OK',
+    message: '조건에 맞는 156명을 찾았어요.',
+    query: { intent: 'similar_experience', branch: 'similar', view: 'graph', expand: ['skill'], target: { similarToProjectId: 'P0302' }, filters: { roleIds: ['R02'] }, limit: 20 },
+    resolved: [
+      { text: '한국철도공사 민원 상담 AI 플랫폼 구축', field: 'projectIds', standardIds: ['P0302'], status: 'linked', name: '한국철도공사 민원 상담 AI 플랫폼 구축' },
+      { text: 'PL', field: 'roleIds', standardIds: ['R02'], status: 'linked', name: 'PL' },
+    ],
+    results: Array.from({ length: 20 }, (_, i) => ({
+      employeeId: `V${String(i + 1).padStart(3, '0')}`, name: `후보${i + 1}`, careerYears: 10 + i, availableFrom: null,
+      memberSkillIds: ['MS001'], projects: [{ projectId: `P9${i}`, name: `유사 프로젝트 ${i}`, start: '2025-01', end: null, roleIds: ['R02'], skillIds: ['S001'] }],
+    })),
+    score: {
+      conditions: [
+        { key: 'c0', label: '비슷한 경험', kind: '비슷한 경험', field: 'similarToProjectId', ids: ['P0302'] },
+        { key: 'c1', label: 'PL', kind: '역할', field: 'roleIds', ids: ['R02'] },
+        { key: 'c2', label: '경력 15년 이상', kind: '경력', field: 'minCareerYears', ids: [] },
+      ],
+      rows: Array.from({ length: 156 }, (_, i) => ({
+        employeeId: `V${String(i + 1).padStart(3, '0')}`, rank: i + 1, recommended: i < 10, recommend: Number((0.99 - i * 0.005).toFixed(3)),
+        scores: { c0: Number((0.95 - i * 0.003).toFixed(3)), c1: 0.9, c2: 0.8 },
+      })),
+      axes: ['c0', 'c1'],
+    },
+    names: { P0302: '한국철도공사 민원 상담 AI 플랫폼 구축', R02: 'PL', S001: 'Java', MS001: 'Java' },
+  },
+  agent_one_axis: {
+    type: 'answer', status: 'OK',
+    message: '조건에 맞는 2명을 찾았어요.',
+    query: { intent: 'employee_search', branch: 'people', view: 'graph', filters: { skillIds: ['S001'] } },
+    resolved: [{ text: 'Java', field: 'skillIds', standardIds: ['S001'], status: 'linked', name: 'Java' }],
+    results: [{ employeeId: 'V001', name: '김하나', careerYears: 5, projects: [] }],
+    score: { conditions: [{ key: 'c0', label: 'Java', kind: '기술', field: 'skillIds', ids: ['S001'] }], rows: [{ employeeId: 'V001', rank: 1, recommended: true, recommend: 0.9, scores: { c0: 0.9 } }], axes: ['c0'] },
+    names: { S001: 'Java' },
+  },
+  agent_empty_dist: {
+    type: 'answer', status: 'OK',
+    message: '조건에 맞는 5명을 찾았어요.',
+    query: { intent: 'skill_distribution', branch: 'aggregate', view: 'aggregate' },
+    resolved: [], results: [], distribution: { totalEmployees: 5, skills: [] }, names: {},
+  },
+  agent_compare_empty: {
+    type: 'answer', status: 'OK',
+    query: { intent: 'growth_check', branch: 'growth', view: 'average' },
+    resolved: [], results: [],
+    compare: { status: 'OK', basis: 'MEMBER_SKILL', skillset: { id: 'MS031', name: 'Java' }, target: { id: 'V014', name: 'V014', years: 0, level: 0, grade: null }, holders: [] },
+    names: { MS031: 'Java' },
+  },
+  clarify_null: { type: 'clarify', question: null, options: [{ label: '기타 (직접 입력)', other: true }], pending: { clarify: 'basis' } },
   dist: { type: 'answer', status: 'OK', query: { intent: 'skill_distribution', filters: {}, limit: 20 }, resolved: [],
     distribution: { totalEmployees: 200, skills: [{ id: 'S003', name: 'JavaScript', count: 152 }] }, results: [] },
 }
@@ -388,6 +514,86 @@ test('chat sends the conversation and keeps its history; every reply kind maps t
   assert.deepEqual(Array.from(review.reply.aggregates, a => a.kind), ['tech', 'role'])
   assert.deepEqual(Array.from(review.reply.aggregates[0].items, i => `${i.label}:${i.n}`), ['Spring Boot:2'])
   assert.equal(chat.newConversation().id === conv.id, false)
+})
+
+test('chat integrates AI agent score, evidence, multi-dimension distribution, compare (anonymized & NOT_ENOUGH), NO_TEAM, and custom clarify pending', async () => {
+  const { server, chat } = await loggedIn()
+  const conv = chat.newConversation()
+
+  // 1) 사람 찾기 + Jev score(rows/axes/notes) + evidence + availableFrom + unapplied
+  const people = await chat.askChat('agent_people', [], conv)
+  assert.equal(people.reply.total, 3)   // results는 2명이지만 score.rows 기준 전체 3명
+  assert.deepEqual(Array.from(people.reply.results, r => r.employeeId), ['V020', 'V010'])   // score.rows rank 순으로 정렬
+  assert.equal(people.reply.recommend, 'V020')
+  assert.equal(people.reply.results[0].state, '지금 투입 가능')
+  assert.equal(people.reply.results[1].state, '투입 가능 · 2027-01')
+  assert.equal(people.reply.results[0].profileAvailable, true)
+  assert.equal(people.reply.results[1].profileAvailable, false)
+  assert.deepEqual([...people.reply.score.axes], ['c0', 'c1'])
+  assert.equal(people.reply.score.rows[0].scores.c0, 0.95)
+  assert.equal(people.reply.unapplied[0].field, 'certificationIds')
+  assert.equal(people.graph.noScatter, false)
+  assert.equal(people.graph.metrics.V030.c0, 0.55)
+  assert.ok(people.graph.nodes.some(n => n.id === 'D02' && n.role === 'expand'))
+
+  // 2) 다차원 분포(roles + jobs) + resolved 태그 유지
+  const dist = await chat.askChat('agent_dist', [], conv)
+  assert.equal(dist.reply.total, 61)
+  assert.deepEqual(Array.from(dist.reply.aggregates, a => a.kind), ['role', 'job'])
+  assert.equal(dist.reply.aggregates[0].items[0].label, 'PM')
+  assert.equal(dist.reply.resolved[0].name, '결제 정산 시스템')
+
+  // 3) 성장 비교 (MEMBER_SKILL + 익명 보유자)
+  const cmp = await chat.askChat('agent_compare_skill', [], conv)
+  assert.equal(cmp.reply.compare.basis, 'MEMBER_SKILL')
+  assert.equal(cmp.reply.compare.target.id, 'V014')
+  assert.equal(cmp.reply.compare.holders.length, 6)   // 보유자 5명(실명 1 + 익명 4) + 본인 1명
+  assert.ok(cmp.reply.compare.holders.some(h => h.anonymous && h.id.startsWith('anon:')))
+  assert.equal(cmp.graph.lockGraph, true)
+  assert.equal(cmp.graph.extraPoints.length, 6)
+
+  // 4) 성장 비교 NOT_ENOUGH + 단기 지원 NO_TEAM
+  const notEnough = await chat.askChat('agent_compare_not_enough', [], conv)
+  assert.equal(notEnough.reply.compare, undefined)
+  assert.equal(notEnough.reply.compareNotice, '비교할 보유자가 5명보다 적어요.')
+  const noTeam = await chat.askChat('no_team', [], conv)
+  assert.deepEqual([noTeam.reply.type, noTeam.reply.reason], ['notice', 'NO_TEAM'])
+
+  // 5) 되묻기 "기타 (직접 입력)": option 없이 pending만 전달
+  await chat.askChat('Java로 비교해줘', [], conv, { pending: { clarify: 'basis' } })
+  const lastSent = server.calls.at(-1).data
+  assert.deepEqual({ ...lastSent.pending }, { clarify: 'basis' })
+  assert.equal('option' in lastSent, false)
+
+  // 6) 분기 ② 비슷한 경험: target.similarToProjectId 리매핑, 156명 score vs 20명 results vs 10명 카드, 비-ID 조건 칩, 종료일 미정 문구
+  const sim = await chat.askChat('agent_similar', [], conv)
+  assert.equal(sim.reply.total, 156)
+  assert.equal(sim.reply.results.length, 10)
+  assert.equal(sim.reply.results[0].state, '투입 중 · 종료일 미정')
+  assert.equal(sim.reply.resolved[0].field, 'similarToProjectId')
+  assert.equal(sim.reply.resolved[0].kind, '기준 프로젝트')
+  assert.ok(sim.reply.resolved.some(r => r.field === 'minCareerYears' && r.name === '경력 15년 이상'))
+  assert.ok(sim.graph.nodes.some(n => n.id === 'P0302' && n.role === 'condition'))
+  assert.equal(sim.graph.edges.filter(e => e.target === 'P0302').length, 10)
+  assert.equal(Object.keys(sim.graph.metrics).length, 156)
+  assert.equal(sim.graph.noScatter, false)
+
+  // 7) 축 1개 이하 → noScatter, 빈 distribution, 빈 compare 보유자, null clarify question 방어, history 50건 제한
+  const oneAxis = await chat.askChat('agent_one_axis', [], conv)
+  assert.equal(oneAxis.graph.noScatter, true)
+  const emptyDist = await chat.askChat('agent_empty_dist', [], conv)
+  assert.equal(emptyDist.reply.query.view, 'aggregate')
+  assert.equal(emptyDist.reply.aggregates, undefined)
+  const emptyCmp = await chat.askChat('agent_compare_empty', [], conv)
+  assert.equal(emptyCmp.reply.compare, undefined)
+  assert.ok(emptyCmp.reply.compareNotice)
+  const nullClarify = await chat.askChat('clarify_null', [], conv)
+  assert.equal(nullClarify.reply.type, 'clarify')
+
+  const longConv = chat.newConversation()
+  longConv.history = Array.from({ length: 60 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', text: `m${i}` }))
+  await chat.askChat('Java 개발자', [], longConv)
+  assert.equal(server.calls.at(-1).data.history.length, 50)
 })
 
 test('signup accepts only sk.com emails and sends the trimmed form as EMPLOYEE without a token', async () => {

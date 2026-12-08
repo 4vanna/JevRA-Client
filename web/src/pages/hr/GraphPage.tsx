@@ -6,6 +6,7 @@ import { SCENARIO_Q, scenarioGraph } from './scenarioData'
 import { LevelAnswer } from './SkillLevel'
 import { LEVEL, LEVEL_Q, type LevelResult } from './skillLevelData'
 import { askChat, newConversation } from '../../services/chat'
+import { ApiError, NetworkError } from '../../services/api'
 import { clientsOfProjects, domainNames, domainsOfProjects, hasRelations, loadClientRelations, loadDomainRelations, loadGraph, loadJobRelations, loadNode, loadPersonRelations, loadProjectRelations, loadRelations, loadTeamRelations, loadTechRelations, localNeighbors, RELATION_KINDS, techCategories, type Relations } from '../../services/graph'
 import { FALLBACK_TECH_CATEGORY } from '../../config/techCategories'
 import { USE_MOCK_AUTH } from '../../config/api'
@@ -69,7 +70,9 @@ export function GraphPage() {
   const [open, setOpen] = useState(false) // 처음엔 그래프만, 말풍선 버튼으로 채팅을 그래프 위에 띄움
   const [width, setWidth] = useState(400) // 왼쪽 손잡이로 넓혀 이력서 보기
   const [full, setFull] = useState<Card | null>(null) // 채팅창 전체로 크게 본 사람 카드
-  const placeholder = useExamplePlaceholder(open && !input && !messages.length) // 첫 질문 전까지만 예시
+  const [customPending, setCustomPending] = useState<unknown>(null) // 되묻기 "기타 (직접 입력)" 선택 시 보관할 pending
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const placeholder = useExamplePlaceholder(open && !input && !messages.length && !customPending) // 첫 질문 전까지만 예시
   // local: 배경 그래프는 Neo4j(서버). 받은 뒤 iframe 을 띄우고, iframe 은 parent.__JEVRA_GRAPH__ 를 읽음
   // 목업 모드는 data 가 null → iframe 이 자기 목업 데이터를 씀
   const graph = useServiceQuery(loadGraph)
@@ -112,31 +115,46 @@ export function GraphPage() {
   }, [])
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight, behavior: 'smooth' }) }, [messages, waiting])
 
-  function ask(text: string, chosen?: { option: Option; pending: unknown }) {
+  function ask(text: string, chosen?: { option?: Option; pending?: unknown }) {
     const q = text.trim()
     if (!q || waiting) return
+    const nextChosen = chosen ?? (customPending ? { pending: customPending } : undefined)
+    setCustomPending(null)
     setMessages(list => [...list, { role: 'user', text: q }])
     setInput('')
     setWaiting(true)
     setSel(null)
     relTurn.current++   // 챗봇 결과가 그래프를 바꾸므로 노드 관계 표시는 닫음
     setRel(null)
-    const scenario = q === SCENARIO_Q, level = q === LEVEL_Q // 목업: 정확히 같은 문장만 고정 답변
+    const scenario = USE_MOCK_AUTH && q === SCENARIO_Q, level = USE_MOCK_AUTH && q === LEVEL_Q // 목업 모드에서만 고정 시연 답변
     if (!scenario && !level && USE_MOCK_AUTH) { // 목업 모드: iframe 의 목업 챗봇(api.js)이 답하고 'reply' 로 돌려줌
-      frame.current?.contentWindow?.postMessage({ type: 'chat', question: q, ...chosen }, '*')
+      frame.current?.contentWindow?.postMessage({ type: 'chat', question: q, ...nextChosen }, '*')
       return
     }
-    if (!scenario && !level) { // 서버 챗봇(AI 질문 해석 → 그래프 검색). 되묻기에서 고른 보기(chosen)는 보기·이어받을 상태를 함께 보냄
-      // local: 배경 그래프의 사람별 지표 → 질문 기준 스킬셋으로 추천 1명 고르기 (그래프는 산점도로 바뀜)
+    if (!scenario && !level) { // 서버 챗봇(AI 에이전트 → 백엔드 중계). 되묻기 보기·기타 직접 입력은 pending/option을 함께 보냄
       const people = (graph.data?.nodes ?? []).filter(n => n.m), mine = turn.current
-      askChat(q, people, conversation.current, chosen).then(({ reply, graph }) => {
+      askChat(q, people, conversation.current, nextChosen).then(({ reply, graph }) => {
         if (mine !== turn.current) return
         frame.current?.contentWindow?.postMessage({ type: 'result', graph }, '*')   // 그래프는 iframe 이 그림
         setMessages(list => [...list, { role: 'bot', reply }])
-        if (reply.aggregates) widen()                 // local: 분포(트리맵)는 채팅창을 넓혀 크게
+        if (reply.aggregates) widen()                 // 분포(트리맵)는 채팅창을 넓혀 크게
         else if (!full) restore()
-      }, () => { if (mine === turn.current) setMessages(list => [...list, { role: 'bot', reply: { type: 'notice', reason: 'TEMPORARY_ERROR' } }]) })
-        .finally(() => { if (mine === turn.current) setWaiting(false) })
+      }, (error: unknown) => {
+        if (mine !== turn.current) return
+        let reply: Reply = { type: 'notice', reason: 'TEMPORARY_ERROR' }
+        if (error instanceof ApiError) {
+          if (error.code === 'CLIENT_RESOURCE_NOT_FOUND' || error.status === 404) {
+            reply = { type: 'notice', reason: 'NOT_FOUND', message: error.message }
+          } else if (error.code === 'CLIENT_VALIDATION_ERROR' || error.status === 400) {
+            reply = { type: 'notice', reason: 'INVALID_INPUT' }
+          } else {
+            reply = { type: 'notice', reason: error.code ?? 'TEMPORARY_ERROR', message: error.message }
+          }
+        } else if (error instanceof NetworkError) {
+          reply = { type: 'notice', reason: 'TEMPORARY_ERROR', message: '응답 시간이 초과되었거나 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.' }
+        }
+        setMessages(list => [...list, { role: 'bot', reply }])
+      }).finally(() => { if (mine === turn.current) setWaiting(false) })
       return
     }
     answer.current = window.setTimeout(() => {
@@ -144,6 +162,14 @@ export function GraphPage() {
       setMessages(list => [...list, scenario ? { role: 'bot', scenario: true } : { role: 'bot', level: LEVEL }])
       setWaiting(false)
     }, scenario ? 1800 : 1350)
+  }
+  function handleOption(option: Option, pending: unknown) {
+    if (option.other) {
+      setCustomPending(pending)
+      requestAnimationFrame(() => inputRef.current?.focus())
+      return
+    }
+    ask(option.label, { option, pending })
   }
   useEffect(() => { askRef.current = ask })
 
@@ -345,6 +371,7 @@ export function GraphPage() {
     clearTimeout(answer.current)
     turn.current++
     setWaiting(false)
+    setCustomPending(null)
     closeFull()
     setMessages([])
     setSel(null)
@@ -414,7 +441,7 @@ export function GraphPage() {
             <div key={i} className={m.role === 'user' ? styles.user : styles.bot}>
               {m.text && <p>{m.text}</p>}
               {m.scenario ? <ScenarioAnswer sel={sel} onSelect={select} onExpand={expand} />
-                : m.reply ? <ReplyCard r={m.reply} sel={i === messages.length - 1 ? sel : null} onSelect={select} onExpand={expand} onOption={(option, pending) => ask(option.label, { option, pending })} />
+                : m.reply ? <ReplyCard r={m.reply} sel={i === messages.length - 1 ? sel : null} onSelect={select} onExpand={expand} onOption={handleOption} />
                 : m.level && <LevelAnswer r={m.level} />}
             </div>
           ))}
@@ -428,8 +455,14 @@ export function GraphPage() {
             <RecCard key={full.id} c={full} on={sel === full.id} onSelect={select} full />
           </div>
         )}
+        {customPending != null && (
+          <div className={styles.pendingBar} role="status">
+            <span>되묻기에 직접 입력으로 답변 중</span>
+            <button type="button" onClick={() => setCustomPending(null)}>취소</button>
+          </div>
+        )}
         <form className={styles.composer} onSubmit={submit}>
-          <textarea rows={1} value={input} placeholder={placeholder} aria-label="질문 입력"
+          <textarea ref={inputRef} rows={1} value={input} placeholder={customPending ? '원하는 조건이나 대상을 직접 입력해 주세요' : placeholder} aria-label="질문 입력"
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(input) } }} />
           <button className={styles.send} type="submit" disabled={!input.trim() || waiting} aria-label="전송" title="전송">
