@@ -25,9 +25,14 @@ export class ApiError extends Error {
 
 /** 서버에 연결하지 못했거나 응답을 기다리다 시간이 지났다. */
 export class NetworkError extends Error {
+  readonly timedOut: boolean
+
   constructor(cause: unknown) {
-    super('서버에 연결할 수 없습니다.', { cause })
+    const timedOut = typeof cause === 'object' && cause !== null && 'name' in cause
+      && ((cause as { name?: unknown }).name === 'TimeoutError' || (cause as { name?: unknown }).name === 'AbortError')
+    super(timedOut ? '응답 시간이 초과되었습니다.' : '서버에 연결할 수 없습니다.', { cause })
     this.name = 'NetworkError'
+    this.timedOut = timedOut
   }
 }
 
