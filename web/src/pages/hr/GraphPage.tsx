@@ -5,7 +5,7 @@ import { ReplyCard, type Option, type Reply } from './GraphView'
 import { SCENARIO_Q, scenarioGraph } from './scenarioData'
 import { LevelAnswer } from './SkillLevel'
 import { LEVEL, LEVEL_Q, type LevelResult } from './skillLevelData'
-import { askChat, newConversation } from '../../services/chat'
+import { askChat, newConversation, type ChatGraph } from '../../services/chat'
 import { ApiError, NetworkError } from '../../services/api'
 import { clientsOfProjects, domainNames, domainsOfProjects, hasRelations, loadClientRelations, loadDomainRelations, loadGraph, loadJobRelations, loadNode, loadPersonRelations, loadProjectRelations, loadRelations, loadTeamRelations, loadTechRelations, localNeighbors, RELATION_KINDS, techCategories, type Relations } from '../../services/graph'
 import { FALLBACK_TECH_CATEGORY } from '../../config/techCategories'
@@ -22,18 +22,29 @@ type Message = { role: 'user' | 'bot'; text?: string; scenario?: boolean; level?
 // 배경 노드를 눌러 불러온 관계. 관계 종류마다 LIMIT 개까지 모두 보여 준다 (서버에서 받은 것 + 배경 그래프에 있던 것)
 type Item = { node: Relations['nodes'][number]; edge: Relations['edges'][number] }
 type Kind = { name: string; total: number; items: Item[] }
-type Rel = { id: string; type: string; label: string; kinds: Kind[]; loading: boolean; error?: boolean }
+type Rel = { id: string; type: string; label: string; kinds: Kind[]; loading: boolean; error?: boolean; chatGraph?: ChatGraph; parentId?: string; convId?: string }
 // 대분류 하나: 그 분류의 기술·프로젝트. '그 외' 는 대신 나머지 대분류 노드들(subgroups)
 type Group = { center: Item['node']; name: string; type: string; items: Item[]; subgroups?: Item[]; unit: string }
 const LIMIT = 20, GROUP_MAX = 30, TOP_GROUPS = 8, HISTORY_MAX = 20, TRAIL = 5   // LIMIT: 종류당 보여 줄 이웃, GROUP_MAX: 대분류 하나에 펼칠 기술, TRAIL: 왼쪽에 보여 줄 최근 기록 수
 const NODE_COLOR: Record<string, string> = {
   person: '#16a34a', proj: '#3f3f3f', tech: '#2f6fed', client: '#7c3aed',
-  domain: '#db2777', job: '#0d9488', team: '#475569', role: '#b45309', tkind: '#1e3a8a',
+  domain: '#db2777', job: '#0d9488', team: '#475569', role: '#b45309', tkind: '#1e3a8a', chat: '#0891b2',
 }
 const itemsOf = (r: Relations, center: string): Item[] => r.nodes.filter(n => n.id !== center).map(node => ({ node,
   edge: r.edges.find(e => (e.source === center && e.target === node.id) || (e.target === center && e.source === node.id)) ?? { source: center, target: node.id, type: '' } }))
-// 기록에서 앞뒤 두 노드가 서로의 이웃이면 선으로 잇는다 (관계없는 노드로 건너뛰면 선 없이)
-const related = (a: Rel, b: Rel) => [a, b].some((x, i) => x.kinds.some(k => k.items.some(it => it.node.id === [b, a][i].id)))
+const hasInGraph = (g: ChatGraph, id: string) => g.nodes.some(n => n.id === id) || Boolean(g.metrics && Object.hasOwn(g.metrics, id))
+// 기록에서 앞뒤 두 항목이 서로 연결되어 있으면 선으로 잇는다 (산점도 회색·초록 점 클릭, 더블클릭 drill, 같은 대화 재질의 포함)
+const related = (a: Rel, b: Rel) => {
+  if (b.parentId === a.id || a.parentId === b.id) return true
+  if (a.chatGraph && b.chatGraph && a.convId && a.convId === b.convId) {
+    return b.chatGraph.nodes.some(n => n.role === 'result' && hasInGraph(a.chatGraph!, n.id))
+  }
+  return [a, b].some((x, i) => {
+    const other = [b, a][i]
+    if (x.chatGraph) return hasInGraph(x.chatGraph, other.id)
+    return x.kinds.some(k => k.items.some(it => it.node.id === other.id))
+  })
+}
 
 // 입력칸 placeholder 로 차례대로 타이핑되는 예시 질문 (그대로 입력하면 해당 기능이 동작)
 // 지금 서버 챗봇이 답하는 질문만 (발표용 고정 질문 SCENARIO_Q·LEVEL_Q 는 예시에서 뺌, 입력하면 고정 답은 그대로)
@@ -71,6 +82,7 @@ export function GraphPage() {
   const [width, setWidth] = useState(400) // 왼쪽 손잡이로 넓혀 이력서 보기
   const [full, setFull] = useState<Card | null>(null) // 채팅창 전체로 크게 본 사람 카드
   const [customPending, setCustomPending] = useState<unknown>(null) // 되묻기 "기타 (직접 입력)" 선택 시 보관할 pending
+  const [viewMode, setViewMode] = useState<'graph' | 'scatter'>('graph') // 산점도에서는 왼쪽 관계 히스토리를 숨겨 그래프와 엄격 구분
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const placeholder = useExamplePlaceholder(open && !input && !messages.length && !customPending) // 첫 질문 전까지만 예시
   // local: 배경 그래프는 Neo4j(서버). 받은 뒤 iframe 을 띄우고, iframe 은 parent.__JEVRA_GRAPH__ 를 읽음
@@ -81,6 +93,8 @@ export function GraphPage() {
   // 누른 노드 기록 (← → 로 다시 보기). 받은 이웃·보던 쪽까지 그대로 두어 서버를 다시 부르지 않음. open = 카드를 보이는지 (빈 곳 클릭·챗봇 질문 때 닫아도 기록은 남김)
   const [nav, setNav] = useState<{ list: Rel[]; at: number; open: boolean }>({ list: [], at: -1, open: false })
   const rel = nav.open ? nav.list[nav.at] ?? null : null
+  const currentNavId = useRef<string | null>(null)
+  useEffect(() => { currentNavId.current = nav.list[nav.at]?.id ?? null }, [nav])
   // 같은 노드면 그 기록을 갱신, 다른 노드면 지금 위치 뒤를 지우고 새로 더함 (최대 HISTORY_MAX)
   const setRel = (next: Rel | null | ((prev: Rel | null) => Rel | null)) => setNav(n => {
     const cur = n.open ? n.list[n.at] ?? null : null
@@ -98,7 +112,7 @@ export function GraphPage() {
   useEffect(() => { // 채팅창이 열리면 그래프를 살짝 왼쪽으로
     frame.current?.contentWindow?.postMessage({ type: 'inset', right: open ? width : 0 }, '*')
   }, [open, width])
-  const askRef = useRef<((text: string) => void) | null>(null)   // 아래 ask 를 그래프 메시지 핸들러에서 최신으로 부름
+  const askRef = useRef<((text: string, chosen?: { option?: Option; pending?: unknown }, fromDrill?: boolean) => void) | null>(null)   // 아래 ask 를 그래프 메시지 핸들러에서 최신으로 부름
   useEffect(() => { // 그래프 → 챗봇: API 응답, 그래프에서 고른 노드, 고른 노드를 한 번 더 눌러 이어서 질문
     const on = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return
@@ -107,18 +121,21 @@ export function GraphPage() {
         setWaiting(false)
       }
       if (e.data?.type === 'pick') setSel(e.data.id)
+      if (e.data?.type === 'view') setViewMode(e.data.mode === 'scatter' ? 'scatter' : 'graph')
       if (e.data?.type === 'expand') expandRef.current?.(e.data.id, e.data.nodeType, e.data.label)
-      if (e.data?.type === 'drill') askRef.current?.(DRILL[e.data.nodeType]?.(e.data) ?? `${e.data.label} 경험 있는 사람`)
+      if (e.data?.type === 'drill') askRef.current?.(DRILL[e.data.nodeType]?.(e.data) ?? `${e.data.label} 경험 있는 사람`, undefined, true)
     }
     addEventListener('message', on)
     return () => removeEventListener('message', on)
   }, [])
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight, behavior: 'smooth' }) }, [messages, waiting])
 
-  function ask(text: string, chosen?: { option?: Option; pending?: unknown }) {
+  function ask(text: string, chosen?: { option?: Option; pending?: unknown }, fromDrill = false) {
     const q = text.trim()
     if (!q || waiting) return
     const nextChosen = chosen ?? (customPending ? { pending: customPending } : undefined)
+    const parentId = fromDrill || nextChosen ? (currentNavId.current ?? undefined) : undefined
+    const convId = conversation.current.id
     setCustomPending(null)
     setMessages(list => [...list, { role: 'user', text: q }])
     setInput('')
@@ -136,6 +153,7 @@ export function GraphPage() {
       askChat(q, people, conversation.current, nextChosen).then(({ reply, graph }) => {
         if (mine !== turn.current) return
         frame.current?.contentWindow?.postMessage({ type: 'result', graph }, '*')   // 그래프는 iframe 이 그림
+        if (graph.nodes.length) setRel({ id: `chat:${mine}:${Date.now()}`, type: 'chat', label: q, kinds: [], loading: false, chatGraph: graph, parentId, convId })
         setMessages(list => [...list, { role: 'bot', reply }])
         if (reply.aggregates) widen()                 // 분포(트리맵)는 채팅창을 넓혀 크게
         else if (!full) restore()
@@ -340,11 +358,16 @@ export function GraphPage() {
     }
   }
   useEffect(() => { expandRef.current = expandNode })
-  function goTo(at: number) { // 기록의 한 노드로. 다 받지 못한 기록(불러오는 중·실패)이면 그 노드를 다시 불러옴
+  function goTo(at: number) { // 기록의 한 항목(노드·질문)으로. 다 받지 못한 노드 기록이면 다시 불러옴
     const r = nav.list[at]
     if (!r) return
     relTurn.current++
     setNav(n => ({ ...n, at, open: true }))
+    if (r.chatGraph) {
+      setSel(null)
+      frame.current?.contentWindow?.postMessage({ type: 'result', graph: r.chatGraph }, '*')
+      return
+    }
     if (r.loading || r.error) return void expandNode(r.id, r.type, r.label, true)
     show(r)
   }
@@ -380,6 +403,7 @@ export function GraphPage() {
     closeFull()
     setMessages([])
     setSel(null)
+    setViewMode('graph')
     conversation.current = newConversation()
     frame.current?.contentWindow?.postMessage({ type: 'search', q: '' }, '*')
   }
@@ -396,16 +420,16 @@ export function GraphPage() {
       {!graph.loading && !graph.error ? <iframe ref={frame} className={styles.graph} src="./graph/index.html" title="인재 관계 그래프" />
         : <p className={styles.graph} role="status" style={{ display: 'grid', placeItems: 'center' }}>
           {graph.error ? '그래프를 불러오지 못했어요. 서버 연결을 확인해 주세요.' : '그래프를 불러오는 중…'}</p>}
-      {nav.list.length > 0 && (() => {
-        // 최근 기록: 지금 보는 노드가 가운데쯤 오도록 TRAIL 개만 (위가 먼저 본 것)
+      {viewMode !== 'scatter' && nav.list.length > 0 && (() => {
+        // 최근 기록: 지금 보는 항목이 가운데쯤 오도록 TRAIL 개만 (위가 먼저 본 것)
         const from = Math.min(Math.max(0, nav.at - Math.floor(TRAIL / 2)), Math.max(0, nav.list.length - TRAIL))
         return (
           <div className={styles.side}>
             <div className={styles.navArrows}>
-              <button type="button" aria-label="이전에 본 노드" title="이전에 본 노드" disabled={nav.at <= 0} onClick={() => goTo(nav.at - 1)}><Icon name="arrow-small-left" size={18} /></button>
-              <button type="button" aria-label="다음에 본 노드" title="다음에 본 노드" disabled={nav.at >= nav.list.length - 1} onClick={() => goTo(nav.at + 1)}><Icon name="arrow-small-right" size={18} /></button>
+              <button type="button" aria-label="이전 기록" title="이전 기록" disabled={nav.at <= 0} onClick={() => goTo(nav.at - 1)}><Icon name="arrow-small-left" size={18} /></button>
+              <button type="button" aria-label="다음 기록" title="다음 기록" disabled={nav.at >= nav.list.length - 1} onClick={() => goTo(nav.at + 1)}><Icon name="arrow-small-right" size={18} /></button>
             </div>
-            <ol className={styles.trail} aria-label="최근 본 노드">
+            <ol className={styles.trail} aria-label="최근 탐색 기록">
               {nav.list.slice(from, from + TRAIL).map((r, k) => {
                 const at = from + k, on = !!rel && at === nav.at
                 return (

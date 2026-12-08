@@ -1111,6 +1111,7 @@ function scSelect(n) {
 }
 function clearScenario() {
   if (!G.sc) return;
+  if (G.sc.axes) parent.postMessage({ type: 'view', mode: 'graph' }, '*');
   for (const n of G.sc.added) { G.nodes.splice(G.nodes.indexOf(n), 1); delete G.adj[n.id]; }
   // local: 선(과 n.sc 를 읽는 선 길이 함수)을 먼저 비움. 안 비우면 아래 sim.nodes() 가 선을 다시 초기화하다
   // 지운 n.sc 를 읽어 예외 → 두 번째 질문부터 그래프가 안 나오던 버그
@@ -1136,7 +1137,7 @@ function showGraphView(graph) {
   showResult(graph);
   setView('graph');
 }
-function endScatter() { G.scatter = null; document.getElementById('tools').hidden = true; }  // 새 대화·시연 시나리오
+function endScatter() { G.scatter = null; document.getElementById('tools').hidden = true; parent.postMessage({ type: 'view', mode: 'graph' }, '*'); }  // 새 대화·시연 시나리오
 // 오른쪽 위 스위치: 지금 보기(graph·scatter) 표시. 축 바꾸기는 산점도일 때만
 function setView(v) {
   document.getElementById('tools').hidden = false;
@@ -1146,6 +1147,7 @@ function setView(v) {
   sb.disabled = !!G.scatter?.graph.noScatter; sb.style.opacity = sb.disabled ? .35 : '';
   const gb = document.querySelector('#view button[data-v="graph"]');   // 성장 확인: 관계 그래프 잠금
   gb.disabled = !!G.scatter?.graph.lockGraph; gb.style.opacity = gb.disabled ? .35 : '';
+  parent.postMessage({ type: 'view', mode: v === 'scatter' ? 'scatter' : 'graph' }, '*');
 }
 document.querySelectorAll('#view button').forEach(b => b.onclick = () => {
   if (!G.scatter || b.disabled) return;
@@ -1247,7 +1249,7 @@ const pairsOf = graph => {
 };  // 첫 쌍 = 추천 기준
 const jitter = id => ((id.split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) % 1000) / 1000 - .5) * .36;
 // 축 상자 = 보이는 영역(챗봇에 가리지 않은 부분)을 꽉 채움. M: 모서리에서 축까지 (눈금·축 이름·범례·버튼 자리), pad: 축 선과 첫·끝 눈금 사이
-const SCAT = { M: { l: 52, r: 28, t: 64, b: 84 }, pad: 28,  // b: 눈금 아래 범례·기준 스킬셋 두 줄 자리 (왼쪽 아래)
+const SCAT = { M: { l: 52, r: 28, t: 64, b: 64 }, pad: 28,
   all: 'rgba(150,155,163,.45)', hit: '#3aa776', rec: '#3d4249' };
 function scale(key, values, label, axisMap = AXES) {  // 지표 → 축: 등급은 칸 가운데에 점, 숫자는 0부터 step 단위. label: 질문 기준 스킬셋 이름
   const a = { ...axisMap[key], ...(label ? { label } : {}) };
@@ -1296,10 +1298,7 @@ function showScatter(graph) {
   G.sc.axes = { box, sx, sy, X, Y, mean: graph.noMean ? null : (graph.mean || [avg(kx), avg(ky)]), rec: rec && [mOf(rec)[kx], mOf(rec)[ky]],  // 십자선 = ◆ 자리
     recRaw: rec && [mOf(rec)[kx], mOf(rec)[ky]],
     grayLabel: graph.lockGraph ? '비교 구성원' : graph.conds?.length ? '나머지 후보' : '전체 구성원',
-    // 범례 옆 한 줄: 기준 스킬셋 (질문 기술·직무·스킬셋에서), 그 스킬셋이 없어 빠진 검색 결과 수
-    basis: graph.basis ?? (graph.conds?.length && axisMap[kx]?.fixed ? '기준 · 축 = 후보끼리 차이가 큰 두 조건 · (1,1)까지 가까울수록 추천도 높음 · 상위 10명 강조' : tech ? `기준 기술 · ${(f?.skillNames?.length ? f.skillNames : (f?.names || [])).join(', ')} (참여 프로젝트 이력)` : ss ? `기준 스킬셋 · ${(f?.names || []).join(', ')}` : '기준 · 사람마다 주력 스킬셋')
-      + ((n => n ? ` · 검색 결과 ${Object.keys(hit).length}명 중 ${n}명은 ${tech ? '그 기술을 쓴 프로젝트' : '기준 스킬셋'}이 없어 제외` : '')
-        (Object.keys(hit).filter(id => !people.some(p => p.id === id)).length)) };
+    lockGraph: !!graph.lockGraph };
   G.manyLabels = true;  // 회색 점 이름은 호버할 때만 (결과·추천은 lab)
   G.nodes.forEach(n => { if (!n.sc) n.hidden = true; });  // 사람 아닌 노드·지표 없는 사람은 숨김
   document.getElementById('legend').hidden = true;
@@ -1380,17 +1379,19 @@ function drawAxes(ctx, a) {
   ctx.font = `500 ${13 * u}px "Noto Sans KR",sans-serif`; ctx.fillStyle = '#6b7076'; ctx.textBaseline = 'bottom';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(sy.label, L - 40 * u, T - 22 * u);
   ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(sx.label, R, B + 34 * u);
-  // 범례: 왼쪽 아래 (눈금 아래 첫 줄), 그 아래 기준 스킬셋. 오른쪽은 x축 이름
+  // 범례: 왼쪽 아래 (눈금 아래 한 줄). 오른쪽은 x축 이름
   let x = L - 40 * u + 5 * u; const y = B + 44 * u;
   ctx.font = `${12 * u}px "Noto Sans KR",sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  for (const [t, c, dia] of [['검색 결과', SCAT.hit], [a.grayLabel || '전체 구성원', SCAT.all], ['추천', SCAT.rec, 1]]) {
+  const legendItems = a.lockGraph
+    ? [[a.grayLabel || '비교 구성원', SCAT.all], ['대상', SCAT.rec, 1]]
+    : [['검색 결과', SCAT.hit], [a.grayLabel || '전체 구성원', SCAT.all], ['추천', SCAT.rec, 1]];
+  for (const [t, c, dia] of legendItems) {
     ctx.fillStyle = c; ctx.beginPath();
     if (dia) { const d = 5 * u; ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath(); }
     else ctx.arc(x, y, 4.5 * u, 0, 2 * Math.PI);
     ctx.fill(); x += 10 * u;
     ctx.fillStyle = '#6b7076'; ctx.fillText(t, x, y); x += ctx.measureText(t).width + 18 * u;
   }
-  ctx.fillStyle = '#8a8f95'; ctx.fillText(a.basis, L - 40 * u, B + 66 * u);  // 둘째 줄: 기준 스킬셋
   ctx.restore();
 }
 function chat(req) {
