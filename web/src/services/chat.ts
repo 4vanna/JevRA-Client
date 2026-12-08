@@ -4,7 +4,7 @@
 import { apiFetch } from './api'
 import { getStandards } from './standards'
 import type { Reply } from '../pages/hr/GraphView'
-import { metricsFor, recommend, type CompareBasis, type Holder, type Metrics, type Person } from '../pages/hr/skillLevelData'
+import type { CompareBasis, Holder, Metrics, Person } from '../pages/hr/skillLevelData'
 
 // vague: 모호한 조건을 AI가 관련 표준 ID로 푼 것 (여러 ID → 그래프 노드 하나)
 type Resolved = { text: string; field: string | null; standardIds: string[]; status: string; name?: string; names?: string[]; vague?: boolean }
@@ -54,10 +54,15 @@ type ServerDistribution = {
   clients?: ServerDistItem[]; projects?: ServerDistItem[]; jobs?: ServerDistItem[]
 }
 
+type ServerGraph = {
+  nodes?: { id?: string; type?: string; label?: string }[]
+  edges?: { source?: string; target?: string; type?: string }[]
+}
+
 type Answer = {
   ai: Ai; message?: string | null; details?: Detail[]; names?: Record<string, string>
   score?: Score; unapplied?: ServerUnapplied[]; evidence?: ServerEvidence[]
-  compare?: ServerCompare | null; distribution?: ServerDistribution | null
+  compare?: ServerCompare | null; distribution?: ServerDistribution | null; serverGraph?: ServerGraph | null
 }
 
 // ---- 서버 공개 응답 (Swagger ChatResponse, JevRA-Server PR #155 · JevRA-AI PR #157) ----
@@ -77,7 +82,7 @@ type ServerReply =
   | {
       type: 'answer'; status: 'OK' | 'PLANNED' | 'NO_TEAM'; message?: string | null; query?: ServerQuery | null
       resolved?: ServerResolved[] | null; results?: ServerResult[] | null; names?: Record<string, string> | null
-      compare?: ServerCompare | null; distribution?: ServerDistribution | null
+      compare?: ServerCompare | null; distribution?: ServerDistribution | null; graph?: ServerGraph | null
       score?: Record<string, unknown> | null; unapplied?: ServerUnapplied[] | null
       evidence?: ServerEvidence[] | null; agent?: Record<string, unknown> | null
     }
@@ -219,6 +224,7 @@ function toAnswer(r: Extract<ServerReply, { type: 'answer' }>): Answer {
     evidence: r.evidence ?? undefined,
     compare: r.compare ?? null,
     distribution: r.distribution ?? null,
+    serverGraph: r.graph ?? null,
   }
 }
 
@@ -231,6 +237,7 @@ export type ChatGraph = {
   metrics?: Record<string, Metrics>; extraPoints?: { id: string; label: string }[]
   focus?: Focus | null; conds?: ScoreCond[]; axes?: string[]; axisLabels?: Record<string, string>; noScatter?: boolean
   axisDefs?: Record<string, Record<string, unknown>>; basis?: string; lockGraph?: boolean   // 성장 확인: 비교 산점도 축·설명, 관계 그래프 잠금
+  mean?: [number, number]   // 서버가 계산한 비교 평균 [x, y]
 }
 
 const KIND: Record<string, string> = {
@@ -259,8 +266,6 @@ const DIST_META: { key: keyof Omit<ServerDistribution, 'totalEmployees'>; kind: 
   { key: 'jobs', kind: 'job', name: '직무' },
 ]
 
-// 추천 기준 = 산점도에 처음 보이는 두 축 (전체 구성원 평균 대비 z 합): 기술 질문은 기술 사용 프로젝트 수·경력, 아니면 스킬셋 수준·경력
-export const recKeys = (f?: Focus | null) => f?.via === '기술' && f.skillIds?.length ? ['techProjects', 'techYears'] : ['level', 'years']
 const REVIEW = new Set(['project_review', 'skill_distribution'])
 const NO_RANK = new Set([...REVIEW, 'growth_check'])   // 성장 확인: 한 명 + 평균 비교 (추천 없음)
 const PER = 3, EXPAND_MAX = 15, TOP = 10, AGG_MAX = 30   // 사람마다 펼칠 정보 3개, 그래프에는 여러 사람이 공유하는 것부터 15개 (api.js와 같음)
@@ -337,6 +342,7 @@ function buildCompareFromServer(
       },
       basis: `비교 · ${target.name ?? target.id} (◆) vs ${cleanName} 보유 구성원 ${others.length}명 (회색)`,
       lockGraph: true,
+      mean: raw.average?.years != null && raw.average?.level != null ? [raw.average.years, raw.average.level] : undefined,
     },
   }
 }
@@ -426,32 +432,31 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
   let details = a.details ?? []
   const sc = a.score?.rows?.length ? a.score : undefined
   const total = Math.max(details.length, sc?.rows.length ?? 0)
-  const scores = metricsFor(people, a.ai.focus)
+  const scores: Record<string, Metrics> = {}
   const extraPoints: { id: string; label: string }[] = []
   const knownPeople = new Set(people.map(p => p.id))
 
-  // 순위: AI 조건별 Jev 적합도(score.rows)가 있으면 그 순서, 없으면 예전처럼 지표 z 합으로 추천 1명만
-  let rec: string | null
-  if (review || NO_RANK.has(a.ai.intent ?? '')) rec = null
-  else if (sc) {
+  // 순위·추천·산점도 점수는 모두 서버 응답 그대로 사용 (프론트 자체 점수·순위 계산 없음)
+  let rec: string | null = null
+  const scoreById = new Map((sc?.rows ?? []).map(r => [r.employeeId, r]))
+  if (!review && !NO_RANK.has(a.ai.intent ?? '') && sc) {
     const order = new Map(sc.rows.map((r, idx) => [r.employeeId, r.rank ?? 1e6 + idx]))
     details.sort((x, y) => (order.get(x.employeeId) ?? 1e9) - (order.get(y.employeeId) ?? 1e9))
-    const first = sc.rows[0]
-    rec = sc.axes.length > 0 && first && first.rank === 1 && first.recommended !== false ? first.employeeId : null
+    const top = details[0] ? scoreById.get(details[0].employeeId) : undefined
+    rec = top?.rank === 1 && top.recommend != null ? top.employeeId : null
     const detailNames = new Map(details.map(d => [d.employeeId, d.name ?? d.employeeId]))
     for (const r of sc.rows) {
       const vals: Record<string, number> = {}
       for (const [k, v] of Object.entries(r.scores)) {
         if (typeof v === 'number' && Number.isFinite(v)) vals[k] = v
       }
-      scores[r.employeeId] = { ...scores[r.employeeId], ...vals }
-      if (!knownPeople.has(r.employeeId)) {
-        extraPoints.push({ id: r.employeeId, label: detailNames.get(r.employeeId) ?? r.employeeId })
+      if (Object.keys(vals).length) {
+        scores[r.employeeId] = vals
+        if (!knownPeople.has(r.employeeId)) {
+          extraPoints.push({ id: r.employeeId, label: detailNames.get(r.employeeId) ?? r.employeeId })
+        }
       }
     }
-  } else {
-    rec = recommend(details.map(d => d.employeeId), scores, recKeys(a.ai.focus))
-    details.sort((x, y) => Number(y.employeeId === rec) - Number(x.employeeId === rec))   // 추천을 1순위로 (나머지는 검색 순서 그대로)
   }
   if (!review) details = details.slice(0, TOP)   // 추천은 상위 10명만 (카드·관계 그래프). 나머지 후보는 산점도 회색 점 (metrics 에 축 값은 있음)
 
@@ -503,7 +508,7 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
     }
     const list: [string, string][] = kind === 'proj' ? recent(d.projects).map(p => [p.projectId, p.name ?? p.projectId])
       : kind === 'tech' && review ? uniq(d.projects.flatMap(p => p.skillIds)).map(s => [s, name(s)])   // 집계: 그 프로젝트에서 쓴 기술
-      : kind === 'tech' ? d.skills.map(s => [s.skillId, s.name ?? s.skillId])   // 보유기술(MS…)은 배경에서 같은 이름의 기술 노드로 붙음
+      : kind === 'tech' ? (d.skills.length ? d.skills.map(s => [s.skillId, s.name ?? s.skillId]) : uniq(recent(d.projects).flatMap(p => p.skillIds)).map(s => [s, name(s)]))
       : kind === 'role' ? uniq(recent(d.projects).flatMap(p => p.roleIds)).map(r => [`role:${r}`, name(r)])
       : kind === 'domain' || kind === 'client' ? uniq(recent(d.projects).flatMap(p => (kind === 'domain' ? p.domainIds : p.clientIds) ?? [])).map(x => [x, name(x)])
       : []
@@ -596,12 +601,16 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
   condIds.forEach(c => put({ id: nid(c.field, c.id), type: KIND[c.field], label: c.label, role: 'condition' }))
   details.forEach((d, i) => {
     const pid = d.employeeId   // 카드 클릭(scFocus)이 employeeId로 노드를 찾음
-    put({ id: pid, type: 'person', label: d.name ?? d.employeeId, role: 'result', rank: i + 1, tip: results[i].sub, rec: pid === rec })
+    const row = scoreById.get(pid)
+    const rank = row ? (row.rank ?? undefined) : i + 1
+    put({ id: pid, type: 'person', label: d.name ?? d.employeeId, role: 'result', rank, tip: results[i].sub, rec: pid === rec })
     // 조건 ↔ 사람: 근거가 보이는 조건(기술·역할·프로젝트)은 근거가 있을 때만, 나머지(고객사·도메인·기준 프로젝트 등)는 검색 조건이라 모두
     condIds.filter(c => linked(d, c))
       .forEach(c => edges.push({ source: pid, target: nid(c.field, c.id), type: c.field }))
   })
-  const want = details.flatMap(d => expand.flatMap(kind => related(d, kind).slice(0, PER).map(([id, label]) => ({ pid: d.employeeId, id, label, kind }))))
+  // 사람 이름 재질의(동명이인 선택 등)처럼 조건 노드와 펼칠 정보가 모두 비어 있으면 최근 프로젝트·기술을 기본 펼쳐 관계 그래프를 그린다
+  const graphExpand = expand.length || condIds.length || details.length === 0 || details.length > 3 ? expand : ['proj', 'tech']
+  const want = details.flatMap(d => graphExpand.flatMap(kind => related(d, kind).slice(0, PER).map(([id, label]) => ({ pid: d.employeeId, id, label, kind }))))
   const shared = new Map<string, number>()
   want.forEach(w => shared.set(w.id, (shared.get(w.id) ?? 0) + 1))
   const keep = new Set([...shared].sort((x, y) => y[1] - x[1]).slice(0, EXPAND_MAX).map(([id]) => id))
@@ -609,13 +618,30 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
     put({ id: w.id, type: w.kind, label: w.label, role: 'expand' })
     edges.push({ source: w.pid, target: w.id, type: w.kind })
   })
+  // 결과가 없거나 노드·엣지가 비었는데 서버가 직접 만든 graph가 있으면 폴백으로 사용
+  if (edges.length === 0 && a.serverGraph?.nodes?.length) {
+    const bare = (id: string) => id.includes(':') ? id.slice(id.indexOf(':') + 1) : id
+    const SERVER_KIND: Record<string, string> = { EMPLOYEE: 'person', PROJECT: 'proj', SKILL: 'tech', CLIENT: 'client', DOMAIN: 'domain', ROLE: 'role', JOB: 'job', TEAM: 'team' }
+    for (const sn of a.serverGraph.nodes) {
+      if (!sn.id) continue
+      const id = bare(sn.id), type = SERVER_KIND[sn.type ?? ''] ?? 'tech'
+      put({ id, type, label: sn.label || name(id), role: type === 'person' ? 'result' : 'expand' })
+    }
+    for (const se of a.serverGraph.edges ?? []) {
+      if (!se.source || !se.target) continue
+      const source = bare(se.source), target = bare(se.target)
+      if (nodes.has(source) && nodes.has(target)) edges.push({ source, target, type: se.type ?? 'REL' })
+    }
+  }
   return {
     reply,
     graph: {
-      nodes: [...nodes.values()], edges, metrics: scores, extraPoints: extraPoints.length ? extraPoints : undefined,
+      nodes: [...nodes.values()], edges,
+      metrics: Object.keys(scores).length ? scores : undefined,
+      extraPoints: extraPoints.length ? extraPoints : undefined,
       focus: a.ai.focus, conds: sc?.conditions, axes: sc?.axes,
       axisLabels: sc ? Object.fromEntries(sc.conditions.map(c => [c.key, c.label])) : undefined,
-      noScatter: review || (!!sc && sc.axes.length < 2),
+      noScatter: review || !sc || sc.axes.length < 2,
     },
   }
 }
