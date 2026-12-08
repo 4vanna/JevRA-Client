@@ -141,17 +141,22 @@ export function GraphPage() {
         else if (!full) restore()
       }, (error: unknown) => {
         if (mine !== turn.current) return
-        let reply: Reply = { type: 'notice', reason: 'TEMPORARY_ERROR' }
+        let reply: Reply
         if (error instanceof ApiError) {
-          if (error.code === 'CLIENT_RESOURCE_NOT_FOUND' || error.status === 404) {
+          if (error.status === 401) {
+            reply = { type: 'notice', reason: 'UNAUTHORIZED' }
+          } else if (error.code === 'CLIENT_RESOURCE_NOT_FOUND' || error.status === 404) {
             reply = { type: 'notice', reason: 'NOT_FOUND', message: error.message }
           } else if (error.code === 'CLIENT_VALIDATION_ERROR' || error.status === 400) {
-            reply = { type: 'notice', reason: 'INVALID_INPUT' }
+            reply = { type: 'notice', reason: 'INVALID_INPUT', message: error.message }
           } else {
             reply = { type: 'notice', reason: error.code ?? 'TEMPORARY_ERROR', message: error.message }
           }
         } else if (error instanceof NetworkError) {
-          reply = { type: 'notice', reason: 'TEMPORARY_ERROR', message: '응답 시간이 초과되었거나 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.' }
+          reply = { type: 'notice', reason: error.timedOut ? 'TIMEOUT' : 'NETWORK_ERROR' }
+        } else {
+          console.error('챗봇 응답 처리 오류:', error)
+          reply = { type: 'notice', reason: 'CLIENT_ERROR' }
         }
         setMessages(list => [...list, { role: 'bot', reply }])
       }).finally(() => { if (mine === turn.current) setWaiting(false) })

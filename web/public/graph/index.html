@@ -98,7 +98,7 @@ try { if (parent !== window && parent.__JEVRA_GRAPH__) { window.STD = parent.__J
   .legend i.line { width:14px; height:2px; border-radius:1px; }
   .legend .ms { font:16px/1 "Material Symbols Rounded"; color:var(--mute); }
   .legend .br { flex-basis:100%; height:0; }
-  #tip { position:fixed; z-index:6; pointer-events:none; padding:6px 10px; border-radius:8px; background:var(--ink); color:#fff; font-size:12px; white-space:nowrap; transform:translate(12px, 12px); }
+  #tip { position:fixed; z-index:6; pointer-events:none; padding:6px 10px; border-radius:8px; background:var(--ink); color:#fff; font-size:12px; max-width:min(360px, calc(100vw - 24px)); white-space:normal; line-height:1.4; }
   #tip[hidden] { display:none; } #tip small { color:#c9ccc7; margin-left:6px; }
   .ctrls { position:fixed; z-index:5; right:40px; bottom:24px; gap:16px; padding:12px; color:var(--ink); }
   .ctrls button { display:flex; padding:0; background:none; color:inherit; }
@@ -578,7 +578,14 @@ function initGraph() {
     if (!drag) {
       G.hover = hit(x, y);
       tip.hidden = !G.hover;
-      if (G.hover) { tip.innerHTML = `${esc(G.hover.label)}<small>${esc(G.hover.sc?.tip || kindOf(G.hover)[0] + ' · 연결 ' + G.hover.deg)}</small>`; tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; }
+      if (G.hover) {
+        tip.innerHTML = `${esc(G.hover.label)}<small>${esc(G.hover.sc?.tip || kindOf(G.hover)[0] + ' · 연결 ' + G.hover.deg)}</small>`;
+        const pad = 12, maxX = Math.max(pad, G.w - (G.inset || 0) - pad), maxY = Math.max(pad, G.h - pad);
+        const w = tip.offsetWidth, h = tip.offsetHeight;
+        const left = e.clientX + 12 + w > maxX ? Math.max(pad, Math.min(e.clientX - 12 - w, maxX - w)) : Math.max(pad, e.clientX + 12);
+        const top = e.clientY + 12 + h > maxY ? Math.max(pad, Math.min(e.clientY - 12 - h, maxY - h)) : Math.max(pad, e.clientY + 12);
+        tip.style.left = left + 'px'; tip.style.top = top + 'px';
+      }
       return;
     }
     moved = true; drag.fx = x; drag.fy = y; sim.alpha(.3);
@@ -589,10 +596,10 @@ function initGraph() {
       const panned = moved; pan = null; canvas.style.cursor = '';
       if (panned) return;
       if (G.sc?.sel) scSelect(null);
-      else if (G.focusNode) { G.focusNode = null; magnetize(q.value); parent.postMessage({ type: 'expand', id: null }, '*'); }
+      else if (G.focusNode) { endScatter(); G.focusNode = null; magnetize(q.value); parent.postMessage({ type: 'expand', id: null }, '*'); }
       return;
     }
-    if (!moved && drag.sc && G.sc.axes && !G.scatter?.graph.lockGraph) toRelation(drag);  // local: 산점도 점 → 관계 그래프로
+    if (!moved && drag.sc && G.sc.axes) toRelation(drag);  // 산점도 사용자 점 → 대분류 관계 그래프로
     else if (!moved && drag.sc) {  // 근거 줄기 강조 → 이미 고른 노드를 한 번 더 누르면 그 노드로 이어서 질문 (채팅)
       if (G.sc.sel === drag && G.sc.result) parent.postMessage({ type: 'drill', id: drag.sc.id, nodeType: drag.type, label: drag.label }, '*');
       else { scSelect(drag); if (G.sc.result) parent.postMessage({ type: 'pick', id: drag.sc.id }, '*'); }
@@ -1141,8 +1148,9 @@ function setView(v) {
 }
 document.querySelectorAll('#view button').forEach(b => b.onclick = () => {
   if (!G.scatter || b.disabled) return;
+  if (G.focusNode) parent.postMessage({ type: 'expand', id: null }, '*');
   if (b.dataset.v === 'scatter') { G.focusNode = null; showScatter(G.scatter.graph); return; }
-  const sel = G.sc?.sel?.sc?.id;  // 산점도에서 고른 사람은 그래프에서도 선택
+  const sel = G.sc?.sel?.sc?.id || G.scatter.sel;  // 산점도·관계 보기에서 고른 사람은 결과 그래프에서도 선택
   showResult(G.scatter.graph);
   const m = sel && G.nodes.find(x => x.sc?.id === sel);
   if (m) scSelect(m);
@@ -1253,9 +1261,8 @@ function scale(key, values, label, axisMap = AXES) {  // 지표 → 축: 등급�
 function showScatter(graph) {
   G.scatter = { graph, pair: G.scatter?.graph === graph ? G.scatter.pair : 0, sel: G.scatter?.graph === graph ? G.scatter.sel : null };  // 같은 결과로 돌아오면 축·고른 사람 유지
   const { pairs, axes: axisMap } = pairsOf(graph), [kx, ky] = pairs[G.scatter.pair % pairs.length], tech = kx.startsWith('tech') || ky.startsWith('tech');
-  // 지표: 챗봇이 질문 기준 스킬셋으로 계산해 보낸 값(graph.metrics), 없으면 배경 그래프의 주력 스킬셋 값
-  // 기준 스킬셋이 있으면 그 스킬셋이 없는 사람은 수준·경력 축에서 빠짐 (회색 = 그 스킬셋 보유자)
-  const mOf = n => graph.metrics?.[n.id] ?? n.m;
+  // 지표: 서버가 내려준 graph.metrics가 있으면 그 대상만 표시 (배경 전 직원 n.m을 섞지 않음)
+  const mOf = n => graph.metrics ? graph.metrics[n.id] : n.m;
   const known = new Set(G.nodes.map(n => n.id));
   const extra = (graph.extraPoints || []).filter(p => !known.has(p.id)).map(p => ({ id: p.id, type: 'person', label: p.label, synthetic: true }));
   const people = [...G.nodes.filter(n => n.type === 'person'), ...extra].filter(n => mOf(n) && Number.isFinite(mOf(n)[kx]) && Number.isFinite(mOf(n)[ky]));
@@ -1271,8 +1278,10 @@ function showScatter(graph) {
   const hit = Object.fromEntries(graph.nodes.filter(d => d.role === 'result').map(d => [d.id, d]));
   const sc = people.map(n => {
     const d = hit[n.id], vx = mOf(n)[kx], vy = mOf(n)[ky];
-    const canInspect = !!d || (!n.synthetic && !graph.lockGraph);
-    return { id: n.id, type: 'person', label: n.label, x: X(vx + (sx.jitter ? jitter(n.id) * (sx.jitAmp ?? 1) : 0)), y: Y(vy + (sy.jitter ? jitter(n.id + '.') * (sy.jitAmp ?? 1) : 0)), lab: !!d,
+    const canInspect = !n.id.startsWith('anon:') && (!!G.byId[n.id] || (!!d && !graph.lockGraph));
+    const jitX = !d?.rec && sx.jitter ? jitter(n.id) * (sx.jitAmp ?? 1) : 0;
+    const jitY = !d?.rec && sy.jitter ? jitter(n.id + '.') * (sy.jitAmp ?? 1) : 0;
+    return { id: n.id, type: 'person', label: n.label, x: X(vx + jitX), y: Y(vy + jitY), lab: !!d,
       r: d ? (d.rec ? 9 : 7) : 4, fill: d ? (d.rec ? SCAT.rec : SCAT.hit) : SCAT.all, shape: d?.rec ? 'diamond' : null,
       badge: d?.rank ? String(d.rank) : undefined, bc: BADGE.rank, bt: '#3d3300',
       tip: `${sx.label} ${sx.fmt(vx)} · ${sy.label} ${sy.fmt(vy)}${tech && mOf(n).techProf ? ` · 숙련도 ${'하중상'[mOf(n).techProf - 1]}` : ''}`
@@ -1280,9 +1289,12 @@ function showScatter(graph) {
   });
   showScenario({ nodes: sc, links: [], result: true });
   sim.force('x').strength(0); sim.force('y').strength(0);  // 자리는 easeScatter 가 잡음 (clearScenario 가 기본값으로 되돌림)
-  const rec = people.find(n => hit[n.id]?.rec), avg = k => people.reduce((a, n) => a + mOf(n)[k], 0) / people.length;
-  G.sc.axes = { box, sx, sy, X, Y, mean: [avg(kx), avg(ky)], rec: rec && [mOf(rec)[kx] + (sx.jitter ? jitter(rec.id) * (sx.jitAmp ?? 1) : 0), mOf(rec)[ky] + (sy.jitter ? jitter(rec.id + '.') * (sy.jitAmp ?? 1) : 0)],  // 십자선 = ◆ 자리
+  const rec = people.find(n => hit[n.id]?.rec);
+  const avgPool = graph.lockGraph && rec ? people.filter(n => n !== rec) : people;
+  const avg = k => avgPool.length ? avgPool.reduce((a, n) => a + mOf(n)[k], 0) / avgPool.length : 0;
+  G.sc.axes = { box, sx, sy, X, Y, mean: graph.mean || [avg(kx), avg(ky)], rec: rec && [mOf(rec)[kx], mOf(rec)[ky]],  // 십자선 = ◆ 자리
     recRaw: rec && [mOf(rec)[kx], mOf(rec)[ky]],
+    grayLabel: graph.lockGraph ? '비교 구성원' : graph.conds?.length ? '나머지 후보' : '전체 구성원',
     // 범례 옆 한 줄: 기준 스킬셋 (질문 기술·직무·스킬셋에서), 그 스킬셋이 없어 빠진 검색 결과 수
     basis: graph.basis ?? (graph.conds?.length && axisMap[kx]?.fixed ? '기준 · 축 = 후보끼리 차이가 큰 두 조건 · (1,1)까지 가까울수록 추천도 높음 · 상위 10명 강조' : tech ? `기준 기술 · ${(f?.skillNames?.length ? f.skillNames : (f?.names || [])).join(', ')} (참여 프로젝트 이력)` : ss ? `기준 스킬셋 · ${(f?.names || []).join(', ')}` : '기준 · 사람마다 주력 스킬셋')
       + ((n => n ? ` · 검색 결과 ${Object.keys(hit).length}명 중 ${n}명은 ${tech ? '그 기술을 쓴 프로젝트' : '기준 스킬셋'}이 없어 제외` : '')
@@ -1307,22 +1319,31 @@ function easeScenario(dt = 16.67) {
     n.x += (n.sc.x - n.x) * k; n.y += (n.sc.y - n.y) * k; n.vx = n.vy = 0;
   }
 }
-// 산점도 점 클릭 → 관계 그래프: 검색 결과는 결과 관계 그래프(동심원)에서 그 사람 선택, 회색 점은 그 사람의 관계 보기
-// 노드는 산점도 자리에서 새 자리로 끌려가며 바뀜. 오른쪽 위 버튼으로 다시 산점도
+// 산점도 사용자 점 클릭 → 일반 배경 노드 클릭과 같은 개인 관계 그래프(대분류 묶음 · 덩어리 배치 · 이전 관계 기록)
+// 배경 그래프에 없는 결과 사용자만 검색 결과 그래프로 폴백, 익명 점은 클릭 무시. 오른쪽 위 스위치로 산점도 복귀
 function toRelation(n) {
   const id = n.sc.id, graph = G.scatter.graph;
-  G.scatter.sel = id;
+  if (!id || id.startsWith('anon:')) return;
+  const target = G.byId[id];
   G.hover = null; document.getElementById('tip').hidden = true;  // 산점도에서 띄운 툴팁 닫기
-  if (graph.nodes.some(d => d.id === id && d.role === 'result')) {
-    showResult(graph);
-    const m = G.nodes.find(x => x.sc?.id === id);
-    if (m) scSelect(m);
-    parent.postMessage({ type: 'pick', id }, '*');  // 챗봇 카드도 선택
-  } else if (!G.sc.added.includes(n)) {
-    G.focusNode = n; magnetize('');
-  } else {
-    return;  // 배경 그래프에 없는 임시·익명 점은 관계 탐색 불가 (clearScenario 삭제 크래시 방지)
+  if (!target) {
+    if (!graph.lockGraph && graph.nodes.some(d => d.id === id && d.role === 'result')) {
+      G.scatter.sel = id;
+      showResult(graph);
+      const m = G.nodes.find(x => x.sc?.id === id);
+      if (m) scSelect(m);
+      parent.postMessage({ type: 'pick', id }, '*');  // 챗봇 카드도 선택
+      setView('graph');
+    }
+    return;
   }
+  G.scatter.sel = id;
+  if (graph.nodes.some(d => d.id === id && d.role === 'result')) {
+    parent.postMessage({ type: 'pick', id }, '*');  // 챗봇 카드도 선택
+  }
+  if (window.LIVE) (G.shown ||= {})[target.id] = new Set();  // 관계가 오기 전엔 노드만
+  G.focusNode = target; magnetize('');
+  parent.postMessage({ type: 'expand', id: target.id, nodeType: target.type, label: target.label }, '*');
   setView('graph');  // 스위치의 산점도 버튼으로 돌아감
 }
 // 산점도 축: 점선 격자, 평균선, 추천 십자선, 눈금(추천 값은 초록 알약), 축 이름, 범례. 글자·선 굵기는 확대율과 무관하게 (÷ G.k)
@@ -1359,7 +1380,7 @@ function drawAxes(ctx, a) {
   // 범례: 왼쪽 아래 (눈금 아래 첫 줄), 그 아래 기준 스킬셋. 오른쪽은 x축 이름
   let x = L - 40 * u + 5 * u; const y = B + 44 * u;
   ctx.font = `${12 * u}px "Noto Sans KR",sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  for (const [t, c, dia] of [['검색 결과', SCAT.hit], ['전체 구성원', SCAT.all], ['추천', SCAT.rec, 1]]) {
+  for (const [t, c, dia] of [['검색 결과', SCAT.hit], [a.grayLabel || '전체 구성원', SCAT.all], ['추천', SCAT.rec, 1]]) {
     ctx.fillStyle = c; ctx.beginPath();
     if (dia) { const d = 5 * u; ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath(); }
     else ctx.arc(x, y, 4.5 * u, 0, 2 * Math.PI);
@@ -1399,7 +1420,9 @@ function addRelations({ center, nodes, edges, show }) {
   G.nodes.forEach(n => n.deg = G.adj[n.id].length);
   sim.nodes(G.nodes);
   // 부모가 보낸 관계 = 지금 볼 노드 (클릭·넘기기·← → 기록). 그 노드를 가운데로 다시 펼침
-  endScatter(); G.focusNode = c; magnetize(q.value);
+  // 산점도에서 사용자 점을 눌러 들어온 경우엔 스위치(산점도 복귀)를 유지
+  G.focusNode = c; magnetize(q.value);
+  if (G.scatter) setView('graph');
 }
 addEventListener('message', e => {
   if (e.data?.type === 'chat') return chat(e.data);

@@ -38,6 +38,7 @@ function scoreCard(c: Card, s: Score, row: ScoreRow, rec?: string): Card {
   const condByKey = new Map(s.conditions.map(k => [k.key, k]))
   return {
     ...c,
+    rank: row.rank ?? '-',
     score: row.employeeId === rec ? '추천' : undefined,
     chips: [
       ...(row.recommend != null ? [{ t: `추천도 ${f2(row.recommend)}`, kind: '추천도', hit: true }] : []),
@@ -80,6 +81,12 @@ const NOTICE: Record<string, string> = {
   NO_TEAM: '로그인한 계정에 연결된 팀이 없어 팀원 안에서 찾을 수 없어요.',
   TOO_MANY_CLARIFY: '질문을 이해하지 못했어요. 조건을 바꿔 다시 질문해 주세요.',
   PLANNED: '아직 지원 예정인 질문 유형이에요. 다른 조건으로 물어봐 주세요.',
+  TIMEOUT: '답변 생성 시간이 초과되었어요. 조건을 줄이거나 잠시 후 다시 물어봐 주세요.',
+  NETWORK_ERROR: '서버에 연결할 수 없어요. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.',
+  AI_UNAVAILABLE: 'AI 답변 서버에 일시적인 오류가 발생했어요. 잠시 후 다시 시도해 주세요.',
+  GRAPH_UNAVAILABLE: '그래프 데이터베이스에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.',
+  UNAUTHORIZED: '로그인이 만료되었어요. 다시 로그인해 주세요.',
+  CLIENT_ERROR: '응답 데이터를 화면에 표시하는 중 오류가 발생했어요.',
 }
 // 트리맵 색 = 그래프 노드·칩 색 (public/graph/index.html --n-*, services/chat.ts CHIP_COLOR)
 const KIND_COLOR: Record<string, string> = { tech: '#2f6fed', role: '#b45309', domain: '#db2777', client: '#7c3aed', proj: '#3f3f3f', job: '#0d9488' }
