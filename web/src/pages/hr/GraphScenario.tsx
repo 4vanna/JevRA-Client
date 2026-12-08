@@ -34,7 +34,7 @@ function Resume({ entries }: { entries: CareerEntries }) {
 /* 추천 카드 (이력서형). 이력을 펼치면 오른쪽 위에 크게 보기 버튼 → 채팅창 전체로 (full)
    발표 시나리오(PEOPLE)와 챗봇 목업 API 결과가 같은 카드를 씀: 각자 Card 로 바꿔 넘김 */
 export type Card = {
-  id: string; name: string; rank: number; meta: string; score?: string
+  id: string; name: string; rank: number | string; meta: string; score?: string
   fit?: [label: string, text: string]; chips: { t: string; l?: string; hit?: boolean; kind?: string; color?: string }[]
   jev?: { conf: number; route: string; title: string }
   basis: { title: string; rows: { kind: string; note: ReactNode; route?: string; text: ReactNode }[]; std?: [kind: string, id: string, name: string][] }

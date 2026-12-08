@@ -169,7 +169,7 @@
 .lvKeyDot, .lvKeyMe { width: 8px; height: 8px; border-radius: 50%; background: #9aa09a; }
 .lvKeyMe { background: #dc2626; }
 .lvKeyMean { width: 14px; border-top: 2px dashed #30332f; }
-.lvTip { margin-left: auto; color: var(--ink); font-variant-numeric: tabular-nums; }
+.lvTip { flex: 1 0 100%; display: block !important; margin-left: 0; color: var(--ink); font-variant-numeric: tabular-nums; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
 .lvVerdict { margin: 0 0 6px !important; font-weight: 700; font-size: 13px; }
 .lvVerdict[data-tone='low'] { color: #b91c1c; }
 .lvVerdict[data-tone='high'] { color: #1a7f37; }

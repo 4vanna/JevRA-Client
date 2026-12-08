@@ -190,6 +190,57 @@ const chatReplies = {
     names: { MS031: 'Java' },
   },
   clarify_null: { type: 'clarify', question: null, options: [{ label: '기타 (직접 입력)', other: true }], pending: { clarify: 'basis' } },
+  clarify_person_picked: {
+    type: 'answer', status: 'OK',
+    query: { intent: 'employee_search', branch: 'people', view: 'graph', expand: [], filters: {}, target: { employeeName: 'V042' } },
+    resolved: [{ text: '김민수', field: 'employeeName', standardIds: [], status: 'name' }],
+    results: [{ employeeId: 'V042', name: '김민수', careerYears: 8, projects: [{ projectId: 'P0042', name: '차세대 결제', start: '2025-01', end: null, roleIds: ['R07'], skillIds: ['S001'] }] }],
+    names: { P0042: '차세대 결제', S001: 'Java', R07: '개발자' },
+  },
+  clarify_server_graph: {
+    type: 'answer', status: 'OK',
+    query: { intent: 'employee_search', branch: 'people', view: 'graph', expand: [], filters: {}, target: { employeeName: 'V043' } },
+    resolved: [{ text: '이영희', field: 'employeeName', standardIds: [], status: 'name' }],
+    results: [{ employeeId: 'V043', name: '이영희', careerYears: 5, projects: [] }],
+    graph: {
+      nodes: [{ id: 'EMPLOYEE:V043', type: 'EMPLOYEE', label: '이영희' }, { id: 'PROJECT:P0043', type: 'PROJECT', label: '보안 고도화' }],
+      edges: [{ source: 'EMPLOYEE:V043', target: 'PROJECT:P0043', type: 'PARTICIPATED_IN' }],
+    },
+    names: { P0043: '보안 고도화' },
+  },
+  score_unsorted_and_unranked: {
+    type: 'answer', status: 'OK',
+    query: { intent: 'employee_search', branch: 'people', view: 'graph', filters: { skillIds: ['S001'] } },
+    resolved: [{ text: 'Java', field: 'skillIds', standardIds: ['S001'], status: 'linked', name: 'Java' }],
+    results: [
+      { employeeId: 'V001', name: '미평가', careerYears: 15, projects: [] },
+      { employeeId: 'V002', name: '2순위', careerYears: 10, projects: [] },
+      { employeeId: 'V003', name: '1순위', careerYears: 5, projects: [] },
+    ],
+    score: {
+      conditions: [
+        { key: 'c0', label: 'Java', kind: '기술', field: 'skillIds', ids: ['S001'] },
+        { key: 'c1', label: '금융', kind: '도메인', field: 'domainIds', ids: ['D01'] },
+      ],
+      rows: [
+        { employeeId: 'V001', rank: null, recommended: false, recommend: null, scores: { c0: null, c1: null } },
+        { employeeId: 'V002', rank: 2, recommended: true, recommend: 0.7, scores: { c0: 0.7, c1: 0.7 } },
+        { employeeId: 'V003', rank: 1, recommended: true, recommend: 0.95, scores: { c0: 0.95, c1: 0.95 } },
+      ],
+      axes: ['c0', 'c1'],
+    },
+    names: { S001: 'Java', D01: '금융' },
+  },
+  no_score_keep_order: {
+    type: 'answer', status: 'OK',
+    query: { intent: 'employee_search', branch: 'people', view: 'graph', filters: { skillIds: ['S001'] } },
+    resolved: [{ text: 'Java', field: 'skillIds', standardIds: ['S001'], status: 'linked', name: 'Java' }],
+    results: [
+      { employeeId: 'V101', name: '서버1등', careerYears: 3, projects: [] },
+      { employeeId: 'V102', name: '서버2등', careerYears: 20, projects: [] },
+    ],
+    names: { S001: 'Java' },
+  },
   dist: { type: 'answer', status: 'OK', query: { intent: 'skill_distribution', filters: {}, limit: 20 }, resolved: [],
     distribution: { totalEmployees: 200, skills: [{ id: 'S003', name: 'JavaScript', count: 152 }] }, results: [] },
 }
@@ -594,6 +645,47 @@ test('chat integrates AI agent score, evidence, multi-dimension distribution, co
   longConv.history = Array.from({ length: 60 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', text: `m${i}` }))
   await chat.askChat('Java 개발자', [], longConv)
   assert.equal(server.calls.at(-1).data.history.length, 50)
+})
+
+test('chat QA fixes (#93): person clarify builds graph, score rank/unranked stay accurate, server order is preserved, timeout is flagged', async () => {
+  const { api, chat } = await loggedIn()
+  const conv = chat.newConversation()
+
+  // 1) 동명이인 재질의(조건·펼칠 정보 없음)에서도 사람 + 최근 프로젝트·기술 관계 그래프 생성
+  const picked = await chat.askChat('clarify_person_picked', [], conv, { option: { label: '김민수 (V042)', employeeId: 'V042' }, pending: { clarify: 'person' } })
+  assert.ok(picked.graph.nodes.some(n => n.id === 'V042' && n.role === 'result'))
+  assert.ok(picked.graph.nodes.some(n => n.id === 'P0042' && n.role === 'expand'))
+  assert.ok(picked.graph.nodes.some(n => n.id === 'S001' && n.role === 'expand'))
+  assert.ok(picked.graph.edges.some(e => e.source === 'V042' && e.target === 'P0042'))
+
+  // 2) 상세 프로젝트가 비어 있어도 서버 graph 폴백으로 관계 그래프 생성
+  const fallbackGraph = await chat.askChat('clarify_server_graph', [], conv, { option: { label: '이영희 (V043)', employeeId: 'V043' }, pending: { clarify: 'person' } })
+  assert.ok(fallbackGraph.graph.nodes.some(n => n.id === 'P0043'))
+  assert.ok(fallbackGraph.graph.edges.some(e => e.source === 'V043' && e.target === 'P0043'))
+
+  // 3) score.rows 순서가 뒤섞여 있거나 rank: null 이어도 서버 rank 기준 정렬·추천, 배경 전 직원이 metrics에 섞이지 않음
+  const bgPeople = [
+    { id: 'V101', m: { level: 1, years: 1 } },
+    { id: 'V102', m: { level: 5, years: 20 } },
+    { id: 'V999', m: { level: 5, years: 30 } },
+  ]
+  const ranked = await chat.askChat('score_unsorted_and_unranked', bgPeople, conv)
+  assert.deepEqual(Array.from(ranked.reply.results, r => r.employeeId), ['V003', 'V002', 'V001'])
+  assert.equal(ranked.reply.recommend, 'V003')
+  assert.equal(ranked.graph.nodes.find(n => n.id === 'V003')?.rank, 1)
+  assert.equal(ranked.graph.nodes.find(n => n.id === 'V001')?.rank, undefined)
+  assert.deepEqual(Object.keys(ranked.graph.metrics).sort(), ['V002', 'V003'])   // 평가 점수가 있는 후보만 (V999·미평가 V001 제외)
+
+  // 4) score가 없으면 서버 results 순서 그대로 유지하고 배경 지표로 가짜 산점도를 만들지 않음
+  const keepOrder = await chat.askChat('no_score_keep_order', bgPeople, conv)
+  assert.deepEqual(Array.from(keepOrder.reply.results, r => r.employeeId), ['V101', 'V102'])
+  assert.equal(keepOrder.graph.metrics, undefined)
+  assert.equal(keepOrder.graph.noScatter, true)
+
+  // 5) NetworkError는 시간 초과(TimeoutError)와 일반 연결 오류를 구분
+  const timeoutCause = Object.assign(new Error('timeout'), { name: 'TimeoutError' })
+  assert.equal(new api.NetworkError(timeoutCause).timedOut, true)
+  assert.equal(new api.NetworkError(new TypeError('Failed to fetch')).timedOut, false)
 })
 
 test('signup accepts only sk.com emails and sends the trimmed form as EMPLOYEE without a token', async () => {
