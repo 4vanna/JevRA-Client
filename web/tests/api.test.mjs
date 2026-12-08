@@ -141,6 +141,29 @@ const chatReplies = {
     compare: { status: 'NOT_ENOUGH', message: '비교할 보유자가 5명보다 적어요.', basis: 'SKILLSET', skillset: { id: 'SS10', jobId: 'J03', name: 'Software Architect' }, target: null, holders: [] },
     names: { SS10: 'Software Architect', J03: 'Architect' },
   },
+  agent_compare_no_avg: {
+    type: 'answer', status: 'OK',
+    query: { intent: 'growth_check', branch: 'growth', view: 'average', target: { employeeName: 'V014' } },
+    resolved: [],
+    results: [{ employeeId: 'V014', name: '김가나', careerYears: 8.5, projects: [] }],
+    compare: {
+      status: 'OK', basis: 'SKILLSET',
+      skillset: { id: 'SS10', jobId: 'J03', name: 'Software Architect' },
+      target: { id: 'V014', name: '김가나', years: 8.5, level: 3, grade: 'G3' },
+      holders: [
+        { years: 6, level: 2 }, { years: 7, level: 3 }, { years: 8, level: 2 },
+        { years: 9, level: 3 }, { years: 10, level: 4 },
+      ],
+    },
+    names: { SS10: 'Software Architect', J03: 'Architect', G3: 'Pro' },
+  },
+  agent_compare_missing: {
+    type: 'answer', status: 'OK',
+    query: { intent: 'growth_check', branch: 'growth', view: 'average', target: { employeeName: 'V014' } },
+    resolved: [],
+    results: [{ employeeId: 'V014', name: '김가나', careerYears: 8.5, projects: [] }],
+    names: { SS10: 'Software Architect' },
+  },
   agent_similar: {
     type: 'answer', status: 'OK',
     message: '조건에 맞는 156명을 찾았어요.',
@@ -686,6 +709,35 @@ test('chat QA fixes (#93): person clarify builds graph, score rank/unranked stay
   const timeoutCause = Object.assign(new Error('timeout'), { name: 'TimeoutError' })
   assert.equal(new api.NetworkError(timeoutCause).timedOut, true)
   assert.equal(new api.NetworkError(new TypeError('Failed to fetch')).timedOut, false)
+})
+
+test('compare follows server rules (#92): average only when provided, anonymous labels empty, no background compareOf fallback', async () => {
+  const { chat } = await loggedIn()
+  const conv = chat.newConversation()
+
+  // 1) 서버 average가 있으면 compare.average·graph.mean에 그대로 반영되고 익명 보유자는 label이 비어 있음
+  const withAvg = await chat.askChat('agent_compare_skill', [], conv)
+  assert.deepEqual({ ...withAvg.reply.compare.average }, { level: 2.4, years: 8.0 })
+  assert.deepEqual([...withAvg.graph.mean], [8.0, 2.4])
+  assert.equal(withAvg.graph.noMean, false)
+  const anonPoint = withAvg.graph.extraPoints.find(p => p.id.startsWith('anon:'))
+  assert.equal(anonPoint.label, '')
+
+  // 2) 서버 average가 없으면 compare.average undefined · graph.noMean true
+  const noAvg = await chat.askChat('agent_compare_no_avg', [], conv)
+  assert.equal(noAvg.reply.compare.average, undefined)
+  assert.equal(noAvg.graph.mean, undefined)
+  assert.equal(noAvg.graph.noMean, true)
+
+  // 3) 서버 compare가 누락된 성장 확인 응답에서 배경 그래프(people)로 임의 비교하지 않음
+  const bgPeople = [
+    { id: 'V014', m: { career: 8.5 }, ss: { SS10: [3, 8.5] } },
+    { id: 'V015', m: { career: 6.0 }, ss: { SS10: [2, 6.0] } },
+  ]
+  const missing = await chat.askChat('agent_compare_missing', bgPeople, conv)
+  assert.equal(missing.reply.compare, undefined)
+  assert.ok(missing.reply.compareNotice)
+  assert.equal(missing.graph.nodes.length, 0)
 })
 
 test('signup accepts only sk.com emails and sends the trimmed form as EMPLOYEE without a token', async () => {

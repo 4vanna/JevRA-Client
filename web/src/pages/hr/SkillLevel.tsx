@@ -14,7 +14,7 @@ const levelWithRo = (lv: number, isSkill: boolean) => {
   return { text, particle }
 }
 const fmtMean = (lv: number, isSkill: boolean) => isSkill ? `${f1(lv)}점 (${fmtLevel(lv, true)})` : `Lv.${f1(lv)}`
-const holderLabel = (h: Holder) => h.anonymous ? '익명 구성원' : (h.name ?? h.id)
+const holderLabel = (h: Holder) => h.anonymous ? '' : (h.name ?? h.id)
 
 function Chart({ r }: { r: LevelResult }) {
   const [hover, setHover] = useState<Holder | null>(null)
@@ -25,7 +25,7 @@ function Chart({ r }: { r: LevelResult }) {
   const y = (lv: number) => isSkill
     ? M.t + ((3.5 - lv) / 4) * (H - M.t - M.b)
     : M.t + ((5.5 - lv) / 5) * (H - M.t - M.b)
-  const curve = meanCurve(r.holders).map(p => `${x(p.x)},${y(p.y)}`).join(' ')
+  const curve = r.showAverage ? meanCurve(r.holders).map(p => `${x(p.x)},${y(p.y)}`).join(' ') : ''
   const t = r.target, others = r.holders.filter(h => h !== t)
   const tip = hover ?? t
   const xLabel = isSkill ? '총 경력(년)' : '직무별 경력(년)'
@@ -78,17 +78,27 @@ export function LevelAnswer({ r }: { r: LevelResult }) {
   return (
     <div className={styles.answer}>
       <p className={styles.lead}>
-        {who}님의 {s.name} {metricTopic} <b>{lvRo.text}</b>{lvRo.particle}, {b.n > 0
-          ? `${careerLabel}이 비슷한 ${b.from}–${b.to}년 구성원 ${b.n}명의 평균 ${fmtMean(b.mean, isSkill)}`
-          : `전체 보유자 ${r.overall.n}명의 평균 ${fmtMean(b.mean, isSkill)}`}
-        <b className={styles.lvVerdict} data-tone={tone}>{compare}</b>.
+        {r.showAverage ? (
+          <>
+            {who}님의 {s.name} {metricTopic} <b>{lvRo.text}</b>{lvRo.particle}, {b.n > 0
+              ? `${careerLabel}이 비슷한 ${b.from}–${b.to}년 구성원 ${b.n}명의 평균 ${fmtMean(b.mean, isSkill)}`
+              : `전체 보유자 ${r.overall.n}명의 평균 ${fmtMean(r.overall.mean, isSkill)}`}
+            <b className={styles.lvVerdict} data-tone={tone}>{compare}</b>.
+          </>
+        ) : (
+          <>{who}님의 {s.name} {metricTopic} <b>{lvRo.text}</b>이에요.</>
+        )}
       </p>
       <Chart r={r} />
       <table className={styles.kv}>
         <tbody>
-          <tr><th>{who}</th><td>{[ `${f1(t.years)}년`, t.grade ].filter(Boolean).join(' · ')} · <b>{fmtLevel(t.level, isSkill)}</b></td><td>평균 대비 {diff >= 0 ? '+' : ''}{f1(diff)}</td></tr>
-          <tr><th>평균</th><td>{fmtMean(b.mean, isSkill)} (중앙값 {fmtMean(b.median, isSkill)})</td><td>전체 {fmtMean(r.overall.mean, isSkill)}</td></tr>
-          {t.grade && r.grade.n > 0 && <tr><th>같은 등급</th><td>{t.grade} 평균 {fmtMean(r.grade.mean, isSkill)}</td><td>{r.grade.n}명</td></tr>}
+          <tr>
+            <th>{who}</th>
+            <td>{[`${f1(t.years)}년`, t.grade].filter(Boolean).join(' · ')} · <b>{fmtLevel(t.level, isSkill)}</b></td>
+            <td>{r.showAverage ? `평균 대비 ${diff >= 0 ? '+' : ''}${f1(diff)}` : ''}</td>
+          </tr>
+          {r.showAverage && <tr><th>평균</th><td>{fmtMean(b.mean, isSkill)} (중앙값 {fmtMean(b.median, isSkill)})</td><td>전체 {fmtMean(r.overall.mean, isSkill)}</td></tr>}
+          {r.showAverage && t.grade && r.grade.n > 0 && <tr><th>같은 등급</th><td>{t.grade} 평균 {fmtMean(r.grade.mean, isSkill)}</td><td>{r.grade.n}명</td></tr>}
           <tr><th>표준편차</th><td>{b.sd.toFixed(2)}</td><td>z {r.z >= 0 ? '+' : ''}{r.z.toFixed(2)}</td></tr>
           <tr><th>백분위</th><td>하위 {pct}%</td><td>{refN}명 중</td></tr>
         </tbody>
