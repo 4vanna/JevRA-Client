@@ -1,5 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { normalizeStandardText } from '../../domain/standardText'
 import { EmptyState, FieldError, RetryState } from '../../components/Feedback'
 import { getReview } from '../../services/reviews'
 import { standardDefinitions as catalog, type Category, type RegisterCategory } from '../../config/standards'
@@ -9,8 +10,6 @@ import styles from './StandardsPage.module.css'
 
 const categories = Object.keys(catalog) as Category[]
 const registrationTypes: RegisterCategory[] = ['company', 'skillset']
-
-const normalize = (value: string) => value.trim().normalize('NFKC').toLowerCase()
 
 function PageHeading({ title, subtitle }: { title: string; subtitle: string }) {
   return (
@@ -32,8 +31,8 @@ export function StandardsListPage() {
   const { label, columns, widths } = catalog[active]
   const queryResult = useServiceQuery(useCallback(() => getStandards(active), [active]))
   const rows = queryResult.data ?? []
-  const term = normalize(query)
-  const visible = rows.filter(row => row.some(value => normalize(value).includes(term)))
+  const term = normalizeStandardText(query)
+  const visible = rows.filter(row => row.some(value => normalizeStandardText(value).includes(term)))
 
   return (
     <div className={styles.page}>
@@ -131,7 +130,7 @@ function RegistrationForm({ type, reviewId, original, onSaving }: { type: Regist
   const rows = query.data?.rows ?? []
   const groups = [...new Set(rows.map(row => row[4]).filter(Boolean))]
   const similar = rows.find(row => name.trim() && row.slice(1, 4).some(value =>
-    value && normalize(value).includes(normalize(name)),
+    value && normalizeStandardText(value).includes(normalizeStandardText(name)),
   ))
 
   async function register(event: FormEvent<HTMLFormElement>) {

@@ -272,14 +272,14 @@ export async function loadRelations(id: string, type: string, kind: RelationKind
   return all
 }
 
-/** 도메인 노드 클릭: 직원 검색 API로 해당 도메인에 속한 프로젝트와 참여 구성원을 조회한다. */
-export async function loadDomainRelations(domainId: string): Promise<{ projects: Relations; people: Relations }> {
-  const items = await searchEmployees({ domainIds: [domainId] })
+function participationRelations(
+  items: EmployeeDetail[], id: string, edge: string, matches: (participation: EmployeeParticipation) => boolean | undefined,
+): { projects: Relations; people: Relations } {
   const projects = new Map<string, RelationNode>()
   const people: RelationNode[] = []
   const seenPeople = new Set<string>()
   for (const emp of items) {
-    const matched = (emp.participations ?? []).filter(p => p.projectId && p.domains?.some(d => d.domainId === domainId))
+    const matched = (emp.participations ?? []).filter(p => p.projectId && matches(p))
     if (!matched.length) continue
     if (!seenPeople.has(emp.employeeId)) {
       seenPeople.add(emp.employeeId)
@@ -288,9 +288,15 @@ export async function loadDomainRelations(domainId: string): Promise<{ projects:
     for (const p of matched) upsertProject(projects, p)
   }
   return {
-    projects: makeRelations(domainId, [...projects.values()], 'IN_DOMAIN'),
-    people: makeRelations(domainId, people, 'IN_DOMAIN'),
+    projects: makeRelations(id, [...projects.values()], edge),
+    people: makeRelations(id, people, edge),
   }
+}
+
+/** 도메인 노드 클릭: 직원 검색 API로 해당 도메인에 속한 프로젝트와 참여 구성원을 조회한다. */
+export async function loadDomainRelations(domainId: string): Promise<{ projects: Relations; people: Relations }> {
+  const items = await searchEmployees({ domainIds: [domainId] })
+  return participationRelations(items, domainId, 'IN_DOMAIN', p => p.domains?.some(d => d.domainId === domainId))
 }
 
 /** 직무 노드 클릭: 직원 검색 API로 해당 직무 구성원과 보유 스킬셋(수준 포함)을 조회한다. */
@@ -344,22 +350,7 @@ export async function loadTechRelations(techId: string): Promise<{ projects: Rel
 /** 고객사 노드 클릭: 직원 검색 API로 해당 고객사의 프로젝트(도메인 포함)와 참여 구성원을 조회한다. */
 export async function loadClientRelations(clientId: string): Promise<{ projects: Relations; people: Relations }> {
   const items = await searchEmployees({ clientIds: [clientId] })
-  const projects = new Map<string, RelationNode>()
-  const people: RelationNode[] = []
-  const seenPeople = new Set<string>()
-  for (const emp of items) {
-    const matched = (emp.participations ?? []).filter(p => p.projectId && p.clients?.some(c => c.clientId === clientId))
-    if (!matched.length) continue
-    if (!seenPeople.has(emp.employeeId)) {
-      seenPeople.add(emp.employeeId)
-      people.push({ id: emp.employeeId, type: 'person', label: emp.name ?? emp.employeeId })
-    }
-    for (const p of matched) upsertProject(projects, p)
-  }
-  return {
-    projects: makeRelations(clientId, [...projects.values()], 'FOR_CLIENT'),
-    people: makeRelations(clientId, people, 'FOR_CLIENT'),
-  }
+  return participationRelations(items, clientId, 'FOR_CLIENT', p => p.clients?.some(c => c.clientId === clientId))
 }
 
 /** 프로젝트 노드 클릭: 직원 검색 API로 참여자(역할 포함)·사용 기술·공식 고객사·도메인을 한 번에 조회한다. */

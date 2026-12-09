@@ -2,7 +2,7 @@ import { mockAccounts, directoryAccountIds } from './accounts'
 import { readCareer, updateProcessing } from './career'
 import { mockFiles, mockReviewItems } from './index'
 import { restoreReviews } from './reviews'
-import { careerTemplate } from '../domain/careerTemplate'
+import { careerTemplate, careerTemplateCells, isCareerTemplateDivider } from '../domain/careerTemplate'
 import { processingStages, fileState, canRetryFile, type ProfileFile } from '../domain/profileFiles'
 import { statusOf, submissionEntries, type Processing } from '../domain/career'
 import type { SourceRow } from '../types'
@@ -32,13 +32,12 @@ function readBulk(): StoredProfileFile[] {
 export function markdownRows(markdown: string, fileId: string): SourceRow[] {
   let fields: string[] = []
   let header = true
-  const decode = (text: string) => text.replace(/<br\s*\/?>/gi, '\n').replace(/&#124;/g, '|').replace(/&amp;/g, '&')
   return markdown.split(/\r?\n/).flatMap((raw, index) => {
     const line = raw.trim()
     if (!line.startsWith('|') || !line.endsWith('|')) { header = true; return [] }
-    const cells = line.slice(1, -1).split('|').map(cell => decode(cell.trim()))
+    const cells = careerTemplateCells(line)
     if (header) { fields = cells; header = false; return [] }
-    if (cells.every(cell => /^:?-{3,}:?$/.test(cell)) || !cells.some(Boolean)) return []
+    if (isCareerTemplateDivider(cells) || !cells.some(Boolean)) return []
     return [{ rowId: `${fileId}:${index + 1}`, line: index + 1, cells: Object.fromEntries(fields.map((field, i) => [field, cells[i] ?? ''])) }]
   })
 }

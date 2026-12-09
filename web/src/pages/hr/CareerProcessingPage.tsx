@@ -5,6 +5,7 @@ import { onRowClick } from '../../components/onRowClick'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 import { EmptyState, RetryState, Toast } from '../../components/Feedback'
 import { pageForIndex } from '../../domain/listPage'
+import { formatCareerDateTime } from '../../domain/careerDates'
 import { stageStatusLabels } from '../../domain/career'
 import { canRetryFile, fileContext, fileStageLabels, fileState, fileStateDescription, fileSummary, selectFilePage, type FileSource } from '../../domain/profileFiles'
 import styles from './CareerProcessingPage.module.css'
@@ -23,9 +24,7 @@ function usePolling(active: boolean, query: { refreshing: boolean; refresh: () =
   }, [waiting])
 }
 
-const date = (value: string | null | undefined) => value ? new Date(value).toLocaleString('ko-KR', {
-  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
-}) : '정보 없음'
+const date = (value: string | null | undefined) => value ? formatCareerDateTime(value) : '정보 없음'
 
 export function CareerProcessingPage() {
   const [params, setParams] = useSearchParams()
