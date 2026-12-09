@@ -14,7 +14,7 @@ export const MAX_UPLOAD_BYTES = 1024 * 1024
 export async function getFiles(): Promise<FileItem[]> {
   const profiles = await getProfileFiles()
   return profiles.map(file => ({ id: file.id, name: file.name, uploadedAt: file.receivedAt ?? '',
-    memberId: file.memberId, status: fileState(file) === 'failed' ? 'error' : fileState(file) === 'applied' ? 'done' : 'processing',
+    memberId: file.memberId, status: fileState(file) === 'failed' ? 'error' : fileState(file) === 'applied' || fileState(file) === 'superseded' ? 'done' : 'processing',
     projectRowCount: file.rows.filter(row => row.cells['프로젝트명']).length, decisionCount: null,
     pendingReviewCount: file.pendingReviewCount, excludedCount: null, errorMessage: file.failure?.reason ?? null }))
 }
