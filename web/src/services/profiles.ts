@@ -15,30 +15,46 @@ export async function getProfileMarkdown(employeeId: string): Promise<ProfileMar
 type Participation = { projectId: string | null; sourceRowId: string | null }
 type SourceRow = { line: number; fileId: string }
 
+/** 원문 근거 조회 결과. 상세 조회나 원문 행 조회가 실패해도 원문에서 찾은 이름 근거는 유지한다. */
+export interface EvidenceResult { lines: EvidenceLine[]; projectLookupFailed: boolean }
+
 /**
  * 추천 근거가 원문 몇째 줄인지 찾는다.
  * 근거 프로젝트: 정규화된 경력(API-035)의 프로젝트 참여 → 원문 행 ID → 원문 행(API-041)의 줄. 지금 보이는 원문 파일의 행만 쓴다.
  * 보유기술처럼 원문 행 ID가 없는 근거는 원문 표에서 같은 이름이 있는 행을 찾는다.
- * 원문 행을 못 읽으면 그 근거만 빼고 나머지는 보여 준다.
+ * 구성원 상세 조회나 원문 행 조회가 실패해도 실패한 부분만 표시하고 원문에서 찾은 나머지 근거는 보여 준다.
  */
-export async function getEvidenceLines(employeeId: string, profile: ProfileMarkdown, targets: EvidenceTarget[]): Promise<EvidenceLine[]> {
+export async function getEvidenceResult(employeeId: string, profile: ProfileMarkdown, targets: EvidenceTarget[]): Promise<EvidenceResult> {
   const byRow = new Map<number, EvidenceTarget[]>()
+  let projectLookupFailed = false
   if (profile.fileId && targets.some(target => target.projectIds.length)) {
-    const { participations } = await apiFetch<{ participations?: Participation[] | null }>(`/api/v1/employees/${encodeURIComponent(employeeId)}`)
-    const rows = new Map<string, EvidenceTarget[]>()
-    for (const { projectId, sourceRowId } of participations ?? []) {
-      if (!projectId || !sourceRowId) continue
-      const hit = targets.filter(target => target.projectIds.includes(projectId))
-      if (hit.length) rows.set(sourceRowId, [...new Set([...(rows.get(sourceRowId) ?? []), ...hit])])
-    }
-    const found = await Promise.all([...rows].map(([id, hit]) =>
-      apiFetch<SourceRow>(`/api/v1/source-rows/${encodeURIComponent(id)}`).then(row => ({ row, hit }), () => null)))
-    for (const item of found) {
-      if (!item || item.row.fileId !== profile.fileId || !(item.row.line > 0)) continue
-      byRow.set(item.row.line, [...new Set([...(byRow.get(item.row.line) ?? []), ...item.hit])])
+    try {
+      const { participations } = await apiFetch<{ participations?: Participation[] | null }>(`/api/v1/employees/${encodeURIComponent(employeeId)}`)
+      const rows = new Map<string, EvidenceTarget[]>()
+      for (const { projectId, sourceRowId } of participations ?? []) {
+        if (!projectId || !sourceRowId) continue
+        const hit = targets.filter(target => target.projectIds.includes(projectId))
+        if (hit.length) rows.set(sourceRowId, [...new Set([...(rows.get(sourceRowId) ?? []), ...hit])])
+      }
+      const found = await Promise.all([...rows].map(([id, hit]) =>
+        apiFetch<SourceRow>(`/api/v1/source-rows/${encodeURIComponent(id)}`).then(
+          row => ({ row, hit }),
+          () => { projectLookupFailed = true; return null },
+        )))
+      for (const item of found) {
+        if (!item || item.row.fileId !== profile.fileId || !(item.row.line > 0)) continue
+        byRow.set(item.row.line, [...new Set([...(byRow.get(item.row.line) ?? []), ...item.hit])])
+      }
+    } catch {
+      projectLookupFailed = true
     }
   }
   // 한 줄의 조건은 카드에 보이는 조건 순서대로 (색 막대 순서)
-  return mergeLines(byRow, nameLines(profile.markdown, targets))
+  const lines = mergeLines(byRow, nameLines(profile.markdown, targets))
     .map(({ line, targets: hit }) => ({ line, targets: targets.filter(target => hit.includes(target)) }))
+  return { lines, projectLookupFailed }
+}
+
+export async function getEvidenceLines(employeeId: string, profile: ProfileMarkdown, targets: EvidenceTarget[]): Promise<EvidenceLine[]> {
+  return (await getEvidenceResult(employeeId, profile, targets)).lines
 }

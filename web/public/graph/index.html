@@ -1439,17 +1439,25 @@ function addRelations({ center, nodes, edges, show }) {
   if (G.scatter) setView('graph');
 }
 addEventListener('message', e => {
-  if (e.data?.type === 'chat') return chat(e.data);
-  if (e.data?.type === 'relations') return addRelations(e.data);
+  const t = e.data?.type;
+  if (t === 'chat') return chat(e.data);
+  if (t === 'inset') { G.inset = e.data.right; place(); relayoutScatter(); document.getElementById('tools').style.right = G.inset + 16 + 'px'; return; }
+  if (t === 'scFocus') return scSelect(G.nodes.find(n => n.sc?.id === e.data.id) || null);  // 챗봇 카드 클릭
+  // 순서 번호(seq)가 있는 그래프 상태 변경 메시지: 새 대화·새 질문 뒤에 늦게 도착한 이전 응답은 무시
+  if (typeof e.data?.seq === 'number') {
+    if (e.data.seq < (G.lastSeq || 0)) return;
+    G.lastSeq = e.data.seq;
+  }
+  if (t === 'relations') return addRelations(e.data);
   // local: 서버 챗봇 응답의 그래프 (부모 GraphPage 가 services/chat.ts 로 받아 넘김)
-  if (e.data?.type === 'result') { if (e.data.graph.nodes.length) showGraphView(e.data.graph); else { endScatter(); G.focusNode = null; q.value = ''; magnetize(''); } return; }
-  if (e.data?.type === 'inset') { G.inset = e.data.right; place(); relayoutScatter(); document.getElementById('tools').style.right = G.inset + 16 + 'px'; return; }
-  if (e.data?.type === 'scenario') { endScatter(); return showScenario(e.data); }
-  if (e.data?.type === 'scFocus') return scSelect(G.nodes.find(n => n.sc?.id === e.data.id) || null);  // 챗봇 카드 클릭
-  if (e.data?.type !== 'search') return;
+  if (t === 'result') { if (e.data.graph.nodes.length) showGraphView(e.data.graph); else { endScatter(); G.focusNode = null; q.value = ''; magnetize(''); } return; }
+  if (t === 'scenario') { endScatter(); return showScenario(e.data); }
+  if (t !== 'search') return;
   endScatter();
+  if (!e.data.q) G.shown = {};
   G.focusNode = null; search(e.data.q); report('search');
 });
+if (parent !== window) parent.postMessage({ type: 'ready' }, '*');
 </script>
 </body>
 </html>

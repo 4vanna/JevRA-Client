@@ -70,3 +70,11 @@ test('범위 밖·못 찾음은 안내', () => {
   assert.equal(ask('자바 개발자 연봉 얼마야?').reason, 'OUT_OF_SCOPE')
   assert.equal(ask('a').reason, 'INVALID_INPUT')
 })
+
+test('사용자 더블 클릭(드릴) 질문은 프로젝트·기술·역할을 펼쳐 노드가 고립되지 않는다', () => {
+  const r = ask('P001 참여 프로젝트와 보유 기술, 역할 이력 보여줘')
+  assert.equal(r.type, 'query')
+  assert.equal(r.query.searchType, 'employee_detail')
+  assert.deepEqual([...r.query.expand].sort(), ['proj', 'role', 'tech'])
+  assert.ok(r.graph.edges.some(e => e.source === 'P001'))
+})

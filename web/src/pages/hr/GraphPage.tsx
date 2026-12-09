@@ -66,9 +66,9 @@ function useExamplePlaceholder(active: boolean) {
   }, [active])
   return active ? ph : DEFAULT_PH
 }
-// 고른 노드를 한 번 더 누르면 보내는 이어지는 질문 (사람은 이력, 프로젝트는 참여자, 나머지는 그 경험이 있는 사람)
+// 고른 노드를 한 번 더 누르면 보내는 이어지는 질문 (사람은 프로젝트·기술·역할 이력, 프로젝트는 참여자, 나머지는 그 경험이 있는 사람)
 const DRILL: Record<string, (n: { id: string; label: string }) => string> = {
-  person: n => `${n.id} 이력 보여줘`,
+  person: n => `${n.id} 참여 프로젝트와 보유 기술, 역할 이력 보여줘`,
   proj: n => `${n.label} 참여자들의 기술과 역할`,
 }
 export function GraphPage() {
@@ -107,15 +107,44 @@ export function GraphPage() {
   const relTurn = useRef(0) // 다른 노드를 누르면 이전 노드의 늦은 응답은 버림
   const answer = useRef<number | undefined>(undefined) // 답변 대기 타이머. 새 대화·화면 이탈 때 이전 답변이 끼어들지 않게 정리
   const turn = useRef(0) // 서버 챗봇 답도 같은 원칙: 새 대화·화면 이탈 뒤에 온 이전 답은 버림
-  useEffect(() => () => { clearTimeout(answer.current); turn.current++ }, [])
+  const frameReady = useRef(false) // iframe 준비 전(배경 그래프 로딩 중 포함) 온 결과 그래프는 보관했다가 준비되면 반영
+  const pendingFrameMsg = useRef<Record<string, unknown> | null>(null)
+  const graphSeq = useRef(0) // 새 대화·새 질문 이후 늦게 도착한 이전 관계 메시지는 iframe에서 무시
+  const insetRef = useRef(0)
+  useEffect(() => () => { clearTimeout(answer.current); turn.current++; relTurn.current++ }, [])
+  useEffect(() => { if (graph.loading || graph.error) frameReady.current = false }, [graph.loading, graph.error])
+
+  function sendGraph(msg: Record<string, unknown>, withSeq = true) {
+    const payload = withSeq ? { ...msg, seq: ++graphSeq.current } : msg
+    if (frameReady.current && frame.current?.contentWindow) {
+      pendingFrameMsg.current = null
+      frame.current.contentWindow.postMessage(payload, '*')
+    } else {
+      pendingFrameMsg.current = payload
+    }
+  }
+  function flushFrame() {
+    if (!frame.current?.contentWindow) return
+    frameReady.current = true
+    frame.current.contentWindow.postMessage({ type: 'inset', right: insetRef.current }, '*')
+    if (pendingFrameMsg.current) {
+      const next = pendingFrameMsg.current
+      pendingFrameMsg.current = null
+      frame.current.contentWindow.postMessage(next, '*')
+    }
+  }
 
   useEffect(() => { // 채팅창이 열리면 그래프를 살짝 왼쪽으로
-    frame.current?.contentWindow?.postMessage({ type: 'inset', right: open ? width : 0 }, '*')
+    insetRef.current = open ? width : 0
+    if (frameReady.current) frame.current?.contentWindow?.postMessage({ type: 'inset', right: insetRef.current }, '*')
   }, [open, width])
   const askRef = useRef<((text: string, chosen?: { option?: Option; pending?: unknown }, fromDrill?: boolean) => void) | null>(null)   // 아래 ask 를 그래프 메시지 핸들러에서 최신으로 부름
+  const flushRef = useRef(flushFrame)
+  useEffect(() => { flushRef.current = flushFrame })
   useEffect(() => { // 그래프 → 챗봇: API 응답, 그래프에서 고른 노드, 고른 노드를 한 번 더 눌러 이어서 질문
     const on = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return
+      if (e.data?.type === 'ready') { flushRef.current(); return }
       if (e.data?.type === 'reply') {
         setMessages(list => [...list, { role: 'bot', reply: e.data.reply as Reply }])
         setWaiting(false)
@@ -123,7 +152,10 @@ export function GraphPage() {
       if (e.data?.type === 'pick') setSel(e.data.id)
       if (e.data?.type === 'view') setViewMode(e.data.mode === 'scatter' ? 'scatter' : 'graph')
       if (e.data?.type === 'expand') expandRef.current?.(e.data.id, e.data.nodeType, e.data.label)
-      if (e.data?.type === 'drill') askRef.current?.(DRILL[e.data.nodeType]?.(e.data) ?? `${e.data.label} 경험 있는 사람`, undefined, true)
+      if (e.data?.type === 'drill') {
+        setOpen(true)
+        askRef.current?.(DRILL[e.data.nodeType]?.(e.data) ?? `${e.data.label} 경험 있는 사람`, undefined, true)
+      }
     }
     addEventListener('message', on)
     return () => removeEventListener('message', on)
@@ -145,14 +177,14 @@ export function GraphPage() {
     setRel(null)
     const scenario = USE_MOCK_AUTH && q === SCENARIO_Q, level = USE_MOCK_AUTH && q === LEVEL_Q // 목업 모드에서만 고정 시연 답변
     if (!scenario && !level && USE_MOCK_AUTH) { // 목업 모드: iframe 의 목업 챗봇(api.js)이 답하고 'reply' 로 돌려줌
-      frame.current?.contentWindow?.postMessage({ type: 'chat', question: q, ...nextChosen }, '*')
+      sendGraph({ type: 'chat', question: q, ...nextChosen }, false)
       return
     }
     if (!scenario && !level) { // 서버 챗봇(AI 에이전트 → 백엔드 중계). 되묻기 보기·기타 직접 입력은 pending/option을 함께 보냄
       const people = (graph.data?.nodes ?? []).filter(n => n.m), mine = turn.current
       askChat(q, people, conversation.current, nextChosen).then(({ reply, graph }) => {
         if (mine !== turn.current) return
-        frame.current?.contentWindow?.postMessage({ type: 'result', graph }, '*')   // 그래프는 iframe 이 그림
+        sendGraph({ type: 'result', graph })   // 그래프는 iframe 이 그림 (로딩 중이면 준비되자마자 반영)
         if (graph.nodes.length) setRel({ id: `chat:${mine}:${Date.now()}`, type: 'chat', label: q, kinds: [], loading: false, chatGraph: graph, parentId, convId })
         setMessages(list => [...list, { role: 'bot', reply }])
         if (reply.aggregates) widen()                 // 분포(트리맵)는 채팅창을 넓혀 크게
@@ -181,7 +213,7 @@ export function GraphPage() {
       return
     }
     answer.current = window.setTimeout(() => {
-      if (scenario) frame.current?.contentWindow?.postMessage({ type: 'scenario', ...scenarioGraph }, '*') // 그래프에 근거 줄기
+      if (scenario) sendGraph({ type: 'scenario', ...scenarioGraph }) // 그래프에 근거 줄기
       setMessages(list => [...list, scenario ? { role: 'bot', scenario: true } : { role: 'bot', level: LEVEL }])
       setWaiting(false)
     }, scenario ? 1800 : 1350)
@@ -202,7 +234,7 @@ export function GraphPage() {
   const groups = useRef(new Map<string, Group>())   // 대분류 노드 ID → 누른 노드와 그 분류의 이웃 (서버를 다시 부르지 않고 펼침)
   function show(r: Rel) { // iframe: 그 노드를 가운데로, 주변에 보여 줄 이웃만
     const items = r.kinds.flatMap(k => k.items)
-    frame.current?.contentWindow?.postMessage({ type: 'relations', center: r.id, nodes: items.map(x => x.node), edges: items.map(x => x.edge), show: items.map(x => x.node.id) }, '*')
+    sendGraph({ type: 'relations', center: r.id, nodes: items.map(x => x.node), edges: items.map(x => x.edge), show: items.map(x => x.node.id) })
   }
   // 이웃 묶기 (묶음 노드를 누르면 그 묶음의 이웃만 펼침)
   // tech: 기술 분류 10개(+ '기타') · domain: 프로젝트 도메인 10개(다중 도메인 포함) · client: 고객사 (많은 TOP_GROUPS 곳 + '그 외')
@@ -365,7 +397,7 @@ export function GraphPage() {
     setNav(n => ({ ...n, at, open: true }))
     if (r.chatGraph) {
       setSel(null)
-      frame.current?.contentWindow?.postMessage({ type: 'result', graph: r.chatGraph }, '*')
+      sendGraph({ type: 'result', graph: r.chatGraph })
       return
     }
     if (r.loading || r.error) return void expandNode(r.id, r.type, r.label, true)
@@ -398,6 +430,9 @@ export function GraphPage() {
   function reset() {
     clearTimeout(answer.current)
     turn.current++
+    relTurn.current++
+    pendingFrameMsg.current = null
+    setRel(null)
     setWaiting(false)
     setCustomPending(null)
     closeFull()
@@ -405,7 +440,7 @@ export function GraphPage() {
     setSel(null)
     setViewMode('graph')
     conversation.current = newConversation()
-    frame.current?.contentWindow?.postMessage({ type: 'search', q: '' }, '*')
+    sendGraph({ type: 'search', q: '' })
   }
 
   function drag(e: PointerEvent<HTMLDivElement>) { // 손잡이를 왼쪽으로 끌면 넓어짐 (포인터 캡처라 iframe 위에서도 이어짐)
@@ -417,7 +452,7 @@ export function GraphPage() {
 
   return (
     <div ref={page} className={styles.page}>
-      {!graph.loading && !graph.error ? <iframe ref={frame} className={styles.graph} src="./graph/index.html" title="인재 관계 그래프" />
+      {!graph.loading && !graph.error ? <iframe ref={frame} className={styles.graph} src="./graph/index.html" title="인재 관계 그래프" onLoad={flushFrame} />
         : <p className={styles.graph} role="status" style={{ display: 'grid', placeItems: 'center' }}>
           {graph.error ? '그래프를 불러오지 못했어요. 서버 연결을 확인해 주세요.' : '그래프를 불러오는 중…'}</p>}
       {viewMode !== 'scatter' && nav.list.length > 0 && (() => {
@@ -471,7 +506,7 @@ export function GraphPage() {
               {m.text && <p>{m.text}</p>}
               {m.scenario ? <ScenarioAnswer sel={sel} onSelect={select} onExpand={expand} />
                 : m.reply ? <ReplyCard r={m.reply} sel={i === messages.length - 1 ? sel : null} onSelect={select} onExpand={expand} onOption={handleOption} />
-                : m.level && <LevelAnswer r={m.level} />}
+                : m.level && <LevelAnswer r={m.level} onExpand={expand} />}
             </div>
           ))}
           {waiting && <div className={`${styles.bot} ${styles.typing}`} role="status" aria-label="답변 작성 중"><i /><i /><i /></div>}
