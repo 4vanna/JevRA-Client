@@ -1,3 +1,4 @@
+import { careerStorageKey } from './careerStorageKeys'
 import { mockReviewDetails, mockReviewItems } from './index'
 import { readCareer } from './career'
 import { markdownRows, profileFilesKey, type StoredProfileFile } from './profileFiles'
@@ -33,7 +34,7 @@ export function seedProcessingSamples() {
     if (localStorage.getItem(marker) !== 'done') {
       const stored: StoredProfileFile[] = JSON.parse(localStorage.getItem(profileFilesKey) ?? '[]')
       localStorage.setItem(profileFilesKey, JSON.stringify([...stored, ...samples.filter(sample => !stored.some(file => file.id === sample.id))]))
-      const key = 'jevra.career.direct.employee'
+      const key = careerStorageKey('employee')
       const record = readCareer('employee')
       if (!record.submissions.some(item => item.id === 'sample-processing-failed')) {
         const entries = record.registered ?? {}

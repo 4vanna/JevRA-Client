@@ -1,10 +1,10 @@
+import { careerStorageKey } from './careerStorageKeys'
 import type { CareerEntries } from '../config/careerFields'
 import type { Submission } from '../domain/career'
 import { submissionMarkdown } from '../domain/careerTemplate'
 
 // 팀장 제출 검토(Figma 08-1·08-3)를 목업으로 확인하는 샘플. 처음 한 번만 넣고, 이후 입력은 그대로 둔다.
 const marker = 'jevra.mock.review-samples.2026-12-01'
-const storageKey = (userId: string) => `jevra.career.direct.${userId}`
 
 const row = (id: string, values: Record<string, string>) => ({ id, values })
 const job = (id: string, skillset: string, level: string, grantedAt: string, grade = 'Pro') =>
@@ -60,9 +60,9 @@ export function seedReviewSamples() {
       levelReason: '샘플 승인', approvedAt: '2025-11-03T09:00:00.000Z',
       processing: { stages: { normalize: 'done', hrReview: 'skipped', store: 'done', graph: 'done' }, retries: 0 },
     }
-    localStorage.setItem(storageKey('employee'), JSON.stringify({ version: 1, entries: submitted, registered: approved,
+    localStorage.setItem(careerStorageKey('employee'), JSON.stringify({ version: 1, entries: submitted, registered: approved,
       submissions: [pending('sample-change', submitted, '2025-11-20T09:00:00.000Z'), applied] }))
-    localStorage.setItem(storageKey('pm'), JSON.stringify({ version: 1, entries: first, registered: {},
+    localStorage.setItem(careerStorageKey('pm'), JSON.stringify({ version: 1, entries: first, registered: {},
       submissions: [pending('sample-first', first, '2025-11-21T09:00:00.000Z')] }))
     localStorage.setItem(marker, 'done')
   } catch {

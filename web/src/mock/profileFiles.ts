@@ -1,3 +1,4 @@
+import { CAREER_STORAGE_PREFIX } from './careerStorageKeys'
 import { mockAccounts, directoryAccountIds } from './accounts'
 import { readCareer, updateProcessing } from './career'
 import { mockFiles, mockReviewItems } from './index'
@@ -47,7 +48,7 @@ export function readProfileFiles(): ProfileFile[] {
   const ids = new Set(Object.keys(mockAccounts))
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i)
-    if (key?.startsWith('jevra.career.direct.')) ids.add(key.slice('jevra.career.direct.'.length))
+    if (key?.startsWith(CAREER_STORAGE_PREFIX)) ids.add(key.slice(CAREER_STORAGE_PREFIX.length))
   }
   const directory: { id: string; name: string }[] = JSON.parse(localStorage.getItem('jevra.hr.directory') ?? '[]')
   const submissions: ProfileFile[] = [...ids].flatMap(userId => {
