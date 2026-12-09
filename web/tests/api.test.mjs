@@ -996,6 +996,16 @@ test('saving a user sends only the changed fields in server terms and does not r
   assert.equal(afterRole.role, 'manager')
   await users.updateUser(afterRole, { ...afterRole, team: '데이터팀', teamId: 'T002' })
   assert.deepEqual(server.calls.at(-1).data, { teamId: 'T002' })
+  // 비운 팀·직무·직책은 빈 문자열로 보내 서버가 지우게 한다. 직책은 새 값도 직접 보낸다.
+  const [assigned] = await users.getUsers()
+  await users.updateUser(assigned, { ...assigned, team: '', teamId: null })
+  assert.deepEqual(server.calls.at(-1).data, { teamId: '' })
+  await users.updateUser(assigned, { ...assigned, title: ' 파트장 ' })
+  assert.deepEqual(server.calls.at(-1).data, { position: '파트장' })
+  // 이름만 있고 ID를 못 찾으면 보내지 않는다
+  const patches = server.calls.filter(call => call.method === 'PATCH').length
+  await assert.rejects(users.updateUser(assigned, { ...assigned, job: '새 직무', jobId: null }), /직무 ID를 찾지 못해/)
+  assert.equal(server.calls.filter(call => call.method === 'PATCH').length, patches)
   await users.updateUser(before, null)
   assert.equal(server.calls.at(-1).method, 'DELETE')
   assert.equal((await users.getUsers()).length, 0)

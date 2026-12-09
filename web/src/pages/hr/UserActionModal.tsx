@@ -28,7 +28,8 @@ export function UserActionModal({ action, user, choices, onClose, onSave }: {
   const title = editedField ? `${names[editedField]} 수정` : action === 'delete' ? '사용자를 삭제할까요?' : '역할 변경'
   const optionsQuery = useServiceQuery(useCallback(() => editedField === 'team' || editedField === 'job' ? getStandardOptions(editedField) : Promise.resolve([]), [editedField]))
   const catalog = optionsQuery.data ?? []
-  const options = editedField ? [...new Set([user[editedField], ...choices.map(row => row[editedField]), ...catalog.map(option => option.name)])] : []
+  // 팀·직무는 표준 목록에서 고르고, 직책은 직접 입력한다(다른 사용자의 직책은 입력 추천으로만 보여 준다).
+  const options = editedField ? [...new Set([user[editedField], ...choices.map(row => row[editedField]), ...catalog.map(option => option.name)])].filter(Boolean) : []
   // 서버는 팀·직무를 ID로 받는다. 고른 이름의 ID는 표준 목록에서, 없으면 그 이름을 쓰는 다른 사용자에게서 찾는다.
   const idOf = (field: 'team' | 'job', name: string) => catalog.find(option => option.name === name)?.id
     ?? choices.find(row => row[field] === name)?.[field === 'team' ? 'teamId' : 'jobId'] ?? null
@@ -43,6 +44,7 @@ export function UserActionModal({ action, user, choices, onClose, onSave }: {
           : editedField ? { ...user, [editedField]: value } : { ...user, role }
       await onSave(action === 'delete' ? null : next)
     } catch (failure) {
+      if (failure instanceof Error && failure.message.includes('ID를 찾지 못해')) { setError(failure.message); return }
       // 자기 역할 변경·자기 삭제처럼 서버가 막은 경우는 서버 안내를 그대로 보여 준다.
       if (failure instanceof ApiError && failure.status < 500) { setError(failure.message); return }
       setError(editedField ? `${names[editedField]} 변경 사항을 저장하지 못했습니다.` : action === 'role' ? '역할 변경 사항을 저장하지 못했습니다.' : '변경을 저장하지 못했습니다.')
@@ -53,10 +55,20 @@ export function UserActionModal({ action, user, choices, onClose, onSave }: {
     <Modal title={title} onClose={() => { if (!saving) onClose() }}>
       <form onSubmit={submit}>
         <p>선택한 사용자 · <strong>{user.name}</strong></p>
-        {editedField ? (
-          <select aria-label={names[editedField]} className="input" disabled={saving} value={value} onChange={event => setValue(event.target.value)}>
-            {options.map(option => <option key={option}>{option}</option>)}
-          </select>
+        {editedField === 'title' ? (
+          <>
+            <input aria-label={names.title} className="input" list="user-title-options" placeholder="직책 입력 (비우면 직책 없음)" disabled={saving}
+              value={value} onChange={event => setValue(event.target.value)} />
+            <datalist id="user-title-options">{options.map(option => <option key={option} value={option} />)}</datalist>
+          </>
+        ) : editedField ? (
+          <>
+            <select aria-label={names[editedField]} className="input" disabled={saving} value={value} onChange={event => setValue(event.target.value)}>
+              <option value="">{names[editedField]} 없음</option>
+              {options.map(option => <option key={option}>{option}</option>)}
+            </select>
+            {optionsQuery.error && <p className="small" role="alert">{names[editedField]} 목록을 불러오지 못해 일부만 보여요. <button type="button" className="btn" onClick={optionsQuery.refresh}>다시 불러오기</button></p>}
+          </>
         ) : action === 'role' ? (
           <>
             <label className="label" htmlFor="user-role">역할</label>
