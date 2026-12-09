@@ -1,6 +1,7 @@
-import { app, BrowserWindow, net, protocol } from 'electron'
+import { app, BrowserWindow, Menu, net, protocol } from 'electron'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { isBlockedKey } from './keys'
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL
 const logo = path.join(app.getAppPath(), DEV_URL ? 'public/app-icon.png' : 'dist/app-icon.png')
@@ -58,8 +59,12 @@ function createWindow() {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
+      // 배포 앱에서는 개발자 도구를 열 수 없다 (#106)
+      devTools: !!DEV_URL,
     },
   })
+
+  if (!DEV_URL) lockDown(win)
 
   // macOS 전체화면에선 신호등 버튼이 사라지므로 사이드바 토글을 왼쪽으로 (index.css data-fullscreen)
   const markFullscreen = () => win.webContents.executeJavaScript(
@@ -68,11 +73,15 @@ function createWindow() {
   win.on('leave-full-screen', markFullscreen)
   win.webContents.on('did-finish-load', markFullscreen)
 
+  // 새 창은 Slack 인가 화면만 연다. 핸들러는 webContents 마다 하나라 여기 한 곳에서만 등록한다 (#106: 다른 곳에서 다시 등록하면 덮어씀)
   win.webContents.setWindowOpenHandler(({ url }) => url.startsWith(SLACK_AUTHORIZE)
     ? { action: 'allow', overrideBrowserWindowOptions: { parent: win, width: 520, height: 760, title: 'Slack 로그인', autoHideMenuBar: true,
-        webPreferences: { nodeIntegration: false, contextIsolation: true } } }
-    : { action: 'allow' })
+        webPreferences: { nodeIntegration: false, contextIsolation: true, devTools: !!DEV_URL } } }
+    : { action: 'deny' })
   win.webContents.on('did-create-window', child => {
+    // Slack 창에서 또 다른 창은 열지 않고, 배포 앱에서는 새로고침·개발자 도구 단축키도 막는다
+    child.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+    if (!DEV_URL) blockKeys(child.webContents)
     const take = (event: Electron.Event, url: string) => {
       if (!URL.canParse(url) || new URL(url).pathname !== SLACK_CALLBACK) return
       event.preventDefault()
@@ -90,8 +99,38 @@ function createWindow() {
   }
 }
 
+// 배포 앱 보안 (#106): 새로고침·개발자 도구 단축키 무시, 화면 캡처 시 창 내용 숨김, 앱 밖으로 이동 차단.
+// 새 창 차단은 createWindow 의 setWindowOpenHandler 가 맡는다. 스크린샷·작업 관리자 단축키 자체는 OS가 처리하므로 막을 수 없다.
+function lockDown(win: BrowserWindow) {
+  const { webContents } = win
+  blockKeys(webContents)
+  // macOS·Windows 캡처·녹화·화면 공유에서 창이 검게 나온다
+  win.setContentProtection(true)
+  webContents.on('will-navigate', (event, url) => {
+    // app: 같은 사용자 스킴은 URL.origin이 'null'이라 프로토콜·호스트로 비교한다
+    const { protocol: scheme, host } = new URL(url)
+    if (scheme !== 'app:' || host !== 'jevra') event.preventDefault()
+  })
+}
+
+function blockKeys(webContents: Electron.WebContents) {
+  webContents.on('before-input-event', (event, input) => {
+    if (isBlockedKey(input)) event.preventDefault()
+  })
+}
+
+// 기본 메뉴의 Reload·Toggle DevTools 단축키를 없앤다. macOS는 메뉴가 있어야 복사·붙여넣기·종료 단축키가 동작한다.
+function setAppMenu() {
+  Menu.setApplicationMenu(isMac
+    ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }])
+    : null)
+}
+
 app.whenReady().then(() => {
-  if (!DEV_URL) serveDist()
+  if (!DEV_URL) {
+    serveDist()
+    setAppMenu()
+  }
   app.dock?.setIcon(logo)
   createWindow()
 })
