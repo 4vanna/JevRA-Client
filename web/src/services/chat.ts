@@ -22,13 +22,17 @@ type Detail = {
   jobIds?: string[]; skillsetIds?: string[]; skills: { skillId: string; name: string | null }[]; projects: Project[]
 }
 
-// AI 조건별 적합도 (JevRA-AI evaluate.py). 화면은 이 값으로 순위·카드 근거·산점도 축을 그린다
+// AI 조건별 평가 (JevRA-AI evaluate.py, 룰베이스 #173). 화면은 이 값으로 순위·카드 근거·산점도 축을 그린다
+// scores: 조건마다 0~1 축 값. 일반 조건 = 등급(하 0~⅓·중 ⅓~⅔·상 ⅔~1) + 같은 등급 안 관련 프로젝트 수, 경력 = 후보 중 최대 대비, 투입 가능 = 1·0
+// detail: 조건마다 등급·관련 프로젝트 수 (경력·투입 가능 조건에는 없음)
 export type ScoreCond = { key: string; field?: string; ids?: string[]; label: string; kind: string; method?: 'rule' | 'jev' | 'filter'; criterion?: string }
 export type ScoreRow = {
   employeeId: string; rank: number | null; recommended?: boolean; recommend?: number | null
   scores: Record<string, number | null>
+  detail?: Record<string, ScoreDetail>
 }
-export type ScoreAxisStat = { key: string; sd: number; snr: number; axis: boolean }
+export type ScoreDetail = { grade: string; rows: number }
+export type ScoreAxisStat = { key: string; sd: number; snr: number | null; axis: boolean }
 export type Score = {
   conditions: ScoreCond[]
   rows: ScoreRow[]
@@ -93,7 +97,7 @@ type ServerReply =
 export type Conversation = { id: string; history: { role: 'user' | 'assistant'; text: string; query?: unknown }[] }
 export const newConversation = (): Conversation => ({ id: crypto.randomUUID(), history: [] })
 const HISTORY_MAX = 50, TEXT_MAX = 2000, QUESTION_MAX = 500   // 서버 제한 (ChatRequest)
-const CHAT_TIMEOUT_MS = 90_000   // AI 에이전트(검색·Jev 평가·근거·재시도, BE read-timeout 40s) 여유 시간
+const CHAT_TIMEOUT_MS = 90_000   // AI 에이전트(검색·평가·근거·재시도, BE read-timeout 40s) 여유 시간
 
 function numericScore(v: unknown): number | null {
   if (typeof v === 'number' && Number.isFinite(v)) return v
@@ -134,6 +138,8 @@ function normalizeScore(raw: Record<string, unknown> | null | undefined): Score 
         recommended: typeof r.recommended === 'boolean' ? r.recommended : undefined,
         recommend: typeof r.recommend === 'number' && Number.isFinite(r.recommend) ? r.recommend : null,
         scores,
+        detail: r.detail && typeof r.detail === 'object' ? Object.fromEntries(Object.entries(r.detail as Record<string, Partial<ScoreDetail>>)
+          .filter(([, d]) => typeof d?.grade === 'string' && typeof d.rows === 'number').map(([k, d]) => [k, { grade: d.grade!, rows: d.rows! }])) : undefined,
       }
     })
   const rawAxes = Array.isArray(raw.axes) ? raw.axes : []
