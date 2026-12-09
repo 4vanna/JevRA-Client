@@ -1,0 +1,5 @@
+/* 스크롤바 옆 위치 표시: 감싼 요소(position: relative)의 오른쪽 12px 스크롤바 자리 */
+.rail { position: absolute; top: 1px; right: 1px; bottom: 1px; width: 12px; pointer-events: none; }
+.mark { position: absolute; right: 0; display: flex; width: 12px; height: 3px; padding: 0; border: 0; border-radius: 1px; pointer-events: auto; cursor: pointer; overflow: hidden; }
+/* 여러 색이면 나란히 나눠 그린다 (한 줄이 조건 여러 개의 근거일 때) */
+.mark > i { flex: 1; }

@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Section } from '../../config/careerFields'
 import type { DiffRow, SubmissionDiff as Diff } from '../../domain/career'
+import { ScrollMarks } from '../../components/ScrollMarks'
 import styles from './SubmissionDiff.module.css'
 
 type Values = Record<string, string>
@@ -91,22 +92,8 @@ function Empty({ title }: { title: string }) {
 export function SubmissionDiff({ diff }: { diff: Diff }) {
   const scroll = useRef<HTMLDivElement>(null)
   const [current, setCurrent] = useState(0)
-  const [marks, setMarks] = useState<{ top: number; kind: string; index: number }[]>([])
   const total = diff.added + diff.deleted
   const rowsOf = new Map(diff.groups.map(({ group, rows }) => [group, rows]))
-
-  // 변경 줄의 위치를 스크롤 전체 높이에 대한 비율로 계산해 스크롤바 표시를 만든다.
-  useLayoutEffect(() => {
-    const box = scroll.current
-    if (!box || diff.first) return
-    const measure = () => setMarks([...box.querySelectorAll<HTMLElement>('[data-change]')].map((row, index) => ({
-      top: row.offsetTop / Math.max(box.scrollHeight, 1), kind: row.dataset.change ?? '', index,
-    })))
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(box)
-    return () => observer.disconnect()
-  }, [diff])
 
   function move(step: number) {
     const rows = scroll.current?.querySelectorAll<HTMLElement>('[data-change]') ?? []
@@ -171,12 +158,8 @@ export function SubmissionDiff({ diff }: { diff: Diff }) {
             )
           })}
         </div>
-        {marks.length > 0 && <div className={styles.rail} aria-label="변경 위치">
-          {marks.map(mark => (
-            <button key={mark.index} type="button" className={`${styles.mark} ${styles[`${mark.kind}Mark`]}`} style={{ top: `${mark.top * 100}%` }}
-              aria-label={`변경 ${mark.index + 1}로 이동`} onClick={() => go(mark.index)} />
-          ))}
-        </div>}
+        {!diff.first && <ScrollMarks scroll={scroll} selector="[data-change]" label="변경 위치" markLabel={index => `변경 ${index + 1}로 이동`}
+          markStyle={row => ({ className: styles[`${row.dataset.change}Mark`] })} onGo={go} />}
       </div>
     </div>
   )

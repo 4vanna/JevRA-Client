@@ -8,9 +8,7 @@
 .levelChip { color: #8c6100; background: #fff1c7; }
 
 .scrollArea { position: relative; flex: 1; display: flex; min-height: 0; }
-/* 스크롤바 옆 변경 위치 표시 */
-.rail { position: absolute; top: 1px; right: 1px; bottom: 1px; width: 12px; pointer-events: none; }
-.mark { position: absolute; right: 0; width: 12px; height: 3px; padding: 0; border: 0; border-radius: 1px; pointer-events: auto; cursor: pointer; }
+/* 스크롤바 옆 변경 위치 표시 색 (components/ScrollMarks) */
 .addedMark { background: #2ea854; }
 .deletedMark { background: #e04d4d; }
 .scroll {
