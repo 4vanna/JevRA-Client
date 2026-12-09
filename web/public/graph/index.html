@@ -330,13 +330,16 @@ function clientMark(n) {
 const normalizeBrandName = name => name.normalize('NFKC').toLowerCase().replace(/[\s._-]+/g, '');
 const brandPathCache = new Map();
 function nodeBrand(n) {
-  if (n.type === 'tech') return { d: window.BRAND_ICONS?.tech?.[normalizeBrandName(n.label)] };
+  if (n.type === 'tech') {
+    const entry = window.BRAND_ICONS?.tech?.[normalizeBrandName(n.label)];
+    return typeof entry === 'string' ? { d: entry } : entry;
+  }
   if (['client', 'cgroup', 'pcat'].includes(n.type)) {
     const name = n.type === 'cgroup' ? n.label : groupKey(n, 'pcat:');
     return window.BRAND_ICONS?.client?.[name];
   }
 }
-function drawBrandPath(ctx, d, x, y, size) {
+function drawBrandPath(ctx, d, x, y, size, stroke = 1.2) {
   if (!d || typeof Path2D === 'undefined') return false;
   if (!brandPathCache.has(d)) {
     try { brandPathCache.set(d, new Path2D(d)); }
@@ -348,8 +351,10 @@ function drawBrandPath(ctx, d, x, y, size) {
   ctx.translate(x - size / 2, y - size / 2);
   ctx.scale(size / 24, size / 24);
   ctx.fill(path);
-  // 선으로 된 가는 로고(Apache Airflow 등)도 보이게 같은 색 테두리로 살짝 두껍게 (24 단위 기준 1.2)
-  ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1.2; ctx.lineJoin = 'round'; ctx.stroke(path);
+  // 선으로 된 가는 로고(Apache Airflow 등)도 보이게 같은 색 테두리로 살짝 두껍게 (기본 1.2, 세부 실루엣은 stroke로 조절)
+  if (stroke > 0) {
+    ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = stroke; ctx.lineJoin = 'round'; ctx.stroke(path);
+  }
   ctx.restore();
   return true;
 }
@@ -827,7 +832,7 @@ function draw(dt = 16.67) {
         ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const brand = nodeBrand(n);
         const mark = brand?.mark || clientMark(n);
-        const drewLogo = drawBrandPath(ctx, brand?.d, n.x, n.y, r * 1.1);
+        const drewLogo = drawBrandPath(ctx, brand?.d, n.x, n.y, r * 1.1, brand?.stroke);
         if (!drewLogo && mark) {
           const base = mark.length <= 1 ? r * .95 : mark.length === 2 ? r * .76 : mark.length === 3 ? r * .64 : mark.length === 4 ? r * .54 : r * .46;
           ctx.font = `700 ${base}px Inter,"Noto Sans KR",sans-serif`;
