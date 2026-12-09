@@ -20,7 +20,7 @@ const col = (label: string, width: number, value?: Column['value']): Column => (
 const areas: { title: string; count?: Section; parts: Part[] }[] = [
   { title: '프로필', parts: [
     { group: 'profile', title: '프로필 요약', pairs: [[col('전체 경력', 330), col('근속연수', 330)]] },
-    { group: 'jobs', title: '직무 및 스킬셋', table: [col('직무', 190), col('직무등급', 70), col('스킬셋', 190), col('스킬셋 수준', 70), col('스킬셋 부여일', 110)] },
+    { group: 'jobs', title: '직무 및 스킬셋', table: [col('직무', 160), col('직무등급', 70), col('스킬셋', 160), col('스킬셋 수준', 70), col('직무별 경력', 90), col('스킬셋 부여일', 110), col('설명', 240)] },
   ] },
   { title: '경력 및 이력', parts: [
     { group: 'assignments', title: '발령 이력', table: [col('팀 이름', 150), col('기간', 200, period), col('수행 업무 및 조직 맥락', 420)] },
