@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type React
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { ApiError } from '../services/api'
-import { isCompanyEmail, signup } from '../services/auth'
+import { getSlackConfig, isElectron, SLACK_CALLBACK, slackAuthorizeUrl, slackRedirectUri, type SlackConfig } from '../services/auth'
 import { FieldError, Toast } from '../components/Feedback'
 import { Icon } from '../components/Icon'
 import type { HorseHandle } from '../components/HorseCanvas'
@@ -15,33 +15,62 @@ const HorseCanvas = lazy(() => import('../components/HorseCanvas').then(module =
 const HOME = { hr: '/hr', pm: '/pm/graph', employee: '/me', manager: '/manager/review' } as const
 const CONNECTION_FAILURE = { title: '로그인 서버 연결에 실패했습니다.', detail: '연결을 확인하고 다시 시도해 주세요.' }
 
-type Mode = 'login' | 'signup'
 type ToastState = { title: string; detail?: string; ok?: boolean }
 
 export function LoginPage() {
-  const { login } = useAuth()
+  const { login, loginWithSlack } = useAuth()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const horse = useRef<HorseHandle>(null)
-  // 보이는 카드와 방금 뒤로 넘어간 카드. 보이는 카드는 오른쪽에서 들어온다(처음 열 때 포함).
-  const [mode, setMode] = useState<Mode>('login')
-  const [left, setLeft] = useState<Mode | null>(null)
-  const [signupKey, setSignupKey] = useState(0)
   const [id, setId] = useState('')
   const [pw, setPw] = useState('')
-  const [errors, setErrors] = useState<{ id?: string; pw?: string; auth?: string }>({})
+  const [errors, setErrors] = useState<{ id?: string; pw?: string; auth?: string; slack?: string }>({})
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<ToastState | null>(null)
+  const [slack, setSlack] = useState<SlackConfig | null>(null)   // null = 서버 Slack 로그인 꺼짐 → 버튼 숨김
+
+  // 서버가 알려 준 입력 오류(틀린 비밀번호, 등록 안 된 Slack 계정 등)는 입력란·버튼 아래에, 연결·서버 오류는 토스트로 보여 준다.
+  const fail = (error: unknown, field: 'auth' | 'slack') => {
+    // Slack 403 = 다른 워크스페이스이거나 HR이 미리 등록하지 않은 이메일
+    if (error instanceof ApiError && error.status < 500)
+      return setErrors({ [field]: field === 'slack' && error.status === 403 ? `${error.message} HR에게 등록을 요청하세요.` : error.message })
+    setErrors({})
+    setToast(CONNECTION_FAILURE)
+  }
+
+  const finishSlack = async (callbackUrl: string) => {
+    setSaving(true)
+    try {
+      const user = await loginWithSlack(callbackUrl)
+      navigate(HOME[user.role])
+    } catch (error) { fail(error, 'slack') } finally { setSaving(false) }
+  }
+  const finishRef = useRef(finishSlack)
+  useEffect(() => { finishRef.current = finishSlack })
 
   useEffect(() => {
-    if (left) document.getElementById(mode === 'login' ? 'id' : 'signup-name')?.focus({ preventScroll: true })
-  }, [mode, left])
+    getSlackConfig().then(setSlack)
+    // 웹: Slack 이 이 개발 서버의 콜백 주소로 돌려보낸 경우 (해시 라우터라 index.html 이 열림)
+    if (location.pathname === SLACK_CALLBACK) {
+      const url = location.href
+      history.replaceState(null, '', `/${location.hash}`)
+      void finishRef.current(url)
+    }
+    // Electron: 인가 창의 콜백 이동을 main 이 가로채 이 창에 넘겨 준다 (electron/main.ts)
+    const onMessage = (e: MessageEvent) => {
+      if (e.source === window && e.data?.type === 'slack-callback' && typeof e.data.url === 'string') void finishRef.current(e.data.url)
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [])
 
-  const switchTo = (next: Mode) => {
-    setLeft(mode)
-    setMode(next)
+  const startSlack = () => {
+    if (!slack || saving) return
+    setErrors({})
+    const url = slackAuthorizeUrl(slack, slackRedirectUri())
+    if (isElectron()) window.open(url, 'slack-login')
+    else location.assign(url)
   }
-  const cardClass = (name: Mode) => `${styles.form} ${name === mode ? styles.enter : name === left ? styles.leave : styles.idle}`
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -59,21 +88,7 @@ export function LoginPage() {
       }
       const user = await login(id, pw)
       navigate(HOME[user.role])
-    } catch (error) {
-      // 서버가 알려 준 입력 오류(틀린 비밀번호 등)는 입력란 아래에, 연결·서버 오류는 토스트로 보여 준다.
-      if (error instanceof ApiError && error.status < 500) return setErrors({ auth: error.message })
-      setErrors({})
-      setToast(CONNECTION_FAILURE)
-    } finally { setSaving(false) }
-  }
-
-  const signedUp = (email: string) => {
-    setId(email)
-    setPw('')
-    setErrors({})
-    setSignupKey(key => key + 1)
-    switchTo('login')
-    setToast({ ok: true, title: '회원가입이 완료되었습니다.', detail: '가입한 이메일로 로그인해 주세요.' })
+    } catch (error) { fail(error, 'auth') } finally { setSaving(false) }
   }
 
   return (
@@ -92,7 +107,7 @@ export function LoginPage() {
       </section>
 
       <main className={styles.panels}>
-        <Card className={cardClass('login')} hidden={mode !== 'login'} sub="사내 인재를 그래프로 찾고, 프로젝트에 바로 배치합니다.">
+        <Card sub="사내 인재를 그래프로 찾고, 프로젝트에 바로 배치합니다.">
           <form onSubmit={submit} noValidate>
             <div className={styles.field}>
               <label htmlFor="id">이메일</label>
@@ -113,12 +128,14 @@ export function LoginPage() {
               <FieldError>{errors.pw ?? errors.auth}</FieldError>
             </div>
             <button disabled={saving} className={`${styles.btn} ${styles.pri}`}>로그인</button>
-            <button type="button" className={`${styles.btn} ${styles.sec}`} onClick={() => switchTo('signup')}>회원가입</button>
+            {slack && <>
+              <div className={styles.or}>또는</div>
+              <button type="button" disabled={saving} className={styles.slack} onClick={startSlack}>
+                <SlackLogo />Sign in with Slack
+              </button>
+              <FieldError>{errors.slack}</FieldError>
+            </>}
           </form>
-        </Card>
-
-        <Card className={cardClass('signup')} hidden={mode !== 'signup'} sub="사내 계정으로 가입합니다.">
-          <SignupForm key={signupKey} onDone={signedUp} onBack={() => switchTo('login')} onConnectionError={() => setToast(CONNECTION_FAILURE)} />
         </Card>
       </main>
 
@@ -127,9 +144,21 @@ export function LoginPage() {
   )
 }
 
-function Card({ className, hidden, sub, children }: { className: string; hidden: boolean; sub: string; children: ReactNode }) {
+// Slack 공식 로고 (Sign in with Slack 버튼 가이드: 로고는 항상, 바꾸지 않고)
+function SlackLogo() {
   return (
-    <section className={className} inert={hidden} aria-hidden={hidden}>
+    <svg viewBox="0 0 122.8 122.8" aria-hidden="true">
+      <path fill="#e01e5a" d="M25.8 77.6c0 7.1-5.8 12.9-12.9 12.9S0 84.7 0 77.6s5.8-12.9 12.9-12.9h12.9v12.9zm6.5 0c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9v32.3c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V77.6z" />
+      <path fill="#36c5f0" d="M45.2 25.8c-7.1 0-12.9-5.8-12.9-12.9S38.1 0 45.2 0s12.9 5.8 12.9 12.9v12.9H45.2zm0 6.5c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H12.9C5.8 58.1 0 52.3 0 45.2s5.8-12.9 12.9-12.9h32.3z" />
+      <path fill="#2eb67d" d="M97 45.2c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9-5.8 12.9-12.9 12.9H97V45.2zm-6.5 0c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V12.9C64.7 5.8 70.5 0 77.6 0s12.9 5.8 12.9 12.9v32.3z" />
+      <path fill="#ecb22e" d="M77.6 97c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9-12.9-5.8-12.9-12.9V97h12.9zm0-6.5c-7.1 0-12.9-5.8-12.9-12.9s5.8-12.9 12.9-12.9h32.3c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H77.6z" />
+    </svg>
+  )
+}
+
+function Card({ sub, children }: { sub: string; children: ReactNode }) {
+  return (
+    <section className={`${styles.form} ${styles.enter}`}>
       <div className={styles.formContent}>
         <h1 className={styles.heading}>
           <img src={logo} alt="" />
@@ -145,63 +174,5 @@ function Card({ className, hidden, sub, children }: { className: string; hidden:
         </div>
       </footer>
     </section>
-  )
-}
-
-// 서버 오류(이미 가입된 이메일, 허용하지 않는 도메인)는 이메일 아래에 보여 준다.
-type SignupErrors = { name?: string; email?: string; pw?: string; server?: string }
-
-function SignupForm({ onDone, onBack, onConnectionError }: { onDone: (email: string) => void; onBack: () => void; onConnectionError: () => void }) {
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [pw, setPw] = useState('')
-  const [errors, setErrors] = useState<SignupErrors>({})
-  const [saving, setSaving] = useState(false)
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    const next: SignupErrors = {
-      name: name.trim() ? undefined : '이름을 입력해 주세요.',
-      email: !email.trim() ? '이메일을 입력해 주세요.' : isCompanyEmail(email) ? undefined : 'sk.com 이메일로만 가입할 수 있습니다.',
-      pw: pw.length >= 8 ? undefined : '비밀번호를 8자 이상 입력해 주세요.',
-    }
-    setErrors(next)
-    if (Object.values(next).some(Boolean) || saving) return
-    setSaving(true)
-    try {
-      await signup({ name, email, password: pw })
-      onDone(email.trim())
-    } catch (error) {
-      if (error instanceof ApiError && error.status < 500) return setErrors({ server: error.message })
-      onConnectionError()
-    } finally { setSaving(false) }
-  }
-
-  return (
-    <form onSubmit={submit} noValidate>
-      <div className={styles.field}>
-        <label htmlFor="signup-name">이름</label>
-        <input id="signup-name" autoComplete="name" placeholder="이름 입력" className={errors.name ? styles.invalid : ''} value={name} onChange={e => setName(e.target.value)} maxLength={100} />
-        <FieldError>{errors.name}</FieldError>
-      </div>
-      <div className={styles.field}>
-        <label htmlFor="signup-email">이메일</label>
-        <input
-          id="signup-email" type="email" autoComplete="email" placeholder="name@sk.com" maxLength={255}
-          className={errors.email || errors.server ? styles.invalid : ''} value={email} onChange={e => setEmail(e.target.value)}
-        />
-        <FieldError>{errors.email ?? errors.server}</FieldError>
-      </div>
-      <div className={styles.field}>
-        <label htmlFor="signup-pw">비밀번호</label>
-        <input
-          id="signup-pw" type="password" autoComplete="new-password" placeholder="8자 이상 입력" maxLength={72}
-          className={errors.pw ? styles.invalid : ''} value={pw} onChange={e => setPw(e.target.value)}
-        />
-        <FieldError>{errors.pw}</FieldError>
-      </div>
-      <button disabled={saving} className={`${styles.btn} ${styles.pri}`}>가입하기</button>
-      <button type="button" className={`${styles.btn} ${styles.sec}`} onClick={onBack}>로그인으로 돌아가기</button>
-    </form>
   )
 }

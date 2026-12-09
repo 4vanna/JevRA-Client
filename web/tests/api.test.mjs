@@ -302,8 +302,9 @@ function fakeServer() {
     if (pathname === '/api/v1/auth/login') {
       return data.password === 'right' ? json(200, server.issue()) : problem(401, '이메일 또는 비밀번호가 올바르지 않습니다.')
     }
-    if (pathname === '/api/v1/auth/signup') {
-      return data.email === 'pm@sk.com' ? problem(409, '이미 가입된 이메일입니다.') : json(201, { ...users.pm, id: 2, email: data.email })
+    if (pathname === '/api/v1/auth/slack/config') return json(200, server.slackConfig ?? { enabled: true, clientId: '123.456', teamId: 'T089ENT4A2D' })
+    if (pathname === '/api/v1/auth/slack') {
+      return data.code === 'good' ? json(200, server.issue()) : problem(403, 'HR이 등록하지 않은 이메일입니다.')
     }
     if (pathname === '/api/v1/auth/refresh') {
       if (server.hold) await server.hold
@@ -386,7 +387,7 @@ function app(server, store = new Map()) {
     [path.resolve(root, 'mock.ts'), {}],   // '../mock' (목업 폴더 index) — 테스트 로더는 .ts 를 붙여 찾는다
     [path.resolve(root, 'mock/profileFiles.ts'), {}],
   ])
-  const context = vm.createContext({ sessionStorage, localStorage, crypto, fetch: server.fetch, AbortSignal, URLSearchParams, structuredClone, console, Error, SyntaxError, FormData, File })
+  const context = vm.createContext({ sessionStorage, localStorage, crypto, fetch: server.fetch, AbortSignal, URL, URLSearchParams, structuredClone, console, Error, SyntaxError, FormData, File })
   function load(filename) {
     if (cache.has(filename)) return cache.get(filename)
     const exports = {}
@@ -767,17 +768,38 @@ test('compare follows server rules (#92): average only when provided, anonymous 
   assert.equal(missing.graph.nodes.length, 0)
 })
 
-test('signup accepts only sk.com emails and sends the trimmed form as EMPLOYEE without a token', async () => {
+test('Slack login: config hides the button when off, authorize URL carries state·nonce·team, callback checks state before issuing tokens', async () => {
   const server = fakeServer()
   const { auth, store } = app(server)
-  for (const email of ['', 'a@gmail.com', 'a@sk.com.evil', 'a@xsk.com', '@sk.com']) assert.equal(auth.isCompanyEmail(email), false, email)
-  assert.equal(auth.isCompanyEmail(' New@SK.com '), true)
-  await auth.signup({ name: ' 새 사람 ', email: ' new@sk.com ', password: 'password1' })
-  assert.deepEqual(server.calls[0].data, { name: '새 사람', email: 'new@sk.com', password: 'password1', role: 'EMPLOYEE' })
-  assert.equal(server.calls[0].headers.Authorization, undefined)
-  assert.equal(store.size, 0)
-  await assert.rejects(auth.signup({ name: 'a', email: 'pm@sk.com', password: 'password1' }), { name: 'ApiError', status: 409 })
-  assert.equal(server.calls[1].data.role, 'EMPLOYEE')
+  const config = await auth.getSlackConfig()
+  assert.deepEqual({ ...config }, { enabled: true, clientId: '123.456', teamId: 'T089ENT4A2D' })
+  server.slackConfig = { enabled: false, clientId: null, teamId: null }
+  assert.equal(await auth.getSlackConfig(), null)
+
+  const redirect = 'https://p3-4.skala-ai.com/auth/slack/callback'
+  const url = new URL(auth.slackAuthorizeUrl(config, redirect))
+  assert.equal(url.origin + url.pathname, 'https://slack.com/openid/connect/authorize')
+  const q = Object.fromEntries(url.searchParams)
+  assert.deepEqual([q.response_type, q.scope, q.client_id, q.redirect_uri, q.team], ['code', 'openid email profile', '123.456', redirect, 'T089ENT4A2D'])
+  assert.ok(q.state && q.nonce && q.state !== q.nonce)
+
+  // state 가 다르면 서버에 보내지 않고, 보관한 요청은 한 번 쓰고 지운다
+  await assert.rejects(auth.loginWithSlack(`${redirect}?code=good&state=other`), { name: 'ApiError', status: 401 })
+  assert.equal(server.calls.some(c => c.pathname === '/api/v1/auth/slack'), false)
+  await assert.rejects(auth.loginWithSlack(`${redirect}?code=good&state=${q.state}`), { status: 401 })   // 이미 씀
+
+  const again = Object.fromEntries(new URL(auth.slackAuthorizeUrl(config, redirect)).searchParams)
+  const user = await auth.loginWithSlack(`${redirect}?code=good&state=${again.state}`)
+  const sent = server.calls.find(c => c.pathname === '/api/v1/auth/slack')
+  assert.deepEqual({ ...sent.data }, { code: 'good', redirectUri: redirect, nonce: again.nonce })
+  assert.equal(sent.headers.Authorization, undefined)
+  assert.equal(user.role, 'pm')
+  assert.ok(store.size > 0)   // 토큰 저장 (이메일 로그인과 같은 세션)
+
+  const denied = Object.fromEntries(new URL(auth.slackAuthorizeUrl(config, redirect)).searchParams)
+  await assert.rejects(auth.loginWithSlack(`${redirect}?code=bad&state=${denied.state}`), { name: 'ApiError', status: 403 })
+  const cancel = Object.fromEntries(new URL(auth.slackAuthorizeUrl(config, redirect)).searchParams)
+  await assert.rejects(auth.loginWithSlack(`${redirect}?error=access_denied&state=${cancel.state}`), { status: 401 })
 })
 
 test('a wrong password shows the server message without refreshing', async () => {
