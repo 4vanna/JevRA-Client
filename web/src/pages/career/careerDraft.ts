@@ -7,6 +7,8 @@ export type Entry = NonNullable<CareerEntries[Section]>[number]
 
 export const formMessageId = 'career-form-message'
 export const fieldInputId = (group: Section, id: string, field: string) => `${group}-${id}-${field}`
+/** [+ 항목]으로 꺼낸 칸을 기억하는 키 */
+export const shownKey = (id: string, field: string) => `${id}:${field}`
 
 /** 받침에 맞춰 '을/를'을 붙인다. */
 export const withObject = (word: string) => {

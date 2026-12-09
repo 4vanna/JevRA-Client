@@ -11,7 +11,7 @@ import { CareerFileError, getCareer, getCareerDraft, saveCareerDraft, getCareerT
 import { approvedMarkdown, currentSubmission, hasCareerRows, latestCareerEntries, revisionReasonOf, statusOf, submissionEntries } from '../../domain/career'
 import { populatedEntries, submissionMarkdown } from '../../domain/careerTemplate'
 import { CareerSubmitError, CareerValidationError, SameCareerError, countMissingRequired, type CareerFieldError } from '../../domain/careerValidation'
-import { checkDraft, countRows, fieldInputId, formMessageId, removedRow, withEmptyRows, withObject, type RemovedRow } from './careerDraft'
+import { checkDraft, countRows, fieldInputId, formMessageId, removedRow, shownKey, withEmptyRows, withObject, type RemovedRow } from './careerDraft'
 import { useCareerDraft, useCareerImport } from './useCareerDraft'
 import { AutoTag, CareerFieldInput, ProjectGroup, RemoveButton, RepeatGroup, type CareerEditor, type Catalog } from './CareerFormFields'
 import styles from './CareerDirectForm.module.css'
@@ -81,6 +81,8 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
   const [removed, setRemoved] = useState<(RemovedRow & { group: Section })[]>([])
   const [message, setMessage] = useState<{ text: string; kind: 'success' | 'filled' | 'warning' | 'error' } | null>(restored ? { text: '임시 저장한 내용을 불러왔어요.', kind: 'success' } : null)
   const [collapsed, setCollapsed] = useState<string[]>([])
+  // 값이 없어 숨긴 항목 중 화면에 꺼낸 칸. 내용을 지워도 이 화면에서는 계속 보인다.
+  const [shown, setShown] = useState<string[]>([])
   const [active, setActive] = useState('profile')
   const [pendingFile, setPendingFile] = useState<File | null>(null)
   const allowNavigation = useRef(false)
@@ -101,9 +103,14 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
     setRemoved(current => [...current, { group, ...removedRow(rows, index, current.filter(item => item.group === group)) }].slice(-3))
   }
   const closeRemoved = (id: string) => setRemoved(current => current.filter(item => item.row.id !== id))
+  const show = (id: string, field: string) => setShown(current => current.includes(shownKey(id, field)) ? current : [...current, shownKey(id, field)])
   const editor: CareerEditor = {
-    draft: state, catalog, invalid, busy: !!busy, locked, add: actions.add, remove: removeRow,
-    update(group, id, field, value) { setInvalid(null); actions.update(group, id, field, value) },
+    draft: state, catalog, invalid, busy: !!busy, locked, shown, add: actions.add, remove: removeRow,
+    update(group, id, field, value) { setInvalid(null); show(id, field); actions.update(group, id, field, value) },
+    reveal(group, id, field) {
+      show(id, field)
+      requestAnimationFrame(() => document.getElementById(fieldInputId(group, id, field))?.focus())
+    },
   }
 
   useEffect(() => {
