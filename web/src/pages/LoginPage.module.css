@@ -34,17 +34,11 @@
 }
 .panels { display: grid; min-width: 0; }
 .panels > .form { grid-area: 1 / 1; will-change: transform, opacity; }
-/* 보이는 카드는 오른쪽에서 들어오고, 넘어가는 카드는 작아지며 뒤로 사라진다.
-   안 보이는 카드도 visibility 대신 투명도로만 숨겨 미리 그려 둔다 — 처음 전환할 때 카드를 새로 그리느라 끊기지 않게.
-   keyframe은 transform·opacity만 써야 말 애니메이션으로 바쁜 메인 스레드 대신 GPU에서 돈다. 숨은 카드의 클릭·포커스는 inert가 막는다. */
+/* 카드는 오른쪽에서 들어온다. keyframe은 transform만 써야 말 애니메이션으로 바쁜 메인 스레드 대신 GPU에서 돈다 */
 .enter { z-index: 1; animation: enter .6s cubic-bezier(.22, 1, .36, 1) both; }
-.leave { animation: leave .4s ease both; }
-.idle { opacity: 0; }
 @keyframes enter { from { transform: translateX(calc(100% + var(--panel-space))); } }
-@keyframes leave { to { transform: scale(.92); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .canvas, .enter { animation: none; }
-  .leave { animation: none; opacity: 0; }
 }
 
 .formContent { margin-block: auto; }
@@ -66,8 +60,19 @@
 .btn:active { transform: scale(.985); }
 .pri { background: #0b0b0b; color: #fff; border: 0; margin-top: 6px; }
 .pri:hover { background: #2a2a2a; }
-.sec { background: none; border: 1px solid #e2e1dd; margin-top: 12px; }
-.sec:hover { border-color: #0b0b0b; }
+.or { display: flex; align-items: center; gap: 12px; margin: 20px 0 12px; color: var(--mute); font-size: 12px; }
+.or::before, .or::after { content: ''; flex: 1; border-top: 1px solid #e2e1dd; }
+/* Sign in with Slack: Slack 공식 버튼 가이드 기본 테마 (흰 배경·검은 글자·#DDDDDD 테두리, 높이 48px, 16px Lato bold, 로고 20px·간격 12px,
+   모서리 4px~버튼 높이, 다른 로그인 버튼과 같은 크기). 문구는 항상 "Sign in with Slack" */
+.slack {
+  display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; height: 48px;
+  border: 1px solid #ddd; border-radius: 24px; background: #fff; color: #000;
+  font: 700 16px Lato, 'Pretendard Variable', Pretendard, -apple-system, sans-serif; cursor: pointer; transition: transform .12s, box-shadow .15s;
+}
+.slack svg { width: 20px; height: 20px; flex-shrink: 0; }
+.slack:hover { box-shadow: 0 1px 4px rgb(0 0 0 / .12); }
+.slack:active { transform: scale(.985); }
+.slack:disabled { opacity: .6; cursor: default; }
 
 .foot {
   display: grid; gap: 2px; margin-top: 24px;
