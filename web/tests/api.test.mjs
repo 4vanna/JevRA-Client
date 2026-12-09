@@ -783,12 +783,13 @@ test('Slack login: config hides the button when off, authorize URL carries state
   assert.deepEqual([q.response_type, q.scope, q.client_id, q.redirect_uri, q.team], ['code', 'openid email profile', '123.456', redirect, 'T089ENT4A2D'])
   assert.ok(q.state && q.nonce && q.state !== q.nonce)
 
-  // state 가 다르면 서버에 보내지 않고, 보관한 요청은 한 번 쓰고 지운다
-  await assert.rejects(auth.loginWithSlack(`${redirect}?code=good&state=other`), { name: 'ApiError', status: 401 })
-  assert.equal(server.calls.some(c => c.pathname === '/api/v1/auth/slack'), false)
-  await assert.rejects(auth.loginWithSlack(`${redirect}?code=good&state=${q.state}`), { status: 401 })   // 이미 씀
-
+  // 요청 A(q) 뒤에 B(again)를 시작한 상태. A의 콜백이 늦게 오거나 state 가 다르면 서버에 보내지 않고, B는 그대로 남는다
   const again = Object.fromEntries(new URL(auth.slackAuthorizeUrl(config, redirect)).searchParams)
+  await assert.rejects(auth.loginWithSlack(`${redirect}?code=good&state=${q.state}`), { name: 'ApiError', status: 401 })
+  await assert.rejects(auth.loginWithSlack(`${redirect}?code=good&state=other`), { name: 'ApiError', status: 401 })
+  await assert.rejects(auth.loginWithSlack(`${redirect}?error=access_denied&state=${q.state}`), { status: 401 })
+  assert.equal(server.calls.some(c => c.pathname === '/api/v1/auth/slack'), false)
+
   const user = await auth.loginWithSlack(`${redirect}?code=good&state=${again.state}`)
   const sent = server.calls.find(c => c.pathname === '/api/v1/auth/slack')
   assert.deepEqual({ ...sent.data }, { code: 'good', redirectUri: redirect, nonce: again.nonce })
@@ -798,8 +799,11 @@ test('Slack login: config hides the button when off, authorize URL carries state
 
   const denied = Object.fromEntries(new URL(auth.slackAuthorizeUrl(config, redirect)).searchParams)
   await assert.rejects(auth.loginWithSlack(`${redirect}?code=bad&state=${denied.state}`), { name: 'ApiError', status: 403 })
+  await assert.rejects(auth.loginWithSlack(`${redirect}?code=good&state=${denied.state}`), { status: 401 })   // 이미 씀
   const cancel = Object.fromEntries(new URL(auth.slackAuthorizeUrl(config, redirect)).searchParams)
   await assert.rejects(auth.loginWithSlack(`${redirect}?error=access_denied&state=${cancel.state}`), { status: 401 })
+  await assert.rejects(auth.loginWithSlack(`${redirect}?code=good&state=${cancel.state}`), { status: 401 })   // 취소도 한 번 쓴 것
+  assert.equal(server.calls.filter(c => c.pathname === '/api/v1/auth/slack').length, 2)
 })
 
 test('a wrong password shows the server message without refreshing', async () => {

@@ -59,10 +59,13 @@ export function slackAuthorizeUrl(config: SlackConfig, redirectUri: string): str
 export async function loginWithSlack(callbackUrl: string): Promise<User> {
   const params = new URL(callbackUrl).searchParams
   const saved = JSON.parse(sessionStorage.getItem(SLACK_PENDING) ?? 'null') as { state: string; nonce: string; redirectUri: string } | null
+  const expired = new ApiError(401, 'Slack 로그인 요청이 만료되었습니다. 다시 시도해 주세요.')
+  // 이전 요청의 콜백이 늦게 오면 지금 진행 중인 요청을 지우지 않는다. state 가 맞는 콜백만 보관한 요청을 (성공·실패 모두) 한 번 쓴다.
+  if (!saved || params.get('state') !== saved.state) throw expired
   sessionStorage.removeItem(SLACK_PENDING)
   if (params.get('error')) throw new ApiError(401, 'Slack 로그인이 취소되었습니다.')
   const code = params.get('code')
-  if (!saved || !code || params.get('state') !== saved.state) throw new ApiError(401, 'Slack 로그인 요청이 만료되었습니다. 다시 시도해 주세요.')
+  if (!code) throw expired
   const tokens = await apiFetch<TokenResponse>('/api/v1/auth/slack', {
     method: 'POST', auth: false, body: { code, redirectUri: saved.redirectUri, nonce: saved.nonce },
   })
