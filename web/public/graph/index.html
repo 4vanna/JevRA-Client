@@ -609,11 +609,8 @@ function initGraph() {
       return;
     }
     if (!moved && drag.sc && G.sc.axes) toRelation(drag);  // 산점도 사용자 점 → 대분류 관계 그래프로
-    else if (!moved && drag.sc) {  // 근거 줄기 강조 → 이미 고른 노드를 한 번 더 누르면 사람은 일반 노드 탐색으로, 나머지는 이어서 질문
-      if (G.sc.sel === drag && G.sc.result) {
-        if (drag.type === 'person') toRelation(drag);
-        else parent.postMessage({ type: 'drill', id: drag.sc.id, nodeType: drag.type, label: drag.label }, '*');
-      }
+    else if (!moved && drag.sc) {  // 근거 줄기 강조 → 이미 고른 노드를 한 번 더 누르면 그 노드로 이어서 질문 (채팅 + 사람은 일반 노드 탐색)
+      if (G.sc.sel === drag && G.sc.result) parent.postMessage({ type: 'drill', id: drag.sc.id, nodeType: drag.type, label: drag.label }, '*');
       else { scSelect(drag); if (G.sc.result) parent.postMessage({ type: 'pick', id: drag.sc.id }, '*'); }
     }
     else if (!moved) {  // 배경 노드도 클릭 가능 (시나리오 중이면 시나리오를 닫고 그 노드로)
@@ -1434,8 +1431,13 @@ function chat(req) {
   parent.postMessage({ type: 'reply', reply: r }, '*');  // r.type(query·clarify·notice)이 메시지 type 을 덮지 않게 감쌈
 }
 // 서버에서 불러온 관계(노드를 누를 때)를 배경 그래프에 더함. 이미 있는 노드·선은 그대로
-function addRelations({ center, nodes, edges, show }) {
-  const c = G.byId[center];
+function addRelations({ center, centerType, centerLabel, nodes, edges, show }) {
+  let c = G.byId[center];
+  if (!c && centerType && centerLabel) {
+    const type = KIND[centerType] ? centerType : 'person';
+    c = { id: center, label: centerLabel, type, alias: [], ring: Math.random(), level: 0, r: 22, hidden: false, x: 0, y: 0, deg: 0 };
+    G.nodes.push(c); G.byId[c.id] = c; G.adj[c.id] = [];
+  }
   if (!c) return;
   if (show) (G.shown ||= {})[center] = new Set(show);  // 누른 노드 주변에 보여 줄 이웃 (부모가 관계 종류마다 고른 것)
   const cat = c.id.startsWith('tcat:') ? groupKey(c, 'tcat:') : null;
