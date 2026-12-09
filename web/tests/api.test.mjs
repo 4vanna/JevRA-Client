@@ -1692,6 +1692,23 @@ test('issue #120 QA fixes: table last-row highlight, detail-fetch fallback, stan
   const skEv = evidence.extractCompareEvidence(mdCompare, { basis: 'MEMBER_SKILL', name: 'Java 숙련도' })
   assert.deepEqual(plain(skEv.map(x => x.section)), ['보유기술', '프로필', '프로젝트 수행이력'])
 
+  // 3-1) Java 비교 근거에 JavaScript가 부분 문자열로 섞이지 않으며, 정확한 일치를 보조 매칭보다 우선한다 (PR #126 리뷰)
+  const mdJavaJs = [
+    '## 보유기술 [skills]',
+    '| 보유 기술 | 숙련도 |',
+    '| --- | --- |',
+    '| Java | 하 |',
+    '| JavaScript | 상 |',
+    '| Java 개발 | 중 |',
+    '| Linux 운영 | 상 |',
+  ].join('\n')
+  const javaOnly = evidence.extractCompareEvidence(mdJavaJs, { basis: 'MEMBER_SKILL', name: 'Java' })
+  assert.deepEqual(plain(javaOnly.map(x => x.line)), [4])
+  const linuxLoose = evidence.extractCompareEvidence(mdJavaJs, { basis: 'MEMBER_SKILL', name: 'Linux' })
+  assert.deepEqual(plain(linuxLoose.map(x => x.line)), [7])
+  const noJsLeak = evidence.extractCompareEvidence('## 보유기술 [skills]\n| 보유 기술 | 숙련도 |\n| --- | --- |\n| JavaScript | 상 |\n', { basis: 'MEMBER_SKILL', name: 'Java' })
+  assert.deepEqual(plain(noJsLeak.map(x => x.line)), [])
+
   // 4) 표준 기준으로 연결선 판단 (#120-2): 보유기술 이름("Linux 운영")이 표준 이름("Linux")과 달라도 standardSkillId로 선을 잇는다
   server.route = ({ pathname, query, data }) => {
     if (pathname === '/api/v1/standard-entities' && query.type === 'MEMBER_SKILL') {

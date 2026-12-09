@@ -28,7 +28,16 @@ const cleanCell = (value: string) => value
   .replace(/\s+/g, ' ')
   .trim()
 const norm = (value: string) => value.toLowerCase().replace(/\s+/g, ' ').trim()
-const compact = (value: string) => value.toLowerCase().replace(/[\s/·_-]+/g, '')
+const escapeRe = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** 보조 매칭용 단어 경계 정규식: Java가 JavaScript에, C가 C++·C#에 잘못 매칭되지 않도록 막는다. */
+const boundaryPattern = (raw: string): RegExp | null => {
+  const key = norm(raw)
+  if (key.length < 1) return null
+  const first = key[0], last = key[key.length - 1]
+  const pre = /[가-힣]/.test(first) ? '(?<![A-Za-z0-9가-힣_])' : /[A-Za-z0-9]/.test(first) ? '(?<![A-Za-z0-9_])' : '(?<![A-Za-z0-9_+#])'
+  const post = /[가-힣]/.test(last) ? '(?![A-Za-z0-9가-힣_])' : /[A-Za-z0-9]/.test(last) ? '(?![A-Za-z0-9_+#])' : '(?![A-Za-z0-9_+#])'
+  return new RegExp(`${pre}${escapeRe(key)}${post}`, 'i')
+}
 
 /**
  * 이름으로 찾는 근거: 표 행의 칸(쉼표·<br>로 나눈 값 하나)이 이름과 같으면 그 줄. 대소문자는 가리지 않는다.
@@ -61,24 +70,24 @@ export function extractCompareEvidence(
   const cleanName = options.name.replace(/\s*숙련도$/, '').trim()
   const rawNames = [...new Set([cleanName, options.name.trim(), ...(options.extraNames ?? [])].map(s => s.trim()).filter(Boolean))]
   const exactSet = new Set(rawNames.map(norm))
-  const compactList = rawNames.map(compact).filter(s => s.length >= 2)
+  const boundaryPatterns = rawNames.map(boundaryPattern).filter((re): re is RegExp => re !== null)
 
-  const matchesValue = (raw: string, allowSub: boolean): boolean => {
+  const matchKind = (raw: string, allowLoose: boolean): 'exact' | 'loose' | null => {
     const cleaned = cleanCell(raw)
-    if (!cleaned) return false
+    if (!cleaned) return null
     const tokens = cleaned.split(/,|·|\//).map(norm).filter(Boolean)
-    if (tokens.some(t => exactSet.has(t))) return true
-    if (exactSet.has(norm(cleaned))) return true
-    if (allowSub) {
-      const c = compact(cleaned)
-      if (compactList.some(k => c.includes(k))) return true
+    if (tokens.some(t => exactSet.has(t)) || exactSet.has(norm(cleaned))) return 'exact'
+    if (allowLoose) {
+      const normalized = norm(cleaned)
+      if (boundaryPatterns.some(re => re.test(normalized))) return 'loose'
     }
-    return false
+    return null
   }
 
   let section = ''
   const profileItems: CompareEvidenceItem[] = []
-  const primaryItems: CompareEvidenceItem[] = []
+  const primaryExact: CompareEvidenceItem[] = []
+  const primaryLoose: CompareEvidenceItem[] = []
   const projectItems: CompareEvidenceItem[] = []
   const fallbackItems: CompareEvidenceItem[] = []
   const seen = new Set<number>()
@@ -126,16 +135,16 @@ export function extractCompareEvidence(
         if (isProfileSec(section) || hasCareerHeader) {
           if (isSkill || pairs.some(p => /경력/i.test(p.label))) pushUnique(profileItems, item)
         }
-        const matchedStrict = row.cells.some(c => matchesValue(c, false))
+        const matchedStrict = row.cells.some(c => matchKind(c, false) === 'exact')
         const matchedLoose = !matchedStrict && (isJobSec(section) || hasSkillsetHeader || isSkillSec(section) || hasSkillHeader)
-          && row.cells.some(c => matchesValue(c, true))
+          && row.cells.some(c => matchKind(c, true) === 'loose')
         if (matchedStrict || matchedLoose) {
           if (isSkill) {
-            if (isSkillSec(section) || hasSkillHeader) pushUnique(primaryItems, item)
+            if (isSkillSec(section) || hasSkillHeader) pushUnique(matchedStrict ? primaryExact : primaryLoose, item)
             else if (isProjectSec(section)) pushUnique(projectItems, item)
             else pushUnique(fallbackItems, item)
           } else {
-            if (isJobSec(section) || hasSkillsetHeader) pushUnique(primaryItems, item)
+            if (isJobSec(section) || hasSkillsetHeader) pushUnique(matchedStrict ? primaryExact : primaryLoose, item)
             else pushUnique(fallbackItems, item)
           }
         }
@@ -150,13 +159,16 @@ export function extractCompareEvidence(
         pushUnique(profileItems, item)
       }
       const allowSub = isJobSec(section) || isSkillSec(section) || !isProjectSec(section)
-      if (matchesValue(cleaned, allowSub)) {
+      const hit = matchKind(cleaned, allowSub)
+      if (hit) {
         if (isProjectSec(section)) pushUnique(projectItems, item)
-        else pushUnique(primaryItems, item)
+        else pushUnique(hit === 'exact' ? primaryExact : primaryLoose, item)
       }
     }
     i++
   }
+
+  const primaryItems = primaryExact.length ? primaryExact : primaryLoose
 
   // SKILLSET: 스킬셋 행이 없으면 같은 직무의 직무/스킬셋 행이라도 보조로 찾아 준다
   if (!isSkill && !primaryItems.length && !fallbackItems.length && options.job) {
