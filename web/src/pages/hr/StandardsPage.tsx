@@ -88,6 +88,8 @@ function StandardRegister({ review }: { review: Awaited<ReturnType<typeof getRev
   // 검토에서 넘어왔으면 그 유형만 등록한다. 등록할 칸이 없는 유형(프로젝트·보유기술·자격증)은 기존 표준 연결만 할 수 있다.
   const reviewType = review && canRegisterStandard(review.entityType) ? review.entityType : null
   const [type, setType] = useState<RegisterCategory>(reviewType ?? 'company')
+  // 저장 중에 유형을 바꾸면 저장이 끝난 뒤 이동하면서 새로 쓰던 내용이 사라진다.
+  const [saving, setSaving] = useState(false)
   if (review && !reviewType) return <div className={styles.page}><PageHeading title="신규 표준 등록" subtitle="표준 유형을 선택하고 경력 입력에 사용할 값을 등록합니다." />
     <EmptyState>이 유형은 여기서 신규 표준으로 등록할 수 없어요. 검토 화면에서 기존 표준에 연결하거나 만들지 않음으로 판정해 주세요.</EmptyState></div>
   const available = reviewType ? [reviewType] : registrationTypes
@@ -97,17 +99,17 @@ function StandardRegister({ review }: { review: Awaited<ReturnType<typeof getRev
       <div className={styles.filters} role="group" aria-label="등록 유형">
         {available.map(value => (
           <button key={value} type="button" aria-pressed={type === value}
-            className={`btn ${type === value ? 'btn-primary' : ''}`} onClick={() => setType(value)}>
+            className={`btn ${type === value ? 'btn-primary' : ''}`} disabled={saving && type !== value} onClick={() => setType(value)}>
             {catalog[value].label}
           </button>
         ))}
       </div>
-      <RegistrationForm key={type} type={type} reviewId={review?.id} original={review?.originalText} />
+      <RegistrationForm key={type} type={type} reviewId={review?.id} original={review?.originalText} onSaving={setSaving} />
     </div>
   )
 }
 
-function RegistrationForm({ type, reviewId, original }: { type: RegisterCategory; reviewId?: string; original?: string }) {
+function RegistrationForm({ type, reviewId, original, onSaving }: { type: RegisterCategory; reviewId?: string; original?: string; onSaving: (saving: boolean) => void }) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const returnParams = new URLSearchParams()
@@ -115,7 +117,8 @@ function RegistrationForm({ type, reviewId, original }: { type: RegisterCategory
   const reviewPath = `/hr/review/${encodeURIComponent(reviewId ?? '')}`
   const company = type === 'company'
   const skillset = type === 'skillset'
-  const [saving, setSaving] = useState(false)
+  const [saving, setSavingState] = useState(false)
+  const setSaving = (value: boolean) => { setSavingState(value); onSaving(value) }
   const [name, setName] = useState(original ?? '')
   // 도메인의 '프로젝트 수'는 목록에서 세는 값이라 입력받지 않는다.
   const additional = catalog[type].columns.slice(2).filter(label => !(type === 'domain' && label === '프로젝트 수'))
@@ -142,6 +145,10 @@ function RegistrationForm({ type, reviewId, original }: { type: RegisterCategory
     // 기술은 서버가 '종류'를 꼭 받는다.
     if (!fields[0] || ((company || skillset || type === 'skill') && !fields[1])) {
       setError('이름과 필수 항목을 입력해 주세요.')
+      return
+    }
+    if (type === 'team' && fields.slice(1).some(year => year && !/^\d{4}$/.test(year))) {
+      setError('사용 연도는 2026처럼 네 자리 숫자로 입력해 주세요.')
       return
     }
     if (saving) return

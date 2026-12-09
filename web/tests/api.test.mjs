@@ -1269,6 +1269,16 @@ test('standard lists are read once and read again after a new standard is regist
   assert.equal(reads(), 2)
 })
 
+test('a team is registered with numeric usage years; a malformed year is stopped instead of being dropped', async () => {
+  const { server, standards } = await loggedIn()
+  standardServer(server, { TEAM: [] })
+  await standards.createStandard('team', ['데이터플랫폼팀', '2026', ''])
+  assert.deepEqual(server.calls.at(-1).data, { type: 'TEAM', name: '데이터플랫폼팀', attributes: { fromYear: 2026 } })
+  const posts = server.calls.filter(call => call.method === 'POST').length
+  await assert.rejects(standards.createStandard('team', ['AI팀', '2026년', '']), { message: '사용 연도는 2026처럼 네 자리 숫자로 입력해 주세요.' })
+  assert.equal(server.calls.filter(call => call.method === 'POST').length, posts)
+})
+
 test('a skillset is registered under its job ID; a duplicate name or a failed read is reported, not remembered', async () => {
   const { server, standards } = await loggedIn()
   const items = { JOB: [std('JOB', 'J05', 'Software Development')], SKILLSET: [] }
