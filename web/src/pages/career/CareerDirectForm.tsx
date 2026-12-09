@@ -11,7 +11,7 @@ import { CareerFileError, getCareer, getCareerDraft, saveCareerDraft, getCareerT
 import { approvedMarkdown, currentSubmission, hasCareerRows, latestCareerEntries, revisionReasonOf, statusOf, submissionEntries } from '../../domain/career'
 import { populatedEntries, submissionMarkdown } from '../../domain/careerTemplate'
 import { CareerSubmitError, CareerValidationError, SameCareerError, countMissingRequired, type CareerFieldError } from '../../domain/careerValidation'
-import { checkDraft, countRows, fieldInputId, formMessageId, withEmptyRows, withObject, type Entry } from './careerDraft'
+import { checkDraft, countRows, fieldInputId, formMessageId, removedRow, shownKey, withEmptyRows, withObject, type RemovedRow } from './careerDraft'
 import { useCareerDraft, useCareerImport } from './useCareerDraft'
 import { AutoTag, CareerFieldInput, ProjectGroup, RemoveButton, RepeatGroup, type CareerEditor, type Catalog } from './CareerFormFields'
 import styles from './CareerDirectForm.module.css'
@@ -78,9 +78,11 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
   const [sameToast, setSameToast] = useState(false)
   const [submitFailed, setSubmitFailed] = useState(false)
   // 지운 행마다 되돌리기 토스트를 하나씩 쌓는다(최대 3개, 넘치면 오래된 것부터 닫음).
-  const [removed, setRemoved] = useState<{ group: Section; row: Entry; following: string[] }[]>([])
+  const [removed, setRemoved] = useState<(RemovedRow & { group: Section })[]>([])
   const [message, setMessage] = useState<{ text: string; kind: 'success' | 'filled' | 'warning' | 'error' } | null>(restored ? { text: '임시 저장한 내용을 불러왔어요.', kind: 'success' } : null)
   const [collapsed, setCollapsed] = useState<string[]>([])
+  // 값이 없어 숨긴 항목 중 화면에 꺼낸 칸. 내용을 지워도 이 화면에서는 계속 보인다.
+  const [shown, setShown] = useState<string[]>([])
   const [active, setActive] = useState('profile')
   const [pendingFile, setPendingFile] = useState<File | null>(null)
   const allowNavigation = useRef(false)
@@ -98,12 +100,17 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
     const row = rows[index]
     actions.remove(group, id)
     if (!row || !Object.values(row.values).some(value => value.trim())) return
-    setRemoved(current => [...current, { group, row, following: rows.slice(index + 1).map(item => item.id) }].slice(-3))
+    setRemoved(current => [...current, { group, ...removedRow(rows, index, current.filter(item => item.group === group)) }].slice(-3))
   }
   const closeRemoved = (id: string) => setRemoved(current => current.filter(item => item.row.id !== id))
+  const show = (id: string, field: string) => setShown(current => current.includes(shownKey(id, field)) ? current : [...current, shownKey(id, field)])
   const editor: CareerEditor = {
-    draft: state, catalog, invalid, busy: !!busy, locked, add: actions.add, remove: removeRow,
-    update(group, id, field, value) { setInvalid(null); actions.update(group, id, field, value) },
+    draft: state, catalog, invalid, busy: !!busy, locked, shown, add: actions.add, remove: removeRow,
+    update(group, id, field, value) { setInvalid(null); show(id, field); actions.update(group, id, field, value) },
+    reveal(group, id, field) {
+      show(id, field)
+      requestAnimationFrame(() => document.getElementById(fieldInputId(group, id, field))?.focus())
+    },
   }
 
   useEffect(() => {
@@ -288,7 +295,7 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
     </footer>
     {removed.length > 0 && <ToastStack>{removed.map(item => (
       <Toast ok key={item.row.id} title={`${withObject(sections[item.group].item)} 지웠어요`}
-        action={{ label: '되돌리기', onClick: () => actions.restore(item.group, item.row, item.following) }} onClose={() => closeRemoved(item.row.id)} />
+        action={{ label: '되돌리기', disabled: !!busy, onClick: () => actions.restore(item.group, item.row, item.following) }} onClose={() => closeRemoved(item.row.id)} />
     ))}</ToastStack>}
     {submitFailed && <Toast title="제출하지 못했어요" detail="서버 오류로 팀장에게 전송되지 않았어요. 입력 내용은 임시 저장해 뒀어요."
       action={{ label: '다시 제출', onClick: () => void save(true) }} onClose={() => setSubmitFailed(false)} />}

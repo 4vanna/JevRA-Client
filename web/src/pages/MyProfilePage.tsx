@@ -58,7 +58,8 @@ function MyProfile({ career: loadedCareer, retry }: { career: CareerRecord | nul
             <strong>{user.name}</strong>
             <p>{[user.team, ROLE_LABEL[user.role]].filter(Boolean).join(' · ')}</p>
           </div>
-          {career && !jobs.length && <EmptyState>아직 등록된 직무·스킬셋이 없어요. 경력 입력에서 제출하고 팀장이 승인하면 여기에 표시돼요.</EmptyState>}
+          {career?.unlinked ? <EmptyState>계정에 팀원 번호가 연결되지 않아 경력을 제출할 수 없어요. HR에 연결을 요청해 주세요.</EmptyState>
+            : career && !jobs.length && <EmptyState>아직 등록된 직무·스킬셋이 없어요. 경력 입력에서 제출하고 팀장이 승인하면 여기에 표시돼요.</EmptyState>}
           <dl className={styles.attributes}>
             {[...(jobs.length ? profile : []), ['보유 기술', skills.join(' · ') || '–']].map(([label, value]) => (
               <div key={label}><dt>{label}</dt><dd>{value}</dd></div>

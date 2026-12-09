@@ -2,7 +2,7 @@ import { sections, type Field, type Section } from '../../config/careerFields'
 import type { Category } from '../../config/standards'
 import type { CareerDraft } from '../../domain/career'
 import type { CareerFieldError } from '../../domain/careerValidation'
-import { fieldInputId, formMessageId, withObject, type Entry } from './careerDraft'
+import { fieldInputId, formMessageId, shownKey, withObject, type Entry } from './careerDraft'
 import styles from './CareerDirectForm.module.css'
 
 export type Catalog = Partial<Record<Category, string[][]>>
@@ -14,7 +14,10 @@ export type CareerEditor = {
   busy: boolean
   /** 승인 대기 중에는 행 추가·삭제 버튼을 숨긴다(E-08). */
   locked: boolean
+  /** 값이 없어 숨긴 항목 중 꺼낸 칸. `${행 id}:${필드}` */
+  shown: string[]
   update: (group: Section, id: string, field: string, value: string) => void
+  reveal: (group: Section, id: string, field: string) => void
   add: (group: Section) => void
   remove: (group: Section, id: string) => void
 }
@@ -43,12 +46,14 @@ export const RemoveButton = ({ label, onClick }: { label: string; onClick: () =>
 /** 표준에서 자동으로 채우는 칸 오른쪽의 '자동' 표시 */
 export const AutoTag = () => <span className={styles.autoTag} aria-hidden="true">자동</span>
 
+const labelOf = (group: Section, name: string) => groupLabels[group]?.[name] ?? labels[name] ?? name
+
 export function CareerFieldInput({ editor, group, row, definition, readOnly }: {
   editor: CareerEditor; group: Section; row: Entry; definition: Field; readOnly?: string
 }) {
   const { catalog, invalid, update } = editor
   const { name, kind, category, choices } = definition
-  const label = groupLabels[group]?.[name] ?? labels[name] ?? name
+  const label = labelOf(group, name)
   // 직무등급은 표준 목록에서 고른다. 표준이 아직 없으면 직접 입력한다.
   const grades = category === 'grade' ? (catalog.grade ?? []).map(([, grade]) => grade) : []
   const options = choices ?? (grades.length ? grades : undefined)
@@ -70,10 +75,18 @@ export function CareerFieldInput({ editor, group, row, definition, readOnly }: {
   </label>
 }
 
-/** 값이 없으면 숨기는 필드는 이미 값이 있을 때만 보여준다. */
-function visibleFields(group: Section, row: Entry, omit: readonly string[] = []) {
+/** 값이 없으면 숨기는 필드는 값이 있거나 [+ 항목]으로 꺼냈을 때만 보여 준다. 한 번 보인 칸은 비워도 남는다. */
+function splitFields(group: Section, row: Entry, shown: string[], omit: readonly string[] = []) {
   const fields: readonly Field[] = sections[group].fields
-  return fields.filter(definition => !omit.includes(definition.name) || !!row.values[definition.name])
+  const isVisible = ({ name }: Field) => !omit.includes(name) || !!row.values[name] || shown.includes(shownKey(row.id, name))
+  return { visible: fields.filter(isVisible), hidden: fields.filter(definition => !isVisible(definition)) }
+}
+
+/** 숨긴 항목을 꺼내는 버튼 줄(Figma 06-2). 승인 대기 중에는 숨긴다. */
+function RevealButtons({ editor, group, row, hidden }: { editor: CareerEditor; group: Section; row: Entry; hidden: readonly Field[] }) {
+  if (editor.locked || !hidden.length) return null
+  return <div className={styles.reveal}>{hidden.map(({ name }) =>
+    <button key={name} type="button" onClick={() => editor.reveal(group, row.id, name)}>+ {labelOf(group, name)}</button>)}</div>
 }
 
 export function RepeatGroup({ editor, group, heading, addLabel, columns, omit, compact = false }: {
@@ -83,10 +96,12 @@ export function RepeatGroup({ editor, group, heading, addLabel, columns, omit, c
   return <div className={styles.group}>
     {heading && <h3>{heading}</h3>}
     {(draft.entries[group] ?? []).map((row, index) => {
+      const { visible, hidden } = splitFields(group, row, editor.shown, omit)
       return <div key={row.id} className={styles.entry}>
         <fieldset disabled={busy} className={`${styles.fields} ${compact ? styles.compact : ''}`} style={columns ? { gridTemplateColumns: columns } : undefined}>
-          {visibleFields(group, row, omit).map(definition => <CareerFieldInput key={definition.name} editor={editor} group={group} row={row} definition={definition} />)}
+          {visible.map(definition => <CareerFieldInput key={definition.name} editor={editor} group={group} row={row} definition={definition} />)}
           {!locked && <RemoveButton label={`${heading || sections[group].title} ${index + 1} 입력 삭제`} onClick={() => remove(group, row.id)} />}
+          <RevealButtons editor={editor} group={group} row={row} hidden={hidden} />
         </fieldset>
       </div>
     })}
@@ -95,14 +110,14 @@ export function RepeatGroup({ editor, group, heading, addLabel, columns, omit, c
 }
 
 const projectOrder = ['프로젝트명', '도메인', '고객사', '수행 역할', '시작일', '종료일', '프로젝트 사용 기술', '고객 커버 범위', '주요성과 및 수행 내용']
-const projectFields = (row: Entry) => visibleFields('projects', row, ['고객 커버 범위'])
-  .sort((a, b) => projectOrder.indexOf(a.name) - projectOrder.indexOf(b.name))
+const byProjectOrder = (a: Field, b: Field) => projectOrder.indexOf(a.name) - projectOrder.indexOf(b.name)
 
 export function ProjectGroup({ editor, collapsed, onToggle }: { editor: CareerEditor; collapsed: string[]; onToggle: (id: string) => void }) {
   const { draft, busy, locked, add, remove } = editor
   return <div className={styles.group}>
     {(draft.entries.projects ?? []).map((row, index) => {
       const isCollapsed = collapsed.includes(row.id)
+      const { visible, hidden } = splitFields('projects', row, editor.shown, ['고객 커버 범위'])
       const name = row.values['프로젝트명'] || `프로젝트 ${index + 1}`
       // 접힌 카드는 기간을 함께 보여 준다(Figma E-02).
       const period = [row.values['시작일'], row.values['종료일']].filter(Boolean).join(' – ')
@@ -111,7 +126,8 @@ export function ProjectGroup({ editor, collapsed, onToggle }: { editor: CareerEd
           <button type="button" aria-expanded={!isCollapsed} onClick={() => onToggle(row.id)}>{isCollapsed ? '펼치기 ↓' : '접기 ↑'}</button>
           {!locked && <RemoveButton label={`프로젝트 ${index + 1} 입력 삭제`} onClick={() => remove('projects', row.id)} />}</div>
         {!isCollapsed && <fieldset disabled={busy} className={`${styles.fields} ${styles.projectFields}`}>
-          {projectFields(row).map(definition => <CareerFieldInput key={definition.name} editor={editor} group="projects" row={row} definition={definition} />)}
+          {[...visible].sort(byProjectOrder).map(definition => <CareerFieldInput key={definition.name} editor={editor} group="projects" row={row} definition={definition} />)}
+          <RevealButtons editor={editor} group="projects" row={row} hidden={hidden} />
         </fieldset>}
       </div>
     })}

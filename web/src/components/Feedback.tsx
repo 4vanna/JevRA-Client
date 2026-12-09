@@ -13,8 +13,8 @@ export function FieldError({ children }: { children?: string | null }) {
   return <p className={styles.fieldError} role="alert"><Warn />{children}</p>
 }
 
-/** to가 있으면 다른 화면으로 이동하는 링크, onClick이 있으면 같은 화면의 버튼(예: E-07 [다시 제출]) */
-type ToastAction = { label: string; to: string } | { label: string; onClick: () => void }
+/** to가 있으면 다른 화면으로 이동하는 링크, onClick이 있으면 같은 화면의 버튼(예: E-07 [다시 제출]). disabled면 잠시 누를 수 없다. */
+type ToastAction = { label: string; to: string } | { label: string; onClick: () => void; disabled?: boolean }
 
 /**
  * 알림 토스트: 저장·제출 실패 등(ok면 완료 알림). 3초 후 닫힘.
@@ -49,7 +49,7 @@ export function Toast({ title, detail, ok, action, onClose }: { title: string; d
         {detail && <div className={styles.toastDetail}>{detail}</div>}
         {action && 'to' in action && <Link className={styles.toastAction} to={action.to} onClick={onClose}>{action.label} →</Link>}
       </div>
-      {action && 'onClick' in action && <button type="button" className={styles.toastButton} onClick={() => { onClose(); action.onClick() }}>{action.label}</button>}
+      {action && 'onClick' in action && <button type="button" className={styles.toastButton} disabled={action.disabled} onClick={() => { onClose(); action.onClick() }}>{action.label}</button>}
     </div>
   )
 }

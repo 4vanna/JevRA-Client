@@ -58,6 +58,10 @@
 .entryHead .remove { height: auto; font-size: 16px; }
 .add { border: 0; background: none; color: #3f62ad; padding: 8px 0 0; font-size: 11px; text-align: left; }
 .projectFields .field:nth-child(7) { grid-column: 1 / -1; }
+/* 값이 없어 숨긴 항목을 꺼내는 [+ 항목] 버튼 (Figma 06-2) */
+.reveal { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.reveal button { padding: 3px 8px; border: 1px solid var(--line); border-radius: 12px; background: white; color: #646464; font-size: 11px; font-weight: 500; line-height: 16px; cursor: pointer; }
+.reveal button:hover, .reveal button:focus-visible { color: #3f62ad; border-color: #3f62ad; }
 .mirror { overflow: auto; }
 .mirror table { min-width: 680px; font-size: 10px; table-layout: fixed; border-collapse: separate; border-spacing: 3px; } /* collapse 면 td 모서리가 둥글어지지 않음 */
 .mirror th, .mirror td { padding: 4px 6px; font-size: 10px; }
