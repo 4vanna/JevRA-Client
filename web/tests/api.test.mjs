@@ -917,6 +917,29 @@ test('logout during a refresh revokes the new token and does not restore the ses
   assert.equal(auth.hasSession(), false)
 })
 
+test('re-logging in while a previous logout waits on a delayed refresh never clears or revokes the new login', async () => {
+  const { server, auth, store } = await loggedIn()
+  server.access.clear()
+  let release
+  server.hold = new Promise(resolve => { release = resolve })
+  const pending = auth.getMe().catch(() => {})
+  await new Promise(resolve => setTimeout(resolve, 20))
+  // 자동 로그아웃: 재발급이 끝나기 전에 로컬 세션을 즉시 비우고, 그 사이 사용자가 다시 로그인한다.
+  const leaving = auth.logout()
+  assert.equal(auth.hasSession(), false)
+  assert.equal(store.size, 0)
+  await auth.login('pm@sk.com', 'right')
+  const newRefresh = store.get(KEY)
+  assert.ok(newRefresh)
+  release()
+  await Promise.all([pending, leaving])
+  // 이전 로그아웃은 이전 재발급 토큰만 폐기하고, 새 로그인 토큰과 세션은 그대로 유지해야 한다.
+  assert.equal(store.get(KEY), newRefresh)
+  assert.equal(auth.hasSession(), true)
+  assert.ok(server.refresh.has(newRefresh))
+  assert.equal((await auth.getMe()).id, 'V072')
+})
+
 test('a request from the previous login never uses the next login', async () => {
   const { server, auth, store } = await loggedIn()
   server.access.clear()

@@ -84,7 +84,12 @@ interface Options {
 
 // 로그인·로그아웃할 때마다 바뀐다. 이전 로그인에서 보낸 요청이 새 로그인의 토큰을 쓰거나 지우지 않게 한다.
 let login = 0
-let refreshing: Promise<string> | null = null
+type RefreshTask = {
+  access: Promise<string>
+  /** 재발급이 서버에서 새 Refresh 토큰을 받았으면 그 토큰(세션이 이미 끝나 저장하지 못한 경우에도 이전 토큰만 폐기하기 위해) */
+  refreshToken: Promise<string | null>
+}
+let refreshing: RefreshTask | null = null
 const expiredListeners = new Set<() => void>()
 
 /** 재발급할 수 없어 로그인이 끝났을 때 부른다. */
@@ -99,13 +104,19 @@ export function startSession(tokens: TokenResponse) {
   saveTokens(tokens.accessToken, tokens.refreshToken)
 }
 
-/** 이 기기에서 로그인을 끝낸다. 서버에서 폐기할 Refresh 토큰을 돌려준다. */
+/** 이 기기에서 로그인을 즉시 끝낸다. 서버에서 폐기할 이전 세션의 Refresh 토큰을 돌려준다. */
 export async function endSession(): Promise<string | null> {
-  // 재발급 중이면 새 토큰을 받은 뒤에 끝내야 그 토큰도 폐기할 수 있다.
-  await refreshing?.catch(() => {})
+  const inflight = refreshing
   const token = getRefreshToken()
+  // 로컬 세션은 즉시 종료해, 로그아웃 정리 중 다시 로그인해도 새 토큰을 지우거나 폐기하지 않게 한다.
   login++
+  refreshing = null
   clearTokens()
+  if (inflight) {
+    // 재발급 중이었다면 서버가 새로 발급한 이전 세션의 토큰을 받아 그 토큰만 폐기한다.
+    const rotated = await inflight.refreshToken
+    return rotated ?? token
+  }
   return token
 }
 
@@ -144,29 +155,38 @@ export async function apiFetchAll<T>(path: string, query: Query = {}): Promise<T
 /** 동시에 여러 번 불러도 재발급은 한 번만 한다. 서버는 이미 쓴 Refresh 토큰이 다시 오면 토큰을 모두 폐기한다. */
 function refresh(): Promise<string> {
   if (!refreshing) {
-    const current = requestRefresh().finally(() => {
-      if (refreshing === current) refreshing = null
-    })
+    const current = requestRefresh()
+    const clear = () => { if (refreshing === current) refreshing = null }
+    current.access.then(clear, clear)
     refreshing = current
   }
-  return refreshing
+  return refreshing.access
 }
 
-async function requestRefresh(): Promise<string> {
+function requestRefresh(): RefreshTask {
   const startedAt = login
   const refreshToken = getRefreshToken()
-  try {
-    if (!refreshToken) throw new ApiError(401, defaultMessage(401))
-    const response = await send('/api/v1/auth/refresh', { method: 'POST', body: { refreshToken } }, null)
-    const tokens = await parse<TokenResponse>(response)
-    if (startedAt !== login) throw new ApiError(401, defaultMessage(401))
-    saveTokens(tokens.accessToken, tokens.refreshToken)
-    return tokens.accessToken
-  } catch (error) {
-    // 연결 실패나 서버 오류는 로그인이 끝난 것이 아니므로 토큰을 남겨 다시 시도할 수 있게 한다.
-    if (startedAt === login && error instanceof ApiError && (error.status === 400 || error.status === 401)) expire()
-    throw error
-  }
+  let resolveIssued!: (token: string | null) => void
+  const issued = new Promise<string | null>(resolve => { resolveIssued = resolve })
+
+  const access = (async () => {
+    try {
+      if (!refreshToken) throw new ApiError(401, defaultMessage(401))
+      const response = await send('/api/v1/auth/refresh', { method: 'POST', body: { refreshToken } }, null)
+      const tokens = await parse<TokenResponse>(response)
+      resolveIssued(tokens.refreshToken)
+      if (startedAt !== login) throw new ApiError(401, defaultMessage(401))
+      saveTokens(tokens.accessToken, tokens.refreshToken)
+      return tokens.accessToken
+    } catch (error) {
+      resolveIssued(null)
+      // 연결 실패나 서버 오류는 로그인이 끝난 것이 아니므로 토큰을 남겨 다시 시도할 수 있게 한다.
+      if (startedAt === login && error instanceof ApiError && (error.status === 400 || error.status === 401)) expire()
+      throw error
+    }
+  })()
+
+  return { access, refreshToken: issued }
 }
 
 function expire() {
