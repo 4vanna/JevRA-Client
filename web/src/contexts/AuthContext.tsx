@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import * as authService from '../services/auth'
 import type { User } from '../types'
+import { Watermark } from '../components/Watermark'
 
 interface AuthContextType {
   user: User | null
@@ -46,6 +47,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return (
     <AuthContext.Provider value={{ user, login, loginWithSlack, logout }}>
       {restoring ? <p role="status">로그인 상태를 확인하는 중…</p> : children}
+      <Watermark />
     </AuthContext.Provider>
   )
 }
