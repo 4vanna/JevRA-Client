@@ -5,6 +5,7 @@ import { LevelAnswer } from './SkillLevel'
 import { levelResult, type CompareAverage, type CompareBasis, type Holder } from './skillLevelData'
 import { Treemap } from './Treemap'
 import type { Score, ScoreCond, ScoreRow } from '../../services/chat'
+import type { EvidenceTarget } from '../../domain/evidence'
 
 /* 챗봇 응답 하나를 그대로 그림 (JEV-141 · JEV-223). 응답 모양은 AI 에이전트 + BE POST /api/v1/chat(answer·clarify·notice)
    질문 종류별 화면이 따로 없고, 응답 칸(resolved · results · aggregates · compare · clarify)이 있으면 그 칸을 그림 */
@@ -28,6 +29,7 @@ type Result = {
   profileAvailable?: boolean
   chips?: { t: string; kind: string; color?: string }[]   // 제목 없이 색으로 종류 구분
   basis: { kind: string; name: string; n: number; projects: string[] }[]
+  evidence?: EvidenceTarget[]   // 크게 보기 원문에서 하이라이트할 근거
 }
 const f2 = (v: number | null | undefined) => v == null ? '자료 없음' : v.toFixed(2)
 // 조건 한 줄 요약: 일반 조건 = 등급 · 관련 프로젝트 수 (AI detail), 경력 = 후보 중 최대 대비, 투입 가능 = 가능·불가
@@ -79,6 +81,7 @@ const resultCard = (p: Result, i: number, rec?: string): Card => ({
   },
   career: p.career,
   profileId: p.profileAvailable === false ? undefined : p.employeeId,   // 크게 보기(full)에서 경력 기술서 MD
+  evidence: p.evidence,
 })
 
 const NOTICE: Record<string, string> = {

@@ -404,7 +404,7 @@ function app(server, store = new Map()) {
   }
   const service = name => load(path.resolve(root, `services/${name}.ts`))
   return { auth: service('auth'), api: service('api'), users: service('users'), standards: service('standards'), career: service('career'), reviews: service('reviews'),
-    graph: service('graph'), chat: service('chat'), files: service('files'), domain: name => load(path.resolve(root, `domain/${name}.ts`)), localCareer, store }
+    graph: service('graph'), chat: service('chat'), files: service('files'), profiles: service('profiles'), domain: name => load(path.resolve(root, `domain/${name}.ts`)), localCareer, store }
 }
 
 async function loggedIn() {
@@ -580,6 +580,11 @@ test('chat sends the conversation and keeps its history; every reply kind maps t
   assert.ok(first.graph.nodes.some(n => n.id === 'V174' && n.role === 'result'))
   assert.ok(first.graph.nodes.some(n => n.id === 'S001' && n.role === 'condition'))
   assert.ok(first.graph.edges.some(e => e.source === 'V174' && e.target === 'S001'))   // 근거 프로젝트에서 Java 사용
+  // 크게 보기 원문 하이라이트용 근거: 조건마다 근거 프로젝트와 (기술이면) 원문 표에서 찾을 이름
+  assert.deepEqual(plain(first.reply.results[0].evidence), [
+    { kind: '기술', label: 'Java', color: '#2f6fed', projectIds: ['P0487'], names: ['Java'] },
+    { kind: '직무', label: '개발자', color: '#0d9488', projectIds: [], names: [] },
+  ])
 
   const clarify = await chat.askChat('clarify', [], conv)
   assert.deepEqual([clarify.reply.type, clarify.reply.question, clarify.reply.options[0].label], ['clarify', '어떤 용도로 찾으세요?', '투입 가능한 사람 찾기'])
@@ -1574,4 +1579,35 @@ test('review results of one file come from the file decisions only, so a team le
   assert.deepEqual(plain(items.map(item => [item.id, item.originalText, item.occurrenceCount, item.sources.map(source => source.line), item.status, item.correctedStandardName ?? null])),
     [['c:rc-1', 'React.js', 2, [12, 30], 'modified', 'React Native']])
   assert.deepEqual(plain(await reviews.getReviewList()), [])
+})
+
+test('recommendation evidence is found in the original: project rows by source row, held skills by name in the tables', async () => {
+  const { server, profiles } = await loggedIn()
+  const rows = { 'f1:14': { line: 14, fileId: 'file-1' }, 'f1:15': { line: 15, fileId: 'file-1' }, 'old:3': { line: 3, fileId: 'file-0' } }
+  server.route = ({ pathname }) => {
+    if (pathname === '/api/v1/employees/V174') return json(200, { participations: [
+      { projectId: 'P0487', sourceRowId: 'f1:14' }, { projectId: 'P0487', sourceRowId: 'f1:15' },
+      { projectId: 'P0001', sourceRowId: 'f1:16' },   // 근거가 아닌 프로젝트: 원문 행을 읽지 않는다
+      { projectId: 'P0488', sourceRowId: 'old:3' },   // 예전 파일의 행: 지금 원문이 아니라 뺀다
+      { projectId: 'P0489', sourceRowId: 'broken' },  // 원문 행을 못 읽으면 그 근거만 뺀다
+    ] })
+    const id = decodeURIComponent(pathname.replace('/api/v1/source-rows/', ''))
+    if (pathname.startsWith('/api/v1/source-rows/')) return rows[id] ? json(200, rows[id]) : json(500, { status: 500, detail: '오류' })
+  }
+  const lines = Array(22).fill('')
+  // 여러 줄 주석을 지워도 줄 번호는 서버(원문 행)와 같아야 한다
+  Object.assign(lines, { 0: '<!-- JevRA career template v1', 1: '  여러 줄 주석 -->', 2: '# 경력',
+    11: '| 프로젝트명 | 고객사 | 사용 기술 |', 12: '|---|---|---|', 13: '| AICC | SK텔레콤 | Java, Spring |', 14: '| AICC 2단계 | SK텔레콤 | Kafka |',
+    17: '| Java | 숙련도 |', 18: '|---|---|', 19: '| java | 상 |', 20: '| Python | 중 |' })
+  const skill = { kind: '기술', label: 'Java', projectIds: ['P0487', 'P0489'], names: ['Java'] }
+  const client = { kind: '고객사', label: 'SK텔레콤', projectIds: ['P0487', 'P0488'], names: [] }
+  const found = await profiles.getEvidenceLines('V174', { markdown: lines.join('\n'), fileId: 'file-1' }, [skill, client])
+  assert.deepEqual(plain(found.map(item => [item.line, item.targets.map(target => target.label)])),
+    [[14, ['Java', 'SK텔레콤']], [15, ['Java', 'SK텔레콤']], [20, ['Java']]])   // 표 머리 행(18줄)은 이름이 같아도 빼고, 대소문자는 가리지 않는다
+  assert.ok(!server.calls.some(call => decodeURIComponent(call.pathname).endsWith('f1:16')))
+
+  // 원문 파일을 모르면(승인본 없음) 이름으로만 찾고 서버에 묻지 않는다
+  const before = server.calls.length
+  assert.deepEqual(plain((await profiles.getEvidenceLines('V174', { markdown: lines.join('\n'), fileId: null }, [skill, client])).map(item => item.line)), [14, 20])
+  assert.equal(server.calls.length, before)
 })

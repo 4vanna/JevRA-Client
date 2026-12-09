@@ -3,6 +3,7 @@ import { sections, type CareerEntries, type Section } from '../../config/careerF
 import { templateGroups } from '../../domain/careerTemplate'
 import styles from './GraphPage.module.css'
 import { ProfileMarkdown } from '../../components/ProfileMarkdown'
+import type { EvidenceTarget } from '../../domain/evidence'
 import { careerOf, EXCLUDED, FUNNEL, holds, PEOPLE, PROJECT, QUERY, RULE } from './scenarioData'
 
 /* 경력 입력 페이지에서 저장한 이력(template.md 섹션 구조)을 이력서처럼 그림. 섹션 이름·순서는 경력 입력과 같은 sections 정의를 씀 */
@@ -40,6 +41,7 @@ export type Card = {
   basis: { title: string; rows: { kind: string; note: ReactNode; route?: string; text: ReactNode }[]; std?: [kind: string, id: string, name: string][] }
   career: CareerEntries
   profileId?: string   // local: 있으면 크게 보기(full)에서 경력 기술서 MD 전체 (서버). 카드 안 펼치기는 구조화 이력 그대로
+  evidence?: EvidenceTarget[]   // 크게 보기 원문에서 하이라이트할 추천 근거 (조건별 근거 프로젝트·보유기술)
 }
 type Person = (typeof PEOPLE)[number]
 const personCard = (p: Person): Card => ({
@@ -94,7 +96,7 @@ export function RecCard({ c, on, onSelect, onExpand, full }: { c: Card; on: bool
           ))}
           {c.basis.std && <p className={styles.std}>{c.basis.std.map(([k, id, name]) => <span key={k + name}><small>{k}{id && ` ${id}`}</small>{name}</span>)}</p>}
         </section>
-        {full && c.profileId ? <ProfileMarkdown id={c.profileId} fallback={<Resume entries={c.career} />} /> : <Resume entries={c.career} />}
+        {full && c.profileId ? <ProfileMarkdown id={c.profileId} evidence={c.evidence} fallback={<Resume entries={c.career} />} /> : <Resume entries={c.career} />}
       </details>
     </article>
   )
