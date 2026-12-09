@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getProfileFile, getProfileFiles, retryFileProcessing } from '../../services/files'
+import { onRowClick } from '../../components/onRowClick'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 import { EmptyState, RetryState, Toast } from '../../components/Feedback'
+import { pageForIndex } from '../../domain/listPage'
 import { stageStatusLabels } from '../../domain/career'
 import { canRetryFile, fileContext, fileStageLabels, fileState, fileStateDescription, fileSummary, selectFilePage, type FileSource } from '../../domain/profileFiles'
 import styles from './CareerProcessingPage.module.css'
@@ -36,7 +38,7 @@ export function CareerProcessingPage() {
   const source: FileSource | '' = params.get('source') === 'submission' ? 'submission' : params.get('source') === 'bulk' ? 'bulk' : ''
   const selectedId = params.get('fileId')
   const filtered = files.filter(file => !source || file.source === source)
-  const selectionPage = Math.floor(Math.max(0, filtered.findIndex(file => file.id === selectedId)) / 8) + 1
+  const selectionPage = pageForIndex(filtered.findIndex(file => file.id === selectedId), 8)
   const rawPage = Number(params.get('page') ?? selectionPage)
   const result = selectFilePage(files, source, Number.isFinite(rawPage) ? rawPage : 1, selectedId)
   const summary = fileSummary(files)
@@ -68,7 +70,7 @@ export function CareerProcessingPage() {
           {!result.items.length ? <EmptyState>접수된 경력 파일이 없습니다.</EmptyState> : <div className={styles.tableScroll}>
             <table className={styles.table}><thead><tr><th>대상</th><th>접수</th><th>처리 단계</th><th>상태</th></tr></thead>
               <tbody>{result.items.map(file => <tr key={file.id} className={`${styles.clickRow} ${result.selected?.id === file.id ? styles.selected : ''}`}
-                onClick={event => { if (!(event.target as HTMLElement).closest('a, button')) change({ fileId: file.id }) }}>
+                onClick={event => onRowClick(event, () => change({ fileId: file.id }))}>
                 <td><button className={styles.select} aria-pressed={result.selected?.id === file.id} onClick={() => change({ fileId: file.id })}>{file.title}</button></td>
                 <td>{date(file.receivedAt)}{file.source === 'submission' && <span> 승인</span>}</td>
                 <td><div className={styles.stages}>{file.stages.map(stage => <span key={stage.key}

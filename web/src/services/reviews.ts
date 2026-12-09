@@ -1,3 +1,4 @@
+import { sourceRowCells } from './sourceRowCells'
 import { mockReviewItems, mockReviewDetails, loadMember } from '../mock'
 import { restoreReviews, saveReview } from '../mock/reviews'
 import { completeReviewedFiles } from '../mock/profileFiles'
@@ -52,8 +53,6 @@ const mentionRows = new WeakMap<ReviewDetail, Map<string, SourceRow>>()
 
 const candidatesOf = (suggestions: Suggestion[] | null | undefined): StandardCandidate[] =>
   (suggestions ?? []).map(item => ({ standardId: item.standardId, name: item.name, score: item.probability ?? 0, attrs: {} }))
-const cellsOf = (cells: Record<string, unknown> | null | undefined) =>
-  Object.fromEntries(Object.entries(cells ?? {}).map(([key, value]) => [key, value == null ? '' : String(value)]))
 
 /** 1순위 후보와 확정된 표준으로 화면 상태를 정한다. 1순위와 다르게 연결했으면 '수정 연결'이다. */
 function screenStatus(done: 'pending' | 'linked' | 'excluded', top: Suggestion | undefined, linkedId: string | null): ReviewItem['status'] {
@@ -78,9 +77,9 @@ function fromCluster(cluster: ServerCluster): ReviewDetail {
     createdAt: cluster.resolvedAt ?? '', reviewedAt: cluster.resolvedAt, version: cluster.version,
     candidates: candidatesOf(suggestions), reason: first?.reason ?? '', history: [],
     context: { fileId: first?.fileId ?? '', fileName: first?.fileId ?? '', previousRow: null, nextRow: null,
-      row: { rowId: first?.sourceRowId ?? '', line: first?.line ?? 0, cells: cellsOf(first?.sourceRowCells) } },
+      row: { rowId: first?.sourceRowId ?? '', line: first?.line ?? 0, cells: sourceRowCells(first?.sourceRowCells) } },
   }
-  mentionRows.set(detail, new Map(mentions.map(item => [item.decisionId, { rowId: item.sourceRowId, line: item.line, cells: cellsOf(item.sourceRowCells) }])))
+  mentionRows.set(detail, new Map(mentions.map(item => [item.decisionId, { rowId: item.sourceRowId, line: item.line, cells: sourceRowCells(item.sourceRowCells) }])))
   return detail
 }
 
@@ -102,7 +101,7 @@ function fromDecision(decision: ServerDecision): ReviewDetail {
     sources: [{ fileId: decision.fileId, line, rowId, decisionId: decision.decisionId }],
     createdAt: decision.createdAt, reviewedAt: reviewed ? decision.createdAt : null,
     candidates: candidatesOf(decision.suggestions), reason: decision.reason ?? '', history: [],
-    context: { fileId: decision.fileId, fileName: decision.fileId, previousRow: null, nextRow: null, row: { rowId, line, cells: cellsOf(row?.cells) } },
+    context: { fileId: decision.fileId, fileName: decision.fileId, previousRow: null, nextRow: null, row: { rowId, line, cells: sourceRowCells(row?.cells) } },
   }
 }
 
