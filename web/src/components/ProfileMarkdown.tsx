@@ -2,7 +2,7 @@
 // 추천 근거가 있으면 근거 줄 하이라이트 + 스크롤바 옆 위치 표시 (#94)
 // 렌더러는 경력 기술서에 쓰는 것만: 제목 · 표 · 목록 · **굵게** · _기울임_ · <br>. HTML은 넣지 않고 React 요소로만 (스크립트 주입 없음)
 // ponytail: 작은 자체 렌더러. 코드 블록·링크·중첩 목록이 필요해지면 markdown 라이브러리로 교체
-import { useCallback, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { markdownLines, type EvidenceTarget } from '../domain/evidence'
 import { useServiceQuery } from '../hooks/useServiceQuery'
 import { getEvidenceLines, getProfileMarkdown } from '../services/profiles'
@@ -101,6 +101,23 @@ export function ProfileMarkdown({ id, fallback, evidence }: { id: string; fallba
   const box = useRef<HTMLDivElement>(null)
   const [current, setCurrent] = useState(0)
   const lines = useMemo(() => found.data ?? [], [found.data])
+  // 원문 상자는 크게 보기 패널에 남은 높이에 맞춘다. 넘치면 바깥 패널까지 스크롤돼 스크롤이 두 겹이 된다.
+  const [fit, setFit] = useState<number>()
+  useLayoutEffect(() => {
+    const area = box.current?.parentElement
+    let outer = area?.parentElement ?? null
+    while (outer && !/(auto|scroll)/.test(getComputedStyle(outer).overflowY)) outer = outer.parentElement
+    if (!area || !outer) return
+    const panel = outer
+    const measure = () => {
+      const top = area.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop
+      setFit(Math.max(240, Math.floor(panel.clientHeight - top - parseFloat(getComputedStyle(panel).paddingBottom))))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(panel)
+    return () => observer.disconnect()
+  }, [profile, evidence])
   const marks = useMemo<Marks | undefined>(() => lines.length ? {
     lines: new Map(lines.map(item => [item.line, item.targets])), order: new Map(lines.map((item, index) => [item.line, index])), current,
   } : undefined, [lines, current])
@@ -138,7 +155,7 @@ export function ProfileMarkdown({ id, fallback, evidence }: { id: string; fallba
       {found.loading && <p role="status" className="small muted">추천 근거를 원문에서 찾는 중…</p>}
       {!found.loading && !lines.length && <p className="small muted">원문에서 추천 근거 줄을 찾지 못해 원문만 보여 드려요.</p>}
       <div className={styles.area}>
-        <div ref={box} className={styles.scroll} style={S.doc} tabIndex={0} aria-label="경력 기술서 원문">{doc}</div>
+        <div ref={box} className={styles.scroll} style={{ ...S.doc, maxHeight: fit }} tabIndex={0} aria-label="경력 기술서 원문">{doc}</div>
         <ScrollMarks scroll={box} selector="[data-evidence]" label="추천 근거 위치" markLabel={index => `근거 ${index + 1}로 이동`}
           markStyle={row => ({ colors: (lines[Number(row.dataset.evidence)]?.targets ?? []).map(target => target.color ?? '#2f6fed') })} onGo={go} />
       </div>
