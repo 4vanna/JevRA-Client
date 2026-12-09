@@ -209,6 +209,16 @@ npm run dist   # 빌드 후 web/release에 macOS dmg(현재 PC 아키텍처) 생
 
 딥링크는 설치(패키징)된 앱에 연결되므로 `npm run dev`에서는 OS가 주소를 넘겨주지 않습니다. 개발 모드는 사용자 데이터 폴더를 `JevRA-dev`로 따로 써서, 배포 앱을 켜 둔 채로 `npm run dev`를 실행할 수 있습니다.
 
+딥링크를 확인하려면 패키징한 앱을 **`/Applications` 또는 `~/Applications`에 두고** 실행하세요. macOS는 임시 폴더(`/private/tmp` 등)나 빌드 폴더에 있는 앱에는 `jevra://` 주소를 넘기지 않습니다 (`open jevra://…` → `kLSApplicationNotFoundErr`).
+
+```bash
+cd web && npm run build && npx electron-builder --mac --dir   # release/mac-arm64/JevRA.app
+ditto release/mac-arm64/JevRA.app ~/Applications/JevRA.app && open ~/Applications/JevRA.app
+open "jevra://open/me"   # 앱이 앞으로 나오면 연결된 것
+```
+
+같은 주소를 받겠다는 JevRA 빌드가 여러 개 등록돼 있으면 macOS가 다른 쪽을 열 수 있습니다. 확인용 빌드는 지우거나 `lsregister -u <앱 경로>`로 등록에서 빼 주세요.
+
 ## Docker 이미지 빌드
 
 저장소 최상위 폴더에서 실행합니다.
