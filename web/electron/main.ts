@@ -1,4 +1,5 @@
-import { app, BrowserWindow, Menu, net, protocol } from 'electron'
+import { app, BrowserWindow, Menu, net, protocol, shell } from 'electron'
+import http from 'node:http'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isBlockedKey } from './keys'
@@ -7,10 +8,14 @@ const DEV_URL = process.env.VITE_DEV_SERVER_URL
 const logo = path.join(app.getAppPath(), DEV_URL ? 'public/app-icon.png' : 'dist/app-icon.png')
 const backgroundColor = '#f5f5f5'
 const isMac = process.platform === 'darwin'
-// Slack 로그인: 인가 화면은 앱 안의 작은 창으로 열고, 콜백(서버 도메인 /auth/slack/callback)으로 가는 이동은 가로채 로그인 화면에 넘긴다
-// (app://jevra 로는 Slack 이 돌려보낼 수 없고, 운영 도메인 루트는 백엔드라 실제로 열면 401). 서버 README "Slack 로그인 연동"
+// Slack 로그인: 인가 화면은 사용자가 Slack 에 로그인해 둔 기본 브라우저로 열고, 브라우저가 돌아오는
+// http://localhost:5173/auth/slack/callback (서버·Slack App 에 등록된 주소) 을 로그인하는 동안만 앱이 받아 로그인 화면에 넘긴다.
+// 개발 모드는 5173 을 vite 가 쓰므로 vite 가 이 경로만 5174 로 넘긴다 (vite.config.ts). 서버 README "Slack 로그인 연동"
 const SLACK_AUTHORIZE = 'https://slack.com/openid/connect/authorize'
 const SLACK_CALLBACK = '/auth/slack/callback'
+const CALLBACK_PORT = DEV_URL ? 5174 : 5173
+const DONE_PAGE = '<!doctype html><meta charset="utf-8"><title>JevRA</title><body style="font:15px -apple-system,sans-serif;display:grid;place-items:center;height:90vh;margin:0">'
+  + '<p>Slack 로그인을 마쳤습니다. 이 창을 닫고 JevRA 로 돌아가세요.</p>'
 
 app.setName('JevRA')
 
@@ -73,29 +78,45 @@ function createWindow() {
   win.on('leave-full-screen', markFullscreen)
   win.webContents.on('did-finish-load', markFullscreen)
 
-  // 새 창은 Slack 인가 화면만 연다. 핸들러는 webContents 마다 하나라 여기 한 곳에서만 등록한다 (#106: 다른 곳에서 다시 등록하면 덮어씀)
-  win.webContents.setWindowOpenHandler(({ url }) => url.startsWith(SLACK_AUTHORIZE)
-    ? { action: 'allow', overrideBrowserWindowOptions: { parent: win, width: 520, height: 760, title: 'Slack 로그인', autoHideMenuBar: true,
-        webPreferences: { nodeIntegration: false, contextIsolation: true, devTools: !!DEV_URL } } }
-    : { action: 'deny' })
-  win.webContents.on('did-create-window', child => {
-    // Slack 창에서 또 다른 창은 열지 않고, 배포 앱에서는 새로고침·개발자 도구 단축키도 막는다
-    child.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-    if (!DEV_URL) blockKeys(child.webContents)
-    const take = (event: Electron.Event, url: string) => {
-      if (!URL.canParse(url) || new URL(url).pathname !== SLACK_CALLBACK) return
-      event.preventDefault()
-      child.close()
-      win.webContents.executeJavaScript(`window.postMessage(${JSON.stringify({ type: 'slack-callback', url })}, '*')`).catch(() => {})
+  // 앱 안에는 새 창을 열지 않는다. Slack 인가 화면만 기본 브라우저로 연다.
+  // 핸들러는 webContents 마다 하나라 여기 한 곳에서만 등록한다 (#106: 다른 곳에서 다시 등록하면 덮어씀)
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith(SLACK_AUTHORIZE)) {
+      waitSlackCallback(win)
+      void shell.openExternal(url)
     }
-    child.webContents.on('will-redirect', take)
-    child.webContents.on('will-navigate', take)
+    return { action: 'deny' }
   })
-
   if (DEV_URL) {
     win.loadURL(DEV_URL)
   } else {
     win.loadURL('app://jevra/index.html')
+  }
+}
+
+// 브라우저가 돌아올 콜백을 로그인하는 동안만 받는다. 받으면 바로 닫고, 10분 안에 안 오면 닫는다.
+// 브라우저가 localhost 를 IPv4·IPv6 어느 쪽으로 풀어도 받도록 둘 다 연다 (없는 쪽은 오류로 포기)
+let callbackServers: http.Server[] = []
+function waitSlackCallback(win: BrowserWindow) {
+  if (callbackServers.length) return   // 이미 기다리는 중: 새 요청의 콜백도 같은 주소로 온다
+  const close = () => { clearTimeout(timer); callbackServers.forEach(s => s.close()); callbackServers = [] }
+  const timer = setTimeout(close, 10 * 60_000)
+  const handle = (req: http.IncomingMessage, res: http.ServerResponse) => {
+    const url = new URL(req.url ?? '/', 'http://localhost:5173')
+    if (url.pathname !== SLACK_CALLBACK) return void res.writeHead(404).end()
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(DONE_PAGE)
+    close()
+    if (win.isMinimized()) win.restore()
+    win.show()
+    app.focus({ steal: true })
+    win.webContents.executeJavaScript(`window.postMessage(${JSON.stringify({ type: 'slack-callback', url: url.href })}, '*')`).catch(() => {})
+  }
+  for (const host of DEV_URL ? ['127.0.0.1'] : ['127.0.0.1', '::1']) {
+    const server = http.createServer(handle)
+    // 없는 주소(IPv6 꺼짐)는 포기. ponytail: 5173 을 다른 프로그램이 쓰면 콜백을 못 받는다 — 자주 생기면 렌더러에 알리기
+    server.on('error', () => { callbackServers = callbackServers.filter(s => s !== server) })
+    server.listen(CALLBACK_PORT, host)
+    callbackServers.push(server)
   }
 }
 

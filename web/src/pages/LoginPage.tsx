@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type React
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { ApiError } from '../services/api'
-import { getSlackConfig, isElectron, SLACK_CALLBACK, slackAuthorizeUrl, slackRedirectUri, type SlackConfig } from '../services/auth'
+import { getSlackConfig, SLACK_REDIRECT_URI, slackAuthorizeUrl, type SlackConfig } from '../services/auth'
 import { FieldError, Toast } from '../components/Feedback'
 import { Icon } from '../components/Icon'
 import type { HorseHandle } from '../components/HorseCanvas'
@@ -28,7 +28,7 @@ export function LoginPage() {
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<ToastState | null>(null)
   const [slack, setSlack] = useState<SlackConfig | null>(null)   // null = 서버 Slack 로그인 꺼짐 → 버튼 숨김
-  const [slackOpen, setSlackOpen] = useState(false)   // Electron 인가 창이 열려 있는 동안 새 요청을 막는다
+  const [slackWaiting, setSlackWaiting] = useState(false)   // 기본 브라우저에서 Slack 인가를 기다리는 중 (안내 문구)
 
   // 서버가 알려 준 입력 오류(틀린 비밀번호, 등록 안 된 Slack 계정 등)는 입력란·버튼 아래에, 연결·서버 오류는 토스트로 보여 준다.
   const fail = (error: unknown, field: 'auth' | 'slack') => {
@@ -40,6 +40,7 @@ export function LoginPage() {
   }
 
   const finishSlack = async (callbackUrl: string) => {
+    setSlackWaiting(false)
     setSaving(true)
     try {
       const user = await loginWithSlack(callbackUrl)
@@ -51,13 +52,7 @@ export function LoginPage() {
 
   useEffect(() => {
     getSlackConfig().then(setSlack)
-    // 웹: Slack 이 이 개발 서버의 콜백 주소로 돌려보낸 경우 (해시 라우터라 index.html 이 열림)
-    if (location.pathname === SLACK_CALLBACK) {
-      const url = location.href
-      history.replaceState(null, '', `/${location.hash}`)
-      void finishRef.current(url)
-    }
-    // Electron: 인가 창의 콜백 이동을 main 이 가로채 이 창에 넘겨 준다 (electron/main.ts)
+    // 기본 브라우저가 돌아온 콜백을 main 이 받아 이 창에 넘겨 준다 (electron/main.ts)
     const onMessage = (e: MessageEvent) => {
       if (e.source === window && e.data?.type === 'slack-callback' && typeof e.data.url === 'string') void finishRef.current(e.data.url)
     }
@@ -66,15 +61,11 @@ export function LoginPage() {
   }, [])
 
   const startSlack = () => {
-    if (!slack || saving || slackOpen) return
+    if (!slack || saving) return
     setErrors({})
-    const url = slackAuthorizeUrl(slack, slackRedirectUri())
-    if (!isElectron()) return location.assign(url)
-    const popup = window.open(url, 'slack-login')
-    if (!popup) return
-    // 콜백을 받으면 main 이 창을 닫는다(electron/main.ts). 사용자가 그냥 닫아도 다시 누를 수 있게 닫힘을 확인한다.
-    setSlackOpen(true)
-    const timer = setInterval(() => { if (popup.closed) { clearInterval(timer); setSlackOpen(false) } }, 500)
+    // main 이 기본 브라우저로 열고 콜백을 기다린다. 다시 누르면 새 요청으로 바뀌고 이전 브라우저 탭의 콜백은 만료 처리된다
+    window.open(slackAuthorizeUrl(slack, SLACK_REDIRECT_URI))
+    setSlackWaiting(true)
   }
 
   const submit = async (e: FormEvent) => {
@@ -135,9 +126,10 @@ export function LoginPage() {
             <button disabled={saving} className={`${styles.btn} ${styles.pri}`}>로그인</button>
             {slack && <>
               <div className={styles.or}>또는</div>
-              <button type="button" disabled={saving || slackOpen} className={styles.slack} onClick={startSlack}>
+              <button type="button" disabled={saving} className={styles.slack} onClick={startSlack}>
                 <SlackLogo />Sign in with Slack
               </button>
+              {slackWaiting && !errors.slack && <p className={styles.hint} role="status">브라우저에서 Slack 로그인을 마치면 자동으로 들어갑니다.</p>}
               <FieldError>{errors.slack}</FieldError>
             </>}
           </form>

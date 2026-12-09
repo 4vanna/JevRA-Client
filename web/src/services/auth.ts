@@ -1,4 +1,4 @@
-import { API_BASE_URL, USE_MOCK_AUTH } from '../config/api'
+import { USE_MOCK_AUTH } from '../config/api'
 import { login as mockLogin } from '../mock/auth'
 import type { User } from '../types'
 import { fromServerRole } from '../domain/users'
@@ -30,10 +30,6 @@ export async function login(email: string, password: string): Promise<User> {
 // ---- Slack 로그인 (서버 README "Slack 로그인 연동", JevRA-Server #166·#175). HR이 미리 등록한 계정만 로그인된다 ----
 export type SlackConfig = { enabled: boolean; clientId: string | null; teamId: string | null }
 const SLACK_PENDING = 'jevra.slack.pending'   // 인가 화면을 연 요청의 state·nonce·redirectUri (콜백에서 한 번 쓰고 지움)
-export const SLACK_CALLBACK = '/auth/slack/callback'
-
-/** Electron 앱은 인가 창의 리다이렉트를 앱이 가로챈다 (electron/main.ts) */
-export const isElectron = () => typeof navigator !== 'undefined' && navigator.userAgent.includes('Electron')
 
 /** 서버에 Slack 로그인이 켜져 있으면 설정, 아니면(꺼짐·목업·연결 실패) null → 버튼을 숨긴다 */
 export async function getSlackConfig(): Promise<SlackConfig | null> {
@@ -42,8 +38,9 @@ export async function getSlackConfig(): Promise<SlackConfig | null> {
   return config?.enabled && config.clientId ? config : null
 }
 
-/** 돌아올 주소. 서버·Slack App 양쪽에 등록된 값이어야 한다. Electron = 서버 도메인(가로채서 실제로 열지 않음), 웹 = 이 개발 서버 */
-export const slackRedirectUri = () => `${isElectron() ? API_BASE_URL : location.origin}${SLACK_CALLBACK}`
+/** 기본 브라우저가 돌아올 주소. 앱이 로그인하는 동안만 이 주소에서 콜백을 받는다 (electron/main.ts).
+ *  서버 SLACK_ALLOWED_REDIRECT_URIS·Slack App Redirect URL 양쪽에 등록된 값과 글자까지 같아야 한다 */
+export const SLACK_REDIRECT_URI = 'http://localhost:5173/auth/slack/callback'
 
 /** Slack 인가 화면 주소. state·nonce 를 새로 만들어 보관한다 */
 export function slackAuthorizeUrl(config: SlackConfig, redirectUri: string): string {
