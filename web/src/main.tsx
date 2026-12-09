@@ -16,9 +16,15 @@ if (isElectron) {
   document.documentElement.dataset.desktop = isMac ? 'mac' : 'electron'
 }
 
+// 배포 빌드는 Electron 앱 안에서만 연다 (#109). 브라우저에서는 단축키·캡처·개발자 도구를 막을 수 없다.
+// 개발(npm run dev:mock)은 브라우저 확인을 위해 그대로 둔다.
+const blocked = import.meta.env.PROD && !isElectron
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {isElectron && <div className="window-bar" aria-hidden="true" />}
-    <App />
+    {blocked ? <p role="alert" className="desktop-only">JevRA 데스크톱 앱에서 이용해 주세요.</p> : <>
+      {isElectron && <div className="window-bar" aria-hidden="true" />}
+      <App />
+    </>}
   </StrictMode>,
 )
