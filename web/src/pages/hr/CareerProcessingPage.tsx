@@ -7,16 +7,18 @@ import { stageStatusLabels } from '../../domain/career'
 import { canRetryFile, fileContext, fileStageLabels, fileState, fileStateDescription, fileSummary, selectFilePage, type FileSource } from '../../domain/profileFiles'
 import styles from './CareerProcessingPage.module.css'
 
-/** 처리 중인 파일이 있으면 이 간격으로 다시 불러온다. */
+/** 처리 중인 파일이 있으면 앞 요청이 끝난 뒤 이 시간만큼 기다렸다가 다시 불러온다. */
 const POLL_MS = 10_000
-function usePolling(active: boolean, refresh: () => void) {
-  const latest = useRef(refresh)
-  useEffect(() => { latest.current = refresh })
+function usePolling(active: boolean, query: { refreshing: boolean; refresh: () => void }) {
+  const latest = useRef(query.refresh)
+  useEffect(() => { latest.current = query.refresh })
+  // 응답이 느려도 요청이 겹쳐 결과가 버려지지 않게, 요청이 끝날 때마다 다음 한 번만 예약한다.
+  const waiting = active && !query.refreshing
   useEffect(() => {
-    if (!active) return
-    const timer = setInterval(() => latest.current(), POLL_MS)
-    return () => clearInterval(timer)
-  }, [active])
+    if (!waiting) return
+    const timer = setTimeout(() => latest.current(), POLL_MS)
+    return () => clearTimeout(timer)
+  }, [waiting])
 }
 
 const date = (value: string | null | undefined) => value ? new Date(value).toLocaleString('ko-KR', {
@@ -30,7 +32,7 @@ export function CareerProcessingPage() {
   const [retryErrors, setRetryErrors] = useState<Record<string, string>>({})
   const query = useServiceQuery(getProfileFiles, { keepPrevious: true })
   const files = query.data ?? []
-  usePolling(files.some(file => fileState(file) === 'running'), query.refresh)
+  usePolling(files.some(file => fileState(file) === 'running'), query)
   const source: FileSource | '' = params.get('source') === 'submission' ? 'submission' : params.get('source') === 'bulk' ? 'bulk' : ''
   const selectedId = params.get('fileId')
   const filtered = files.filter(file => !source || file.source === source)
@@ -100,7 +102,7 @@ function ProcessingDetail({ fileId, detailError, failRetry, onRetryErrorConsumed
   retryError: string; onRetryError: (fileId: string, message: string) => void
 }) {
   const query = useServiceQuery(useCallback(() => getProfileFile(fileId), [fileId]), { keepPrevious: true })
-  usePolling(query.data ? fileState(query.data) === 'running' : false, query.refresh)
+  usePolling(query.data ? fileState(query.data) === 'running' : false, query)
   const [saving, setSaving] = useState(false)
   const lock = useRef(false)
   async function retry() {
