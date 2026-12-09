@@ -26,12 +26,13 @@ export function readMarkdownTable(lines: string[], start: number) {
   return { rows, next }
 }
 const isTableRow = (line: string) => line.trim().startsWith('|') && !isDivider(line)
-const cleanCell = (value: string) => value
-  .replace(/<br\s*\/?>/gi, ' · ')
+export const decodeProfileEntities = (value: string) => value
   .replace(/&#124;/g, '|')
   .replace(/&lt;/g, '<')
   .replace(/&gt;/g, '>')
   .replace(/&amp;/g, '&')
+
+const cleanCell = (value: string) => decodeProfileEntities(value.replace(/<br\s*\/?>/gi, ' · '))
   .replace(/\*\*([^*]+)\*\*/g, '$1')
   .replace(/(?<!\w)_([^_]+)_(?!\w)/g, '$1')
   .replace(/\s+/g, ' ')

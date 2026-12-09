@@ -3,18 +3,17 @@
 // 렌더러는 경력 기술서에 쓰는 것만: 제목 · 표 · 목록 · **굵게** · _기울임_ · <br>. HTML은 넣지 않고 React 요소로만 (스크립트 주입 없음)
 // ponytail: 작은 자체 렌더러. 코드 블록·링크·중첩 목록이 필요해지면 markdown 라이브러리로 교체
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { markdownLines, readMarkdownTable, type EvidenceTarget } from '../domain/evidence'
+import { decodeProfileEntities, markdownLines, readMarkdownTable, type EvidenceTarget } from '../domain/evidence'
 import { useScrollNav } from '../hooks/useScrollNav'
 import { useServiceQuery } from '../hooks/useServiceQuery'
 import { getEvidenceResult, getProfileMarkdown } from '../services/profiles'
 import { ScrollMarks } from './ScrollMarks'
 import styles from './ProfileMarkdown.module.css'
 
-const entity = (s: string) => s.replace(/&#124;/g, '|').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
 const emph = (s: string, k: string): ReactNode[] => s.split(/(\*\*[^*]+\*\*|(?<!\w)_[^_]+_(?!\w))/).map((x, i) =>
-  x.startsWith('**') && x.endsWith('**') && x.length > 4 ? <b key={`${k}-${i}`}>{entity(x.slice(2, -2))}</b>
-    : x.startsWith('_') && x.endsWith('_') && x.length > 2 ? <i key={`${k}-${i}`}>{entity(x.slice(1, -1))}</i>
-    : entity(x))
+  x.startsWith('**') && x.endsWith('**') && x.length > 4 ? <b key={`${k}-${i}`}>{decodeProfileEntities(x.slice(2, -2))}</b>
+    : x.startsWith('_') && x.endsWith('_') && x.length > 2 ? <i key={`${k}-${i}`}>{decodeProfileEntities(x.slice(1, -1))}</i>
+    : decodeProfileEntities(x))
 const inline = (s: string, k: string): ReactNode[] =>
   s.split(/<br\s*\/?>/i).flatMap((part, i) => [i ? <br key={`${k}-br${i}`} /> : null, ...emph(part, `${k}-${i}`)])
 
