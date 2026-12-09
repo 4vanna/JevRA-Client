@@ -4,7 +4,7 @@ import { RecCard, type Card } from './GraphScenario'
 import { LevelAnswer } from './SkillLevel'
 import { levelResult, type CompareAverage, type CompareBasis, type Holder } from './skillLevelData'
 import { Treemap } from './Treemap'
-import type { Score, ScoreRow } from '../../services/chat'
+import type { Score, ScoreCond, ScoreRow } from '../../services/chat'
 import type { EvidenceTarget } from '../../domain/evidence'
 
 /* 챗봇 응답 하나를 그대로 그림 (JEV-141 · JEV-223). 응답 모양은 AI 에이전트 + BE POST /api/v1/chat(answer·clarify·notice)
@@ -18,7 +18,7 @@ export type Reply = {
   unapplied?: { field: string; reason: string }[]
   results?: Result[]
   recommend?: string   // 추천 1명 (산점도 ◆, 카드 '추천')
-  score?: Score        // AI 조건별 Jev 적합도 (순위·근거·산점도 축·안내)
+  score?: Score        // AI 조건별 평가 (룰베이스 축 값: 순위·근거·산점도 축·안내)
   aggregates?: { kind: string; field: string; name: string; items: { id: string; label: string; n: number; pct: number; group?: string }[] }[]
   compare?: { basis?: CompareBasis; skillset: { id: string; name: string; job: string }; target: Holder; holders: Holder[]; average?: CompareAverage }
   compareNotice?: string
@@ -32,9 +32,16 @@ type Result = {
   evidence?: EvidenceTarget[]   // 크게 보기 원문에서 하이라이트할 근거
 }
 const f2 = (v: number | null | undefined) => v == null ? '자료 없음' : v.toFixed(2)
-// 조건 한 줄 요약 = Jev 적합 확률
-const summary = (v: number | null | undefined) => v == null ? 'Jev 판정 실패' : `적합 ${f2(v)}`
-// 조건별 Jev 적합도 카드 — 추천 표시, 순위 축 값, 조건마다 한 줄
+// 조건 한 줄 요약: 일반 조건 = 등급 · 관련 프로젝트 수 (AI detail), 경력 = 후보 중 최대 대비, 투입 가능 = 가능·불가
+function summary(c: ScoreCond, row: ScoreRow): string {
+  const v = row.scores[c.key], d = row.detail?.[c.key]
+  if (d) return `${d.grade} · 관련 프로젝트 ${d.rows}건`
+  if (v == null) return '자료 없음'
+  if (c.kind === '투입 가능') return v >= .5 ? '기간 안에 투입 가능' : '기간 안에 투입 어려움'
+  if (c.kind === '경력') return `후보 중 최대 경력 대비 ${f2(v)}`
+  return f2(v)
+}
+// 조건별 평가 카드 — 추천 표시, 순위 축 값(등급), 조건마다 한 줄
 function scoreCard(c: Card, s: Score, row: ScoreRow, rec?: string): Card {
   const axes = new Set(s.axes)
   const condByKey = new Map(s.conditions.map(k => [k.key, k]))
@@ -46,16 +53,16 @@ function scoreCard(c: Card, s: Score, row: ScoreRow, rec?: string): Card {
       ...(row.recommend != null ? [{ t: `추천도 ${f2(row.recommend)}`, kind: '추천도', hit: true }] : []),
       ...s.axes.map(key => {
         const cond = condByKey.get(key)
-        const val = row.scores[key]
-        return { t: `${cond?.label ?? key} ${f2(val)}`, kind: '순위 축', hit: true }
+        const val = row.detail?.[key]?.grade ?? f2(row.scores[key])
+        return { t: `${cond?.label ?? key} ${val}`, kind: '순위 축', hit: true }
       }),
     ],
     basis: {
-      title: '조건별 적합도 (Jev)',
+      title: '조건별 평가 · 등급과 관련 프로젝트 수',
       rows: s.conditions.map(k => ({
         kind: `${k.kind} · ${k.label}`,
         note: axes.has(k.key) ? '순위 축' : '',
-        text: summary(row.scores[k.key]),
+        text: summary(k, row),
       })),
     },
   }

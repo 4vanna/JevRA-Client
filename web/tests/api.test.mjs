@@ -199,6 +199,21 @@ const chatReplies = {
     score: { conditions: [{ key: 'c0', label: 'Java', kind: '기술', field: 'skillIds', ids: ['S001'] }], rows: [{ employeeId: 'V001', rank: 1, recommended: true, recommend: 0.9, scores: { c0: 0.9 } }], axes: ['c0'] },
     names: { S001: 'Java' },
   },
+  // 룰베이스 추천 (JevRA-AI #173): 조건 1개면 경력 축(career)을 덧붙여 축 2개, 행마다 detail(등급·관련 프로젝트 수)
+  agent_rule_based: {
+    type: 'answer', status: 'OK',
+    message: '조건에 맞는 2명을 찾았어요.',
+    query: { intent: 'employee_search', branch: 'people', view: 'graph', filters: { skillIds: ['S001'] } },
+    resolved: [{ text: 'Java', field: 'skillIds', standardIds: ['S001'], status: 'linked', name: 'Java' }],
+    results: [{ employeeId: 'V001', name: '김하나', careerYears: 25, projects: [] }, { employeeId: 'V002', name: '이둘', careerYears: 10, projects: [] }],
+    score: {
+      conditions: [{ key: 'c0', label: 'Java', kind: '기술', field: 'skillIds', ids: ['S001'] }, { key: 'career', label: '경력', kind: '경력', field: 'careerYears', ids: [] }],
+      rows: [{ employeeId: 'V001', rank: 1, recommended: true, recommend: 0.917, scores: { c0: 0.917, career: 1 }, detail: { c0: { grade: '상', rows: 6 } } },
+        { employeeId: 'V002', rank: 2, recommended: true, recommend: 0.5, scores: { c0: 0.5, career: 0.4 }, detail: { c0: { grade: '중', rows: 2 }, bad: { grade: 1 } } }],
+      axes: ['career', 'c0'], axisStats: [{ key: 'c0', sd: 0.2, snr: null, axis: true }, { key: 'career', sd: 0.3, snr: null, axis: true }], notes: [],
+    },
+    names: { S001: 'Java' },
+  },
   agent_empty_dist: {
     type: 'answer', status: 'OK',
     message: '조건에 맞는 5명을 찾았어요.',
@@ -658,6 +673,13 @@ test('chat integrates AI agent score, evidence, multi-dimension distribution, co
   assert.equal(sim.graph.noScatter, false)
 
   // 7) 축 1개 이하 → noScatter, 빈 distribution, 빈 compare 보유자, null clarify question 방어, history 50건 제한
+  const rule = await chat.askChat('agent_rule_based', [], conv)   // 룰베이스: 경력 × Java 산점도, 등급 detail 보존
+  assert.equal(rule.graph.noScatter, false)
+  assert.deepEqual([...rule.graph.axes], ['career', 'c0'])
+  assert.deepEqual([rule.graph.metrics.V002.career, rule.graph.metrics.V002.c0], [0.4, 0.5])
+  assert.deepEqual({ ...rule.reply.score.rows[0].detail.c0 }, { grade: '상', rows: 6 })
+  assert.deepEqual(Object.keys(rule.reply.score.rows[1].detail), ['c0'])   // 모양이 틀린 detail 은 버림
+  assert.equal(rule.reply.score.axisStats[0].snr, null)
   const oneAxis = await chat.askChat('agent_one_axis', [], conv)
   assert.equal(oneAxis.graph.noScatter, true)
   const emptyDist = await chat.askChat('agent_empty_dist', [], conv)
