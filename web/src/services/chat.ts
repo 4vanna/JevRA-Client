@@ -479,6 +479,17 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
   // 조건 ID 하나를 사람 하나가 만족한 근거 프로젝트 (기술·역할·프로젝트만 상세에서 보임)
   const basis = (d: Detail, field: string, id: string) => d.projects.filter(p =>
     field === 'skillIds' ? p.skillIds.includes(id) : field === 'roleIds' ? p.roleIds.includes(id) : field === 'projectIds' && p.projectId === id)
+  // 원문 근거 프로젝트: 위 basis 에 고객사·도메인 조건도 더한다 (그 고객사·도메인 프로젝트에 참여한 행)
+  const evidenceOf = (p: Project, field: string, id: string) =>
+    field === 'skillIds' ? p.skillIds.includes(id) : field === 'roleIds' ? p.roleIds.includes(id) : field === 'projectIds' ? p.projectId === id
+      : field === 'clientIds' ? !!p.clientIds?.includes(id) : field === 'domainIds' && !!p.domainIds?.includes(id)
+  // 원문 근거 보유기술 이름: 조건의 표준 이름 + 그 이름(계열이면 질문 표현으로 시작)인 보유기술
+  const skillNames = (d: Detail, c: Resolved) => {
+    const names = (c.names?.length ? c.names : c.name ? c.name.split(', ') : [c.text]).filter(Boolean)
+    const asked = names.map(n => n.toLowerCase()), family = c.standardIds.length > 1 ? c.text.toLowerCase() : null
+    const held = d.skills.map(s => s.name ?? '').filter(n => asked.includes(n.toLowerCase()) || (family && n.toLowerCase().startsWith(family)))
+    return uniq([...names, ...held])
+  }
   // 조건 노드: 표준 ID마다 하나. 단, 여러 ID로 풀린 기술(Spring 계열)은 질문 표현 하나로 (all = 그 노드가 대표하는 ID들)
   const condIds = conds.flatMap(c => {
     const field = c.field!
@@ -540,6 +551,12 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
         const ps = uniq(c.standardIds.flatMap(id => basis(d, c.field!, id)))
         return { kind: FIELD_NAME[c.field!] ?? c.field!, name: short(c), n: ps.length, projects: ps.slice(0, 3).map(p => p.name ?? p.projectId) }
       }),
+      // 원문 하이라이트용 근거: 조건마다 근거 프로젝트(원문 행으로 찾음)와 보유기술 이름(원문 표에서 이름으로 찾음)
+      evidence: conds.filter(c => c.field !== 'similarToProjectId').map(c => ({
+        kind: FIELD_NAME[c.field!] ?? c.field!, label: short(c), color: CHIP_COLOR[c.field!],
+        projectIds: uniq(d.projects.filter(p => c.standardIds.some(id => evidenceOf(p, c.field!, id))).map(p => p.projectId)),
+        names: c.field === 'skillIds' ? skillNames(d, c) : [],
+      })),
       state,
       profileAvailable: ev ? ev.profileStatus !== 'missing' : true,
       career: {
