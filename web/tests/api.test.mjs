@@ -1269,6 +1269,16 @@ test('standard lists are read once and read again after a new standard is regist
   assert.equal(reads(), 2)
 })
 
+test('a team is registered with numeric usage years; a malformed year is stopped instead of being dropped', async () => {
+  const { server, standards } = await loggedIn()
+  standardServer(server, { TEAM: [] })
+  await standards.createStandard('team', ['데이터플랫폼팀', '2026', ''])
+  assert.deepEqual(server.calls.at(-1).data, { type: 'TEAM', name: '데이터플랫폼팀', attributes: { fromYear: 2026 } })
+  const posts = server.calls.filter(call => call.method === 'POST').length
+  await assert.rejects(standards.createStandard('team', ['AI팀', '2026년', '']), { message: '사용 연도는 2026처럼 네 자리 숫자로 입력해 주세요.' })
+  assert.equal(server.calls.filter(call => call.method === 'POST').length, posts)
+})
+
 test('a skillset is registered under its job ID; a duplicate name or a failed read is reported, not remembered', async () => {
   const { server, standards } = await loggedIn()
   const items = { JOB: [std('JOB', 'J05', 'Software Development')], SKILLSET: [] }
@@ -1586,7 +1596,7 @@ test('judgments go to the group or the single review with the right action, and 
   assert.equal(await reviews.submitReview('d:dl-9', { decision: 'exclude', standardId: null, note: '회사 이름이 아님', actor: 'HR' }, single), 'd:dl-10')
   assert.deepEqual(server.calls.at(-1).data, { action: 'EXCLUDE', reason: '회사 이름이 아님' })
   server.resolve = () => json(409, { status: 409, detail: '다른 사용자가 이미 묶음을 수정했습니다.', code: 'REVIEW_CLUSTER_VERSION_CONFLICT', currentVersion: 5 })
-  await assert.rejects(reviews.submitReview('c:rc-1', review, group), { name: 'ReviewConflictError', message: '다른 HR이 먼저 판정한 항목이에요. 목록을 새로 불러왔어요.' })
+  await assert.rejects(reviews.submitReview('c:rc-1', review, group), { name: 'ReviewConflictError', message: '다른 HR이 먼저 판정한 항목이에요. 목록을 새로 불러와 확인해 주세요.' })
   server.review = () => json(409, { status: 409, detail: '이미 후속 판정으로 대체된 판정입니다.', code: 'DECISION_ALREADY_SUPERSEDED' })
   await assert.rejects(reviews.submitReview('d:dl-9', { ...review, standardId: 'C02' }, single), { name: 'ReviewConflictError' })
 })

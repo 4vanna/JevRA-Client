@@ -7,10 +7,12 @@ import { Icon } from '../../components/Icon'
 import { ENTITY_LABEL, confidenceBadge, standardLabel } from './reviewLabels'
 import { fileContext } from '../../domain/profileFiles'
 import { getProfileFile } from '../../services/files'
+import { useAuth } from '../../contexts/AuthContext'
 
 // Figma 01-1 정규화 결과 (경력 파일 처리 · 읽기 전용)
 export function ReviewResultsPage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [params] = useSearchParams()
   const fileId = params.get('fileId')
   const file = useServiceQuery(useCallback(() => fileId ? getProfileFile(fileId) : Promise.resolve(null), [fileId]))
@@ -31,7 +33,7 @@ export function ReviewResultsPage() {
         <button className="btn" onClick={() => navigate(`/career/extraction${fileId ? `?${fileContext(fileId)}` : ''}`)}><Icon name="arrow-left" /> 항목 추출 결과</button>
       </div>
 
-      {fileId && <p className="small muted">{file.loading ? '불러오는 중…' : file.error ? '선택한 파일을 불러오지 못했습니다.' : file.data?.title ?? '파일을 찾을 수 없습니다.'} · <Link to={`/hr/processing?${fileContext(fileId)}`}>경력 처리 현황으로</Link> · <Link to={`/hr/review?${fileContext(fileId)}&status=pending`}>정규화 검토로</Link></p>}
+      {fileId && <p className="small muted">{file.loading ? '불러오는 중…' : file.error ? '선택한 파일을 불러오지 못했습니다.' : file.data?.title ?? '파일을 찾을 수 없습니다.'}{/* HR 전용 화면 링크는 팀장에게 보이지 않는다 */}{user?.role === 'hr' && <> · <Link to={`/hr/processing?${fileContext(fileId)}`}>경력 처리 현황으로</Link> · <Link to={`/hr/review?${fileContext(fileId)}&status=pending`}>정규화 검토로</Link></>}</p>}
       <section className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <h2 className="section-title">정규화 결과</h2>

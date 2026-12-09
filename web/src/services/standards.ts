@@ -91,8 +91,12 @@ async function serverAttributes(type: RegisterCategory, [, ...rest]: string[]): 
   if (type === 'skill') return filled([['kind', rest[0]]])
   if (type === 'job') return filled([['jobDefinition', rest[0]]])
   if (type === 'team') {
-    // 사용 시작·종료 연도는 숫자로 보낸다.
-    const year = (value: string | undefined) => value && /^\d{4}$/.test(value.trim()) ? Number(value.trim()) : undefined
+    // 사용 시작·종료 연도는 숫자로 보낸다. 형식이 틀린 값은 빼고 보내지 않고 막는다.
+    const year = (value: string | undefined) => {
+      if (!value?.trim()) return undefined
+      if (!/^\d{4}$/.test(value.trim())) throw new Error('사용 연도는 2026처럼 네 자리 숫자로 입력해 주세요.')
+      return Number(value.trim())
+    }
     return Object.fromEntries([['fromYear', year(rest[0])], ['toYear', year(rest[1])]].filter(([, value]) => value !== undefined))
   }
   if (type === 'project') throw new Error('프로젝트 표준은 아직 이 화면에서 등록할 수 없습니다.')
