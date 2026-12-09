@@ -7,7 +7,7 @@ import { LevelAnswer } from './SkillLevel'
 import { LEVEL, LEVEL_Q, type LevelResult } from './skillLevelData'
 import { askChat, newConversation, type ChatGraph } from '../../services/chat'
 import { ApiError, NetworkError } from '../../services/api'
-import { clientsOfProjects, domainNames, domainsOfProjects, hasRelations, loadClientRelations, loadDomainRelations, loadGraph, loadJobRelations, loadNode, loadPersonRelations, loadProjectRelations, loadRelations, loadTeamRelations, loadTechRelations, localNeighbors, RELATION_KINDS, techCategories, type Relations } from '../../services/graph'
+import { domainNames, hasRelations, loadClientRelations, loadDomainRelations, loadGraph, loadJobRelations, loadNode, loadPersonRelations, loadProjectRelations, loadRelations, loadTeamRelations, loadTechRelations, localNeighbors, projectMetadata, RELATION_KINDS, techCategories, type Relations } from '../../services/graph'
 import { FALLBACK_TECH_CATEGORY } from '../../config/techCategories'
 import { USE_MOCK_AUTH } from '../../config/api'
 import { Icon } from '../../components/Icon'
@@ -242,8 +242,7 @@ export function GraphPage() {
   }
   // 이웃 묶기 (묶음 노드를 누르면 그 묶음의 이웃만 펼침)
   // tech: 기술 분류 10개(+ '기타') · domain: 프로젝트 도메인 10개(다중 도메인 포함) · client: 고객사 (많은 TOP_GROUPS 곳 + '그 외')
-  const projectClients = useMemo(() => graph.data ? clientsOfProjects(graph.data) : new Map<string, { id: string; label: string }>(), [graph.data])
-  const projectDomains = useMemo(() => graph.data ? domainsOfProjects(graph.data) : new Map<string, string[]>(), [graph.data])
+  const { projectClients, projectDomains } = useMemo(() => projectMetadata(graph.data), [graph.data])
   type GroupMaps = { catMap?: Map<string, string>; domainMap?: Map<string, string> }
   function groupBy(center: Item['node'], list: Item[], how: 'tech' | 'domain' | 'client' | 'skillset' | 'role', { catMap, domainMap }: GroupMaps = {}): Kind {
     const keysOf = (it: Item): string[] => {

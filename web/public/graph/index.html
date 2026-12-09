@@ -1191,6 +1191,16 @@ const BADGE = { rank: '#facc15', expand: '#30332f' };
 // 응답 graph(nodes · edges)를 동심원으로: 조건은 가운데, 결과(사람)는 안쪽 고리, 펼친 정보는 바깥 고리에서 이어진 사람 쪽 방향
 // 고리 반지름은 노드 사이가 최소 GAP px 이 되게 (이름표가 겹치지 않게). 선은 관계 종류 색, 사람 단위로 강조
 const GAP = 150;
+function resultNode(d, pos, { main, pin, r }) {
+  const maxLen = d.role === 'expand' ? 14 : 16;
+  const label = d.label.length > maxLen ? d.label.slice(0, maxLen - 1) + '…' : d.label;
+  return {
+    id: d.id, type: d.type, label, x: pos[d.id][0], y: pos[d.id][1],
+    main, pin, r,
+    tip: d.tip || `${d.label.length > maxLen ? d.label + ' · ' : ''}${(KIND[d.type] || ['관계'])[0]}${d.role === 'condition' ? ' · 조건' : d.role === 'expand' ? ' · 펼친 정보' : ''}`,
+    badge: d.rank ? String(d.rank) : d.badge || undefined, bc: d.rank ? BADGE.rank : BADGE.expand, bt: d.rank ? '#3d3300' : undefined,
+  };
+}
 function showResult(graph) {
   const type = Object.fromEntries(graph.nodes.map(n => [n.id, n.type]));
   const people = graph.nodes.filter(n => n.role === 'result');
@@ -1215,16 +1225,8 @@ function showResult(graph) {
       pos[d.id] = [r * Math.cos(a), r * Math.sin(a)];
     });
     sc = graph.nodes.map(d => {
-      const maxLen = d.role === 'expand' ? 14 : 16;
-      const label = d.label.length > maxLen ? d.label.slice(0, maxLen - 1) + '…' : d.label;
       const isCenter = d === center;
-      return {
-        id: d.id, type: d.type, label, x: pos[d.id][0], y: pos[d.id][1],
-        main: isCenter, pin: isCenter,
-        r: isCenter ? 22 : d.role === 'condition' ? 15 : 12,
-        tip: d.tip || `${d.label.length > maxLen ? d.label + ' · ' : ''}${(KIND[d.type] || ['관계'])[0]}${d.role === 'condition' ? ' · 조건' : d.role === 'expand' ? ' · 펼친 정보' : ''}`,
-        badge: d.rank ? String(d.rank) : d.badge || undefined, bc: d.rank ? BADGE.rank : BADGE.expand, bt: d.rank ? '#3d3300' : undefined,
-      };
+      return resultNode(d, pos, { main: isCenter, pin: isCenter, r: isCenter ? 22 : d.role === 'condition' ? 15 : 12 });
     });
   } else {
     // 사람 고리 순서: 펼친 정보를 많이 공유하는 사람끼리 이웃하게 (선이 고리를 가로지르지 않게). 순위는 배지로 보임
@@ -1263,18 +1265,11 @@ function showResult(graph) {
       if (!R) list.forEach(d => delete ang[d.id]);  // 가운데 노드는 방향이 없음 (바깥 고리를 고르게)
     });
     const singleCenter = rings[0]?.length === 1 ? rings[0][0] : null;
-    sc = graph.nodes.map(d => {
-      const maxLen = d.role === 'expand' ? 14 : 16;
-      const label = d.label.length > maxLen ? d.label.slice(0, maxLen - 1) + '…' : d.label;
-      return {
-        id: d.id, type: d.type, label, x: pos[d.id][0], y: pos[d.id][1],
-        main: d.role === 'condition' || d === singleCenter,
-        pin: d === singleCenter,
-        r: d === singleCenter ? 22 : d.role === 'condition' ? 18 : d.role === 'result' ? 14 : 12,
-        tip: d.tip || `${d.label.length > maxLen ? d.label + ' · ' : ''}${(KIND[d.type] || ['관계'])[0]}${d.role === 'condition' ? ' · 조건' : d.role === 'expand' ? ' · 펼친 정보' : ''}`,
-        badge: d.rank ? String(d.rank) : d.badge || undefined, bc: d.rank ? BADGE.rank : BADGE.expand, bt: d.rank ? '#3d3300' : undefined,
-      };
-    });
+    sc = graph.nodes.map(d => resultNode(d, pos, {
+      main: d.role === 'condition' || d === singleCenter,
+      pin: d === singleCenter,
+      r: d === singleCenter ? 22 : d.role === 'condition' ? 18 : d.role === 'result' ? 14 : 12,
+    }));
   }
   const links = graph.edges.map(e => {
     const [a, b] = [type[e.source], type[e.target]], rel = REL[a < b ? a + '-' + b : b + '-' + a] || ['관계', '#94a3b8'];

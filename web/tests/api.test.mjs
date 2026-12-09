@@ -461,8 +461,25 @@ test('background graph: overview nodes without prefixes, links from participatio
   assert.equal(std.groups[1].labels.length, 10)              // 기술 분류는 고정 10개
   assert.deepEqual([byId.C07.t, byId.C07.l, byId.C07.g[0], [...byId.C07.a].join('/'), std.groups[1].labels[byId.S270.g[1]], byId.J01.l],
     ['client', 'SK스퀘어', 0, '에스케이스퀘어 주식회사/SKSQ', '클라우드·인프라', 'Project Management'])
-  assert.deepEqual([...graph.domainsOfProjects(std).get('P0079')].sort(), ['D05', 'D07'])
-  assert.equal(graph.domainsOfProjects(std).has('P0080'), false)
+  const { projectDomains } = graph.projectMetadata(std)
+  assert.deepEqual([...projectDomains.get('P0079')].sort(), ['D05', 'D07'])
+  assert.equal(projectDomains.has('P0080'), false)
+})
+
+test('packed project links retain the last client and the first occurrence of each domain', () => {
+  const { graph } = app(fakeServer())
+  const { projectClients, projectDomains } = graph.projectMetadata({
+    nodes: [
+      { id: 'P', t: 'proj', l: 'Project' },
+      { id: 'C1', t: 'client', l: 'First client' },
+      { id: 'C2', t: 'client', l: 'Last client' },
+      { id: 'D2', t: 'domain', l: 'First domain' },
+      { id: 'D1', t: 'domain', l: 'Second domain' },
+    ],
+    links: [0, 1, 1, 3, 0, 1, 2, 0, 1, 0, 4, 1, 0, 3, 1, 0, 0, 1],
+  })
+  assert.deepEqual([...projectClients].map(([id, client]) => [id, { ...client }]), [['P', { id: 'C2', label: 'Last client' }]])
+  assert.deepEqual([...projectDomains].map(([id, domains]) => [id, [...domains]]), [['P', ['D2', 'D1']]])
 })
 
 test('node relations: counts and properties from the node, up to the limit of one kind across pages, local neighbours, tech categories, Swagger ID APIs', async () => {
@@ -481,8 +498,9 @@ test('node relations: counts and properties from the node, up to the limit of on
   const std = await graph.loadGraph()
   assert.deepEqual(Array.from(graph.localNeighbors(std, 'S270', 'proj').nodes, n => n.id), ['P0079'])
   assert.deepEqual(Array.from(graph.localNeighbors(std, 'P0079', 'tech').nodes, n => n.id), ['S270'])
-  assert.deepEqual({ ...graph.clientsOfProjects(std).get('P0079') }, { id: 'C07', label: 'SK스퀘어' })   // 고객사 묶음
-  assert.equal(graph.clientsOfProjects(std).has('P0080'), false)
+  const { projectClients } = graph.projectMetadata(std)
+  assert.deepEqual({ ...projectClients.get('P0079') }, { id: 'C07', label: 'SK스퀘어' })   // 고객사 묶음
+  assert.equal(projectClients.has('P0080'), false)
   assert.equal((await graph.domainNames()).get('D05'), '제조')
   const cats = await graph.techCategories()
   assert.deepEqual([cats.get('S270'), cats.get('MS003')], ['클라우드·인프라', '프로그래밍 언어'])   // 두 분류 체계를 10개로 합침

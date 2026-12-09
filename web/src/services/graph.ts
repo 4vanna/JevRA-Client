@@ -462,28 +462,24 @@ export async function memberSkillStandards(): Promise<Map<string, string>> {
   return map
 }
 
-/** 프로젝트 → 고객사 (배경 그래프의 프로젝트─고객사 선) */
-export function clientsOfProjects(std: Std): Map<string, { id: string; label: string }> {
-  const map = new Map<string, { id: string; label: string }>()
-  for (let k = 0; k < std.links.length; k += 3) {
-    const a = std.nodes[std.links[k]], b = std.nodes[std.links[k + 1]]
-    const [p, c] = a.t === 'proj' && b.t === 'client' ? [a, b] : b.t === 'proj' && a.t === 'client' ? [b, a] : []
-    if (p && c) map.set(p.id, { id: c.id, label: c.l })
-  }
-  return map
-}
+/** 프로젝트별 고객사·도메인을 배경 그래프의 선에서 읽는다. */
+export function projectMetadata(std: Std | null | undefined) {
+  const projectClients = new Map<string, { id: string; label: string }>()
+  const projectDomains = new Map<string, string[]>()
+  if (!std) return { projectClients, projectDomains }
 
-/** 프로젝트 → 도메인 ID 목록 (배경 그래프의 프로젝트─도메인 선) */
-export function domainsOfProjects(std: Std): Map<string, string[]> {
-  const map = new Map<string, string[]>()
   for (let k = 0; k < std.links.length; k += 3) {
     const a = std.nodes[std.links[k]], b = std.nodes[std.links[k + 1]]
-    const [p, d] = a.t === 'proj' && b.t === 'domain' ? [a, b] : b.t === 'proj' && a.t === 'domain' ? [b, a] : []
-    if (p && d) {
-      const list = map.get(p.id) ?? []
-      if (!list.includes(d.id)) list.push(d.id)
-      map.set(p.id, list)
+    const aType = a.t, bType = b.t
+    const [project, other, type] = aType === 'proj' ? [a, b, bType] as const
+      : bType === 'proj' ? [b, a, aType] as const : []
+    if (!project || !other) continue
+    if (type === 'client') projectClients.set(project.id, { id: other.id, label: other.l })
+    if (type === 'domain') {
+      const domains = projectDomains.get(project.id) ?? []
+      if (!domains.includes(other.id)) domains.push(other.id)
+      projectDomains.set(project.id, domains)
     }
   }
-  return map
+  return { projectClients, projectDomains }
 }
