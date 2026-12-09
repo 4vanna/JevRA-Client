@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, net, protocol, shell } from 'electron'
+import { app, BrowserWindow, Menu, net, protocol, powerMonitor, shell } from 'electron'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isBlockedKey } from './keys'
@@ -133,6 +133,13 @@ function createWindow() {
     if (url.startsWith(SLACK_AUTHORIZE)) void shell.openExternal(url)
     return { action: 'deny' }
   })
+
+  // 절전·화면 잠금이면 화면에서 바로 로그아웃한다 (#107, src/services/autoLogout.ts LOCK_EVENT).
+  // 절전 직전에 처리하지 못했을 수 있어 깨어날 때 한 번 더 보낸다. 로그인 전이면 화면이 무시한다.
+  const lockOut = () => win.webContents.executeJavaScript(`dispatchEvent(new Event('jevra:lock'))`).catch(() => {})
+  const powerEvents = ['suspend', 'lock-screen', 'resume'] as const
+  powerEvents.forEach(event => powerMonitor.on(event, lockOut))
+  win.on('closed', () => powerEvents.forEach(event => powerMonitor.off(event, lockOut)))
 
   if (DEV_URL) {
     win.loadURL(DEV_URL)

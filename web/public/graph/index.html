@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PM 인재 매니징</title>
 <!-- 원본: final_front/talent.html (614b35d). JevRA 그래프 페이지에 iframe으로 임베드, 오프라인용 d3 로컬 -->
+<script>
+// 그래프 안의 입력은 부모 창으로 올라가지 않으므로 앱 자동 로그아웃(#107)에 사용 중이라고 직접 알린다 (src/services/autoLogout.ts ACTIVITY_EVENT)
+['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(type => addEventListener(type, () => {
+  try { parent.dispatchEvent(new Event('jevra:activity')) } catch { /* 앱 밖에서 따로 열었을 때 */ }
+}, { capture: true, passive: true }));
+</script>
 <script src="d3.min.js"></script>
 <script src="profiles.js"></script>
 <script src="graph-data.js"></script>
