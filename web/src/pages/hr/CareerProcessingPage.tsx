@@ -48,9 +48,9 @@ export function CareerProcessingPage() {
   }
   function refresh() { query.refresh(); change({ scenario: null }) }
   return <div className={styles.page}>
-    <header className={`page-head ${styles.header}`}><div><h1 className="page-title">경력 처리 현황</h1>
+    <header className={`page-head ${styles.header}`}><div><div className="crumb"><Link to="/hr">HR 대시보드</Link> / 경력 처리 현황</div><h1 className="page-title">경력 처리 현황</h1>
       <p className="page-sub">팀장이 승인한 제출 건과 HR 일괄 이관 파일이 어디까지 처리됐는지 확인해요. 자동 재시도로 해결되지 않은 건은 [다시 처리]해요.</p></div>
-      <Link className="btn" to="/career/file-processing">파일 업로드</Link>
+      <div className={styles.headerActions}><Link className="btn" to="/career/file-processing">파일 업로드</Link><Link className="btn" to="/hr">← HR 대시보드</Link></div>
     </header>
     <div className={styles.columns}>
       <section className={styles.panel} aria-label="경력 처리 목록">
@@ -67,7 +67,8 @@ export function CareerProcessingPage() {
           </nav>
           {!result.items.length ? <EmptyState>접수된 경력 파일이 없습니다.</EmptyState> : <div className={styles.tableScroll}>
             <table className={styles.table}><thead><tr><th>대상</th><th>접수</th><th>처리 단계</th><th>상태</th></tr></thead>
-              <tbody>{result.items.map(file => <tr key={file.id} className={result.selected?.id === file.id ? styles.selected : ''}>
+              <tbody>{result.items.map(file => <tr key={file.id} className={`${styles.clickRow} ${result.selected?.id === file.id ? styles.selected : ''}`}
+                onClick={event => { if (!(event.target as HTMLElement).closest('a, button')) change({ fileId: file.id }) }}>
                 <td><button className={styles.select} aria-pressed={result.selected?.id === file.id} onClick={() => change({ fileId: file.id })}>{file.title}</button></td>
                 <td>{date(file.receivedAt)}{file.source === 'submission' && <span> 승인</span>}</td>
                 <td><div className={styles.stages}>{file.stages.map(stage => <span key={stage.key}

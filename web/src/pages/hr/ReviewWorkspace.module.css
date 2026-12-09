@@ -7,6 +7,7 @@
 .panel h3 { font-size: 13px; margin: 0; }
 .actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .actions > :last-child { margin-left: auto; }
+.actions :global(.btn) { text-decoration: none; }
 .filters { display: flex; gap: 6px; justify-content: space-between; align-items: center; font-size: 11px; }
 .filters nav { display: flex; gap: 4px; flex-wrap: wrap; }
 .filters input { max-width: 150px; height: 28px; font-size: 11px; }
@@ -17,6 +18,9 @@
 .table th, .table td { padding: 7px 8px; height: auto; vertical-align: middle; overflow-wrap: anywhere; }
 .table th { white-space: nowrap; }
 .selected td { background: #fff6d6; }
+/* 행 어디를 눌러도 고른다. 원문 표기 링크는 키보드로 고를 때 쓴다. */
+.clickRow { cursor: pointer; }
+.clickRow:not(.selected):hover td { background: #fafafa; }
 .rowButton { border: 0; background: none; padding: 0; text-align: left; font-weight: 600; }
 .rowLink { color: inherit; font-weight: 600; text-decoration: none; }
 .rowLink:hover, .rowLink:focus-visible { text-decoration: underline; }
