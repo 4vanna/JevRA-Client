@@ -44,7 +44,7 @@ export function ReviewListPage() {
   const files = (result.data?.files ?? []).filter(file => !fileId || file.id === fileId)
   const summary = fileSummary(files)
   return <div className={styles.page}>
-    <header className="page-head"><div><h1 className="page-title">정규화 검토</h1>
+    <header className="page-head"><div><div className="crumb"><Link to="/hr">HR 대시보드</Link> / 정규화 검토</div><h1 className="page-title">정규화 검토</h1>
       <p className="page-sub">같은 원문은 한 번에 판정해요.</p></div>
       <div className={styles.actions}><Link className="btn" to="/hr/review/history">판정 이력</Link><Link className="btn" to="/hr">← HR 대시보드</Link></div>
     </header>

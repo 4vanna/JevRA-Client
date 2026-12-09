@@ -48,7 +48,7 @@ export function CareerProcessingPage() {
   }
   function refresh() { query.refresh(); change({ scenario: null }) }
   return <div className={styles.page}>
-    <header className={`page-head ${styles.header}`}><div><h1 className="page-title">경력 처리 현황</h1>
+    <header className={`page-head ${styles.header}`}><div><div className="crumb"><Link to="/hr">HR 대시보드</Link> / 경력 처리 현황</div><h1 className="page-title">경력 처리 현황</h1>
       <p className="page-sub">팀장이 승인한 제출 건과 HR 일괄 이관 파일이 어디까지 처리됐는지 확인해요. 자동 재시도로 해결되지 않은 건은 [다시 처리]해요.</p></div>
       <div className={styles.headerActions}><Link className="btn" to="/career/file-processing">파일 업로드</Link><Link className="btn" to="/hr">← HR 대시보드</Link></div>
     </header>
