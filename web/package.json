@@ -47,6 +47,14 @@
       "package.json"
     ],
     "asar": true,
+    "protocols": [
+      {
+        "name": "JevRA",
+        "schemes": [
+          "jevra"
+        ]
+      }
+    ],
     "directories": {
       "output": "release"
     },

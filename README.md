@@ -196,6 +196,29 @@ npm run dist   # 빌드 후 web/release에 macOS dmg(현재 PC 아키텍처) 생
 
 현재 macOS는 ad-hoc 서명(`identity: "-"`)이라 다른 PC에서 열면 Gatekeeper 경고가 뜨고, 앱 아이콘은 기본 Electron 아이콘입니다(512×512 이상 원본 필요). 정식 배포 전에 Apple Developer ID 서명·공증과 Windows 코드 서명 인증서를 넣어야 합니다.
 
+### 딥링크 (`jevra://`)
+
+배포 앱은 `jevra://` 주소를 OS에 등록합니다(electron-builder `protocols`, 첫 실행 때 `setAsDefaultProtocolClient`). 앱은 하나만 실행되고, 이미 떠 있으면 그 앱이 주소를 받아 앞으로 나옵니다.
+
+| 주소 | 동작 |
+| --- | --- |
+| `jevra://auth/slack/callback?code=…&state=…` | Slack 로그인 마무리. Slack 버튼은 기본 브라우저로 인가 화면을 열고, 로그인 후 서버 중계 페이지(`/auth/slack/callback`, JevRA-Server #179)가 이 주소로 넘깁니다 |
+| `jevra://open/{화면 경로}` | 해당 화면 열기 (예: `jevra://open/hr/review` → `#/hr/review`). Slack 알림 버튼이 서버 `/open/{화면 경로}`를 거쳐 씁니다. 로그인 전이면 로그인한 뒤 엽니다 |
+
+주소 검증은 `src/services/deepLink.ts` 한 곳에서 합니다. 그 외 주소는 무시합니다.
+
+딥링크는 설치(패키징)된 앱에 연결되므로 `npm run dev`에서는 OS가 주소를 넘겨주지 않습니다. 개발 모드는 사용자 데이터 폴더를 `JevRA-dev`로 따로 써서, 배포 앱을 켜 둔 채로 `npm run dev`를 실행할 수 있습니다.
+
+딥링크를 확인하려면 패키징한 앱을 **`/Applications` 또는 `~/Applications`에 두고** 실행하세요. macOS는 임시 폴더(`/private/tmp` 등)나 빌드 폴더에 있는 앱에는 `jevra://` 주소를 넘기지 않습니다 (`open jevra://…` → `kLSApplicationNotFoundErr`).
+
+```bash
+cd web && npm run build && npx electron-builder --mac --dir   # release/mac-arm64/JevRA.app
+ditto release/mac-arm64/JevRA.app ~/Applications/JevRA.app && open ~/Applications/JevRA.app
+open "jevra://open/me"   # 앱이 앞으로 나오면 연결된 것
+```
+
+같은 주소를 받겠다는 JevRA 빌드가 여러 개 등록돼 있으면 macOS가 다른 쪽을 열 수 있습니다. 확인용 빌드는 지우거나 `lsregister -u <앱 경로>`로 등록에서 빼 주세요.
+
 ## Docker 이미지 빌드
 
 저장소 최상위 폴더에서 실행합니다.

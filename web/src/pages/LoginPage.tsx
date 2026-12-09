@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { ApiError } from '../services/api'
 import { getSlackConfig, isElectron, SLACK_CALLBACK, slackAuthorizeUrl, slackRedirectUri, type SlackConfig } from '../services/auth'
+import { takePendingPath, watchLinks } from '../services/deepLink'
 import { FieldError, Toast } from '../components/Feedback'
 import { Icon } from '../components/Icon'
 import type { HorseHandle } from '../components/HorseCanvas'
@@ -33,7 +34,7 @@ export function LoginPage() {
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<ToastState | null>(null)
   const [slack, setSlack] = useState<SlackConfig | null>(null)   // null = 서버 Slack 로그인 꺼짐 → 버튼 숨김
-  const [slackOpen, setSlackOpen] = useState(false)   // Electron 인가 창이 열려 있는 동안 새 요청을 막는다
+  const [slackWaiting, setSlackWaiting] = useState(false)   // Electron: 기본 브라우저에서 Slack 로그인을 하는 중
 
   // 서버가 알려 준 입력 오류(틀린 비밀번호, 등록 안 된 Slack 계정 등)는 입력란·버튼 아래에, 연결·서버 오류는 토스트로 보여 준다.
   const fail = (error: unknown, field: 'auth' | 'slack') => {
@@ -45,10 +46,11 @@ export function LoginPage() {
   }
 
   const finishSlack = async (callbackUrl: string) => {
+    setSlackWaiting(false)
     setSaving(true)
     try {
       const user = await loginWithSlack(callbackUrl)
-      navigate(HOME[user.role])
+      navigate(takePendingPath() ?? HOME[user.role])
     } catch (error) { fail(error, 'slack') } finally { setSaving(false) }
   }
   const finishRef = useRef(finishSlack)
@@ -62,24 +64,18 @@ export function LoginPage() {
       history.replaceState(null, '', `/${location.hash}`)
       void finishRef.current(url)
     }
-    // Electron: 인가 창의 콜백 이동을 main 이 가로채 이 창에 넘겨 준다 (electron/main.ts)
-    const onMessage = (e: MessageEvent) => {
-      if (e.source === window && e.data?.type === 'slack-callback' && typeof e.data.url === 'string') void finishRef.current(e.data.url)
-    }
-    window.addEventListener('message', onMessage)
-    return () => window.removeEventListener('message', onMessage)
+    // Electron: 브라우저 → 서버 중계 페이지 → jevra://auth/slack/callback 으로 앱에 돌아온다 (#123, services/deepLink.ts)
+    return watchLinks('slack-callback', ({ url }) => void finishRef.current(url))
   }, [])
 
   const startSlack = () => {
-    if (!slack || saving || slackOpen) return
+    if (!slack || saving) return
     setErrors({})
     const url = slackAuthorizeUrl(slack, slackRedirectUri())
     if (!isElectron()) return location.assign(url)
-    const popup = window.open(url, 'slack-login')
-    if (!popup) return
-    // 콜백을 받으면 main 이 창을 닫는다(electron/main.ts). 사용자가 그냥 닫아도 다시 누를 수 있게 닫힘을 확인한다.
-    setSlackOpen(true)
-    const timer = setInterval(() => { if (popup.closed) { clearInterval(timer); setSlackOpen(false) } }, 500)
+    // main 이 앱 창 대신 기본 브라우저로 연다 (electron/main.ts). 브라우저를 닫았으면 다시 누를 수 있다 — 새 요청이 이전 요청을 대신한다.
+    window.open(url)
+    setSlackWaiting(true)
   }
 
   const submit = async (e: FormEvent) => {
@@ -97,7 +93,7 @@ export function LoginPage() {
         throw new Error('Demo connection failure')
       }
       const user = await login(id, pw)
-      navigate(HOME[user.role])
+      navigate(takePendingPath() ?? HOME[user.role])
     } catch (error) { fail(error, 'auth') } finally { setSaving(false) }
   }
 
@@ -140,9 +136,12 @@ export function LoginPage() {
             <button disabled={saving} className={`${styles.btn} ${styles.pri}`}>로그인</button>
             {slack && <>
               <div className={styles.or}>또는</div>
-              <button type="button" disabled={saving || slackOpen} className={styles.slack} onClick={startSlack}>
+              <button type="button" disabled={saving} className={styles.slack} onClick={startSlack}>
                 <SlackLogo />Sign in with Slack
               </button>
+              {slackWaiting && !errors.slack && <p className={styles.slackHint} role="status">
+                브라우저에서 Slack 로그인을 마치면 JevRA로 돌아옵니다. 브라우저가 열리지 않았다면 버튼을 다시 눌러 주세요.
+              </p>}
               <FieldError>{errors.slack}</FieldError>
             </>}
           </form>

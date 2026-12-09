@@ -4,6 +4,7 @@
 // ponytail: 작은 자체 렌더러. 코드 블록·링크·중첩 목록이 필요해지면 markdown 라이브러리로 교체
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { markdownLines, type EvidenceTarget } from '../domain/evidence'
+import { useScrollNav } from '../hooks/useScrollNav'
 import { useServiceQuery } from '../hooks/useServiceQuery'
 import { getEvidenceLines, getProfileMarkdown } from '../services/profiles'
 import { ScrollMarks } from './ScrollMarks'
@@ -99,8 +100,9 @@ export function ProfileMarkdown({ id, fallback, evidence }: { id: string; fallba
   const profile = query.data
   const found = useServiceQuery(useCallback(async () => profile && evidence?.length ? getEvidenceLines(id, profile, evidence) : [], [id, profile, evidence]))
   const box = useRef<HTMLDivElement>(null)
-  const [current, setCurrent] = useState(0)
   const lines = useMemo(() => found.data ?? [], [found.data])
+  // 근거 줄을 찾으면 첫 번째 근거로 바로 옮긴다
+  const { current, go, move } = useScrollNav(box, '[data-evidence]', lines)
   // 원문 상자는 크게 보기 패널에 남은 높이에 맞춘다. 넘치면 바깥 패널까지 스크롤돼 스크롤이 두 겹이 된다.
   const [fit, setFit] = useState<number>()
   useLayoutEffect(() => {
@@ -127,13 +129,6 @@ export function ProfileMarkdown({ id, fallback, evidence }: { id: string; fallba
   const doc = renderMarkdown(profile.markdown, marks)
   if (!evidence?.length) return <section style={{ ...S.doc, paddingTop: 12, marginTop: 12, borderTop: '1px solid var(--line, #e5e5e0)' }} aria-label="경력 기술서">{doc}</section>
 
-  function go(index: number) {
-    const target = box.current?.querySelectorAll<HTMLElement>('[data-evidence]')[index]
-    if (!box.current || !target) return
-    setCurrent(index)
-    const offset = target.getBoundingClientRect().top - box.current.getBoundingClientRect().top + box.current.scrollTop
-    box.current.scrollTo({ top: offset - box.current.clientHeight * 0.35, behavior: 'smooth' })
-  }
   // 범례: 조건마다 근거 줄 수
   const legend = evidence.map(target => ({ target, count: lines.filter(item => item.targets.includes(target)).length })).filter(item => item.count)
 
@@ -148,8 +143,8 @@ export function ProfileMarkdown({ id, fallback, evidence }: { id: string; fallba
         ))}
         {lines.length > 0 && <span className={styles.nav}>
           <span className="small muted">근거 {Math.min(current, lines.length - 1) + 1} / {lines.length}</span>
-          <button type="button" className="btn" onClick={() => go((current - 1 + lines.length) % lines.length)}>↑ 이전</button>
-          <button type="button" className="btn" onClick={() => go((current + 1) % lines.length)}>↓ 다음</button>
+          <button type="button" className="btn" onClick={() => move(-1)}>↑ 이전</button>
+          <button type="button" className="btn" onClick={() => move(1)}>↓ 다음</button>
         </span>}
       </div>
       {found.loading && <p role="status" className="small muted">추천 근거를 원문에서 찾는 중…</p>}
