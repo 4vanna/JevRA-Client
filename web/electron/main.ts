@@ -6,6 +6,10 @@ const DEV_URL = process.env.VITE_DEV_SERVER_URL
 const logo = path.join(app.getAppPath(), DEV_URL ? 'public/app-icon.png' : 'dist/app-icon.png')
 const backgroundColor = '#f5f5f5'
 const isMac = process.platform === 'darwin'
+// Slack 로그인: 인가 화면은 앱 안의 작은 창으로 열고, 콜백(서버 도메인 /auth/slack/callback)으로 가는 이동은 가로채 로그인 화면에 넘긴다
+// (app://jevra 로는 Slack 이 돌려보낼 수 없고, 운영 도메인 루트는 백엔드라 실제로 열면 401). 서버 README "Slack 로그인 연동"
+const SLACK_AUTHORIZE = 'https://slack.com/openid/connect/authorize'
+const SLACK_CALLBACK = '/auth/slack/callback'
 
 app.setName('JevRA')
 
@@ -57,6 +61,21 @@ function createWindow() {
   win.on('enter-full-screen', markFullscreen)
   win.on('leave-full-screen', markFullscreen)
   win.webContents.on('did-finish-load', markFullscreen)
+
+  win.webContents.setWindowOpenHandler(({ url }) => url.startsWith(SLACK_AUTHORIZE)
+    ? { action: 'allow', overrideBrowserWindowOptions: { parent: win, width: 520, height: 760, title: 'Slack 로그인', autoHideMenuBar: true,
+        webPreferences: { nodeIntegration: false, contextIsolation: true } } }
+    : { action: 'allow' })
+  win.webContents.on('did-create-window', child => {
+    const take = (event: Electron.Event, url: string) => {
+      if (!URL.canParse(url) || new URL(url).pathname !== SLACK_CALLBACK) return
+      event.preventDefault()
+      child.close()
+      win.webContents.executeJavaScript(`window.postMessage(${JSON.stringify({ type: 'slack-callback', url })}, '*')`).catch(() => {})
+    }
+    child.webContents.on('will-redirect', take)
+    child.webContents.on('will-navigate', take)
+  })
 
   if (DEV_URL) {
     win.loadURL(DEV_URL)
