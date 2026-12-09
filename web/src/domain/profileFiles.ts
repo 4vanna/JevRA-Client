@@ -12,13 +12,16 @@ export type ProfileFile = {
   stages: FileStage[]; retries: number; manualRetries: number; lastAttemptAt?: string
   failure?: { stage: FileStageKey; reason: string }
   retryAllowed: boolean; pendingReviewCount: number; relationCount?: number
+  /** 같은 구성원의 새 버전 파일이 먼저 반영돼 이 파일은 그래프에 반영하지 않는다. */
+  superseded?: boolean
 }
 export const fileStageLabels: Record<FileStageKey, string> = {
   approval: '승인', upload: '업로드', extract: '추출', normalize: '정규화', hrReview: 'HR 검토', store: 'DB 저장', graph: '그래프 반영',
 }
-export type FileState = 'running' | 'hrReview' | 'failed' | 'applied'
-export const fileStateLabels: Record<FileState, string> = { running: '처리 중', hrReview: 'HR 검토 대기', failed: '실패', applied: '반영 완료' }
+export type FileState = 'running' | 'hrReview' | 'failed' | 'applied' | 'superseded'
+export const fileStateLabels: Record<FileState, string> = { running: '처리 중', hrReview: 'HR 검토 대기', failed: '실패', applied: '반영 완료', superseded: '새 버전으로 대체됨' }
 export function fileState(file: ProfileFile): FileState {
+  if (file.superseded) return 'superseded'
   if (file.stages.some(stage => stage.status === 'failed')) return 'failed'
   if (file.stages.find(stage => stage.key === 'graph')?.status === 'done') return 'applied'
   if (file.stages.find(stage => stage.key === 'hrReview')?.status === 'running') return 'hrReview'
@@ -31,6 +34,7 @@ export function fileStateDescription(file: ProfileFile): string {
   const state = fileState(file)
   if (state === 'failed') return `${file.failure ? fileStageLabels[file.failure.stage] : '처리'} 실패 · 자동 재시도 ${file.retries}회`
   if (state === 'hrReview') return `HR 검토 대기 ${file.pendingReviewCount}개`
+  if (state === 'superseded') return fileStateLabels.superseded
   if (state === 'applied') return file.relationCount === undefined ? '반영 완료' : `반영 완료 · 관계 ${file.relationCount}개`
   const stage = file.stages.find(stage => stage.status === 'running')
   return stage ? `${fileStageLabels[stage.key]} 중` : '처리 대기'
@@ -39,7 +43,7 @@ export function fileSummary(files: ProfileFile[]) {
   const states = files.map(fileState)
   return { total: files.length, applied: states.filter(s => s === 'applied').length,
     hrReview: states.filter(s => s === 'hrReview').length, running: states.filter(s => s === 'running').length,
-    failed: states.filter(s => s === 'failed').length,
+    failed: states.filter(s => s === 'failed').length, superseded: states.filter(s => s === 'superseded').length,
     submission: files.filter(f => f.source === 'submission').length, bulk: files.filter(f => f.source === 'bulk').length }
 }
 export function selectFilePage(files: ProfileFile[], source: FileSource | '', page: number, selectedId: string | null, pageSize = 8) {
@@ -89,14 +93,19 @@ export function fromServerFile(file: ServerProfileFile): ProfileFile {
   const graph = file.graphSync?.status ?? file.graphSyncStatus ?? 'NOT_REQUESTED'
   const failedAt = file.status === 'FAILED' ? FAILED_AT[file.failure?.stage ?? ''] ?? 'normalize'
     : file.status === 'COMPLETED' && graph === 'FAILED' ? 'graph' : undefined
+  // 더 최신 버전이 먼저 반영되면 서버는 이 파일을 완료로 두되 활성 파일로 바꾸지 않고 그래프 반영도 요청하지 않는다.
+  const superseded = file.status === 'COMPLETED' && file.isActive === false && (graph === 'NOT_REQUESTED' || graph === 'SUPERSEDED')
+  const stages = serverStages(file.status, graph, failedAt)
   return {
     id: file.fileId, source: file.submissionId ? 'submission' : 'bulk', memberId: file.employeeId, submissionId: file.submissionId ?? undefined,
     name: file.fileName, title: `${file.employeeId} · ${file.submissionId ? '제출 건' : file.fileName}`,
-    receivedAt: file.approvedAt ?? file.uploadedAt, rows: [], stages: serverStages(file.status, graph, failedAt),
+    receivedAt: file.approvedAt ?? file.uploadedAt, rows: [],
+    stages: superseded ? stages.map(stage => stage.key === 'graph' ? { ...stage, status: 'skipped' } : stage) : stages,
     retries: file.autoRetryCount, manualRetries: 0,
     ...(failedAt ? { failure: { stage: failedAt, reason: file.failure?.message || file.failure?.code
       || (failedAt === 'graph' ? '그래프 반영에 실패했어요.' : '처리하지 못했어요.') } } : {}),
     retryAllowed: failedAt === 'graph' ? file.isActive !== false : Boolean(failedAt) && file.failure?.retryable !== false,
     pendingReviewCount: file.summary?.reviewRequired ?? 0,
+    ...(superseded ? { superseded } : {}),
   }
 }

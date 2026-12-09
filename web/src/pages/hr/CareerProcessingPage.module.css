@@ -2,6 +2,7 @@
 .header { margin: 0; align-items: center; flex-shrink: 0; }
 .header :global(.page-sub) { font-size: 13px; }
 .header :global(.btn) { text-decoration: none; font-size: 12px; font-weight: 700; }
+.headerActions { display: flex; gap: 6px; flex-shrink: 0; }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; flex: 1; min-height: 560px; }
 .panel { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--card); display: flex; flex-direction: column; gap: 12px; }
 .summary, .filters, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -18,6 +19,9 @@
 .tableScroll td:nth-child(3) { width: 38%; }
 .tableScroll td:last-child { font-size: 11px; }
 .selected { background: #fff5d5; }
+/* 행 어디를 눌러도 고른다. 대상 이름 버튼은 키보드로 고를 때 쓴다. */
+.clickRow { cursor: pointer; }
+.clickRow:not(.selected):hover { background: #fafafa; }
 .select { background: transparent; border: 0; padding: 0; text-align: left; font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
 .stages { display: flex; flex-wrap: wrap; gap: 4px; }
 .stage { display: inline-flex; font-size: 10px; line-height: 15px; padding: 3px 6px; border-radius: 4px; white-space: nowrap; background: #f7f7f7; color: #828282; }

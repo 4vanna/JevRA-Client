@@ -32,7 +32,7 @@ export type SlackConfig = { enabled: boolean; clientId: string | null; teamId: s
 const SLACK_PENDING = 'jevra.slack.pending'   // 인가 화면을 연 요청의 state·nonce·redirectUri (콜백에서 한 번 쓰고 지움)
 export const SLACK_CALLBACK = '/auth/slack/callback'
 
-/** Electron 앱은 인가 창의 리다이렉트를 앱이 가로챈다 (electron/main.ts) */
+/** Electron 앱은 Slack 인가 화면을 기본 브라우저로 열고 jevra:// 딥링크로 돌아온다 (electron/main.ts, services/deepLink.ts) */
 export const isElectron = () => typeof navigator !== 'undefined' && navigator.userAgent.includes('Electron')
 
 /** 서버에 Slack 로그인이 켜져 있으면 설정, 아니면(꺼짐·목업·연결 실패) null → 버튼을 숨긴다 */
@@ -42,7 +42,7 @@ export async function getSlackConfig(): Promise<SlackConfig | null> {
   return config?.enabled && config.clientId ? config : null
 }
 
-/** 돌아올 주소. 서버·Slack App 양쪽에 등록된 값이어야 한다. Electron = 서버 도메인(가로채서 실제로 열지 않음), 웹 = 이 개발 서버 */
+/** 돌아올 주소. 서버·Slack App 양쪽에 등록된 값이어야 한다. Electron = 서버 중계 페이지(jevra:// 로 넘김, JevRA-Server #179), 웹 = 이 개발 서버 */
 export const slackRedirectUri = () => `${isElectron() ? API_BASE_URL : location.origin}${SLACK_CALLBACK}`
 
 /** Slack 인가 화면 주소. state·nonce 를 새로 만들어 보관한다 */

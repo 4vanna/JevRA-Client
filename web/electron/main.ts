@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, net, protocol } from 'electron'
+import { app, BrowserWindow, Menu, net, protocol, powerMonitor, shell } from 'electron'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isBlockedKey } from './keys'
@@ -7,10 +7,10 @@ const DEV_URL = process.env.VITE_DEV_SERVER_URL
 const logo = path.join(app.getAppPath(), DEV_URL ? 'public/app-icon.png' : 'dist/app-icon.png')
 const backgroundColor = '#f5f5f5'
 const isMac = process.platform === 'darwin'
-// Slack 로그인: 인가 화면은 앱 안의 작은 창으로 열고, 콜백(서버 도메인 /auth/slack/callback)으로 가는 이동은 가로채 로그인 화면에 넘긴다
-// (app://jevra 로는 Slack 이 돌려보낼 수 없고, 운영 도메인 루트는 백엔드라 실제로 열면 401). 서버 README "Slack 로그인 연동"
-const SLACK_AUTHORIZE = 'https://slack.com/openid/connect/authorize'
-const SLACK_CALLBACK = '/auth/slack/callback'
+// Slack 로그인은 기본 브라우저로 연다. 로그인을 마치면 브라우저 → 서버 중계 페이지(/auth/slack/callback) → jevra://auth/slack/callback 으로
+// 앱에 돌아온다 (#123, JevRA-Server #179). Slack 은 콜백으로 https 만 받아서 jevra:// 를 직접 등록할 수 없다.
+const SLACK_AUTHORIZE = 'https://slack.com/openid/connect/authorize?'
+const DEEP_LINK_SCHEME = 'jevra'
 
 app.setName('JevRA')
 
@@ -19,6 +19,56 @@ app.setName('JevRA')
 if (app.isPackaged && ['remote-debugging-port', 'remote-debugging-pipe'].some(s => app.commandLine.hasSwitch(s))) {
   app.exit(1)
 }
+
+// 개발 모드는 사용자 데이터 폴더를 따로 쓴다. 같은 폴더면 배포 앱이 켜져 있을 때 아래 잠금에 막혀 개발 앱(과 vite)이 바로 꺼지고, 저장값도 섞인다
+if (DEV_URL && !app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), 'JevRA-dev'))
+
+// 앱은 하나만 띄운다. Windows 는 jevra:// 주소를 새 프로세스의 인자로 넘기므로 먼저 떠 있는 앱이 second-instance 로 받는다.
+if (!app.requestSingleInstanceLock()) app.exit(0)
+
+let mainWindow: BrowserWindow | null = null
+const pendingLinks: string[] = []
+
+// OS가 넘긴 jevra:// 주소를 화면에 넘긴다. 검증은 화면(src/services/deepLink.ts)이 한다.
+// 창이 없거나 아직 불러오는 중이면 쌓아 두었다가 불러온 뒤 넘긴다.
+function openDeepLink(url: string) {
+  if (!url.startsWith(`${DEEP_LINK_SCHEME}://`) || url.length > 4096) return
+  pendingLinks.push(url)
+  if (!mainWindow && app.isReady()) createWindow()
+  flushLinks()
+}
+
+function flushLinks() {
+  const win = mainWindow
+  if (!win || win.webContents.isLoading() || pendingLinks.length === 0) return
+  const links = pendingLinks.splice(0)
+  win.webContents.executeJavaScript(
+    `(window.__jevraLinks ||= []).push(...${JSON.stringify(links)}); dispatchEvent(new Event('jevra:link'))`).catch(() => {})
+  focusWindow()
+}
+
+function focusWindow() {
+  const win = mainWindow
+  if (!win) return
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+  app.focus({ steal: true })   // 브라우저에서 넘어올 때 앱을 앞으로 (macOS)
+}
+
+// macOS: 앱이 꺼져 있을 때 주소로 켜져도 ready 전에 open-url 이 오므로 맨 처음에 등록한다
+app.on('open-url', (event, url) => {
+  event.preventDefault()
+  openDeepLink(url)
+})
+// Windows·Linux: 이미 떠 있는 앱에 온 주소, 처음 켜질 때 받은 주소
+app.on('second-instance', (_event, argv) => {
+  const url = argv.find(arg => arg.startsWith(`${DEEP_LINK_SCHEME}://`))
+  if (url) openDeepLink(url)
+  else focusWindow()
+})
+const launchLink = process.argv.find(arg => arg.startsWith(`${DEEP_LINK_SCHEME}://`))
+if (launchLink) openDeepLink(launchLink)
 
 // 특별 권한이 있는 file:// 대신 app://jevra 로 연다 — 서버 CORS 허용 목록(app://jevra)과 같아야 한다
 protocol.registerSchemesAsPrivileged([
@@ -64,6 +114,10 @@ function createWindow() {
     },
   })
 
+  mainWindow = win
+  win.on('closed', () => { if (mainWindow === win) mainWindow = null })
+  win.webContents.on('did-finish-load', flushLinks)
+
   if (!DEV_URL) lockDown(win)
 
   // macOS 전체화면에선 신호등 버튼이 사라지므로 사이드바 토글을 왼쪽으로 (index.css data-fullscreen)
@@ -73,24 +127,19 @@ function createWindow() {
   win.on('leave-full-screen', markFullscreen)
   win.webContents.on('did-finish-load', markFullscreen)
 
-  // 새 창은 Slack 인가 화면만 연다. 핸들러는 webContents 마다 하나라 여기 한 곳에서만 등록한다 (#106: 다른 곳에서 다시 등록하면 덮어씀)
-  win.webContents.setWindowOpenHandler(({ url }) => url.startsWith(SLACK_AUTHORIZE)
-    ? { action: 'allow', overrideBrowserWindowOptions: { parent: win, width: 520, height: 760, title: 'Slack 로그인', autoHideMenuBar: true,
-        webPreferences: { nodeIntegration: false, contextIsolation: true, devTools: !!DEV_URL } } }
-    : { action: 'deny' })
-  win.webContents.on('did-create-window', child => {
-    // Slack 창에서 또 다른 창은 열지 않고, 배포 앱에서는 새로고침·개발자 도구 단축키도 막는다
-    child.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-    if (!DEV_URL) blockKeys(child.webContents)
-    const take = (event: Electron.Event, url: string) => {
-      if (!URL.canParse(url) || new URL(url).pathname !== SLACK_CALLBACK) return
-      event.preventDefault()
-      child.close()
-      win.webContents.executeJavaScript(`window.postMessage(${JSON.stringify({ type: 'slack-callback', url })}, '*')`).catch(() => {})
-    }
-    child.webContents.on('will-redirect', take)
-    child.webContents.on('will-navigate', take)
+  // 앱 안에 새 창은 열지 않는다. Slack 인가 화면만 기본 브라우저로 연다.
+  // 핸들러는 webContents 마다 하나라 여기 한 곳에서만 등록한다 (#106: 다른 곳에서 다시 등록하면 덮어씀)
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith(SLACK_AUTHORIZE)) void shell.openExternal(url)
+    return { action: 'deny' }
   })
+
+  // 절전·화면 잠금이면 화면에서 바로 로그아웃한다 (#107, src/services/autoLogout.ts LOCK_EVENT).
+  // 절전 직전에 처리하지 못했을 수 있어 깨어날 때 한 번 더 보낸다. 로그인 전이면 화면이 무시한다.
+  const lockOut = () => win.webContents.executeJavaScript(`dispatchEvent(new Event('jevra:lock'))`).catch(() => {})
+  const powerEvents = ['suspend', 'lock-screen', 'resume'] as const
+  powerEvents.forEach(event => powerMonitor.on(event, lockOut))
+  win.on('closed', () => powerEvents.forEach(event => powerMonitor.off(event, lockOut)))
 
   if (DEV_URL) {
     win.loadURL(DEV_URL)
@@ -127,6 +176,8 @@ function setAppMenu() {
 }
 
 app.whenReady().then(() => {
+  // 배포 앱만 jevra:// 를 이 앱에 연결한다 (개발 중 Electron 실행 파일이 가로채지 않게). macOS 는 Info.plist(electron-builder protocols)에도 있다
+  if (app.isPackaged) app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME)
   if (!DEV_URL) {
     serveDist()
     setAppMenu()

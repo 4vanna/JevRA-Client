@@ -714,6 +714,35 @@ test('undoing removed rows in any order puts each row back in its original place
   assert.equal(ids(restoreRow([all[0]], all[2], ['D'])), 'AC')
 })
 
+test('undoing rows removed back to front keeps the original order (C then B removed, C then B restored)', async () => {
+  const a = app()
+  const { removedRow, restoreRow } = a.load('pages/career/careerDraft.ts')
+  const row = id => ({ id, values: { 프로젝트명: id } })
+  const ids = rows => rows.map(item => item.id).join('')
+  const undo = (removals, order) => order.reduce((rows, id) => {
+    const item = removals.find(removal => removal.row.id === id)
+    return restoreRow(rows, item.row, item.following)
+  }, removals.rows)
+  const remove = order => {
+    let rows = ['A', 'B', 'C', 'D'].map(row)
+    const removals = []
+    for (const id of order) {
+      removals.push(removedRow(rows, rows.findIndex(item => item.id === id), removals))
+      rows = rows.filter(item => item.id !== id)
+    }
+    return Object.assign(removals, { rows })
+  }
+  for (const removeOrder of [['C', 'B'], ['B', 'C']]) {
+    for (const restoreOrder of [['C', 'B'], ['B', 'C']]) {
+      assert.equal(ids(undo(remove(removeOrder), restoreOrder)), 'ABCD', `remove ${removeOrder} → restore ${restoreOrder}`)
+    }
+  }
+  // 지운 뒤 새로 추가한 행은 맨 끝에 남는다
+  const removals = remove(['B'])
+  const added = [...removals.rows, row('E')]
+  assert.equal(ids(restoreRow(added, removals[0].row, removals[0].following)), 'ABCDE')
+})
+
 test('processing unifies approved submissions and imported files; summaries and pages use the same records', async () => {
   const a = app()
   a.load('mock/processingSamples.ts').seedProcessingSamples()

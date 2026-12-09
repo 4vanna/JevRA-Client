@@ -917,6 +917,29 @@ test('logout during a refresh revokes the new token and does not restore the ses
   assert.equal(auth.hasSession(), false)
 })
 
+test('re-logging in while a previous logout waits on a delayed refresh never clears or revokes the new login', async () => {
+  const { server, auth, store } = await loggedIn()
+  server.access.clear()
+  let release
+  server.hold = new Promise(resolve => { release = resolve })
+  const pending = auth.getMe().catch(() => {})
+  await new Promise(resolve => setTimeout(resolve, 20))
+  // 자동 로그아웃: 재발급이 끝나기 전에 로컬 세션을 즉시 비우고, 그 사이 사용자가 다시 로그인한다.
+  const leaving = auth.logout()
+  assert.equal(auth.hasSession(), false)
+  assert.equal(store.size, 0)
+  await auth.login('pm@sk.com', 'right')
+  const newRefresh = store.get(KEY)
+  assert.ok(newRefresh)
+  release()
+  await Promise.all([pending, leaving])
+  // 이전 로그아웃은 이전 재발급 토큰만 폐기하고, 새 로그인 토큰과 세션은 그대로 유지해야 한다.
+  assert.equal(store.get(KEY), newRefresh)
+  assert.equal(auth.hasSession(), true)
+  assert.ok(server.refresh.has(newRefresh))
+  assert.equal((await auth.getMe()).id, 'V072')
+})
+
 test('a request from the previous login never uses the next login', async () => {
   const { server, auth, store } = await loggedIn()
   server.access.clear()
@@ -1269,6 +1292,16 @@ test('standard lists are read once and read again after a new standard is regist
   assert.equal(reads(), 2)
 })
 
+test('a team is registered with numeric usage years; a malformed year is stopped instead of being dropped', async () => {
+  const { server, standards } = await loggedIn()
+  standardServer(server, { TEAM: [] })
+  await standards.createStandard('team', ['데이터플랫폼팀', '2026', ''])
+  assert.deepEqual(server.calls.at(-1).data, { type: 'TEAM', name: '데이터플랫폼팀', attributes: { fromYear: 2026 } })
+  const posts = server.calls.filter(call => call.method === 'POST').length
+  await assert.rejects(standards.createStandard('team', ['AI팀', '2026년', '']), { message: '사용 연도는 2026처럼 네 자리 숫자로 입력해 주세요.' })
+  assert.equal(server.calls.filter(call => call.method === 'POST').length, posts)
+})
+
 test('a skillset is registered under its job ID; a duplicate name or a failed read is reported, not remembered', async () => {
   const { server, standards } = await loggedIn()
   const items = { JOB: [std('JOB', 'J05', 'Software Development')], SKILLSET: [] }
@@ -1458,6 +1491,22 @@ test('server file and graph status map to the processing stages; extraction and 
   assert.equal(canRetryFile(fromServerFile({ ...serverFiles[0], graphSyncStatus: 'FAILED', isActive: false })), false)   // 활성 파일만 그래프 반영 재시도
 })
 
+test('an older file finished after a newer version is shown as superseded, not waiting, and is left out of the running count', () => {
+  const { fromServerFile, fileState, fileStateDescription, fileSummary } = app(fakeServer()).domain('profileFiles')
+  // 새 버전이 먼저 반영되면 서버는 이전 파일을 완료로 두되 활성으로 바꾸지 않고 그래프 반영도 요청하지 않는다
+  const old = fromServerFile({ ...serverFiles[0], isActive: false, graphSyncStatus: 'NOT_REQUESTED' })
+  assert.equal(fileState(old), 'superseded')
+  assert.equal(fileStateDescription(old), '새 버전으로 대체됨')
+  assert.equal(old.stages.find(stage => stage.key === 'graph').status, 'skipped')
+  assert.equal(fileState(fromServerFile({ ...serverFiles[0], isActive: false, graphSyncStatus: 'SUPERSEDED' })), 'superseded')
+  // 반영까지 끝난 뒤 새 버전에 밀린 파일은 반영 완료, 아직 처리 중인 새 파일(활성 전)은 처리 중
+  assert.equal(fileState(fromServerFile({ ...serverFiles[0], isActive: false })), 'applied')
+  const queued = fromServerFile({ ...serverFiles[0], status: 'QUEUED', isActive: false, graphSyncStatus: 'NOT_REQUESTED' })
+  assert.equal(fileState(queued), 'running')
+  const summary = fileSummary([old, queued])
+  assert.deepEqual([summary.running, summary.superseded, summary.total], [1, 1, 2])
+})
+
 test('HR upload sends the md as a file with the employee ID; non-template md is stopped before sending; server errors reach the screen', async () => {
   const { server, files, domain } = await loggedIn()
   profileFileRoutes(server)
@@ -1570,7 +1619,7 @@ test('judgments go to the group or the single review with the right action, and 
   assert.equal(await reviews.submitReview('d:dl-9', { decision: 'exclude', standardId: null, note: '회사 이름이 아님', actor: 'HR' }, single), 'd:dl-10')
   assert.deepEqual(server.calls.at(-1).data, { action: 'EXCLUDE', reason: '회사 이름이 아님' })
   server.resolve = () => json(409, { status: 409, detail: '다른 사용자가 이미 묶음을 수정했습니다.', code: 'REVIEW_CLUSTER_VERSION_CONFLICT', currentVersion: 5 })
-  await assert.rejects(reviews.submitReview('c:rc-1', review, group), { name: 'ReviewConflictError', message: '다른 HR이 먼저 판정한 항목이에요. 목록을 새로 불러왔어요.' })
+  await assert.rejects(reviews.submitReview('c:rc-1', review, group), { name: 'ReviewConflictError', message: '다른 HR이 먼저 판정한 항목이에요. 목록을 새로 불러와 확인해 주세요.' })
   server.review = () => json(409, { status: 409, detail: '이미 후속 판정으로 대체된 판정입니다.', code: 'DECISION_ALREADY_SUPERSEDED' })
   await assert.rejects(reviews.submitReview('d:dl-9', { ...review, standardId: 'C02' }, single), { name: 'ReviewConflictError' })
 })

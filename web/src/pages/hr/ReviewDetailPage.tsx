@@ -11,7 +11,10 @@ import type { ReviewDecision } from '../../domain/reviews'
 import type { ReviewDetail, SourceRow } from '../../types'
 import styles from './ReviewWorkspace.module.css'
 
-/** onSaved(id): 저장한 항목 ID. 한 건짜리는 판정하면 서버가 새 ID를 만들어 바뀐다. onStale: 다른 HR이 먼저 판정했을 때 목록을 새로 불러온다. */
+/**
+ * onSaved(id): 저장한 항목 ID. 한 건짜리는 판정하면 서버가 새 ID를 만들어 바뀐다.
+ * onStale: 다른 HR이 먼저 판정했을 때 목록을 새로 불러온다. 바로 부르면 항목이 목록에서 빠지며 안내도 함께 사라지므로, 안내를 읽고 누를 때 부른다.
+ */
 export function ReviewDetailPanel({ id, registeredId, onSaved, onStale }: { id: string; registeredId: string | null; onSaved: (id: string) => void; onStale?: () => void }) {
   const query = useServiceQuery(useCallback(async () => {
     const item = await getReview(id)
@@ -38,6 +41,7 @@ function Detail({ data: { item, standards, contexts }, registeredId, onSaved, on
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [stale, setStale] = useState(false)
   const [showAll, setShowAll] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [search, setSearch] = useState('')
@@ -57,7 +61,7 @@ function Detail({ data: { item, standards, contexts }, registeredId, onSaved, on
       onSaved(await submitReview(item.id, { decision, standardId: decision === 'exclude' ? null : standardId, note, actor: user?.name ?? '' }, item))
     } catch (error) {
       setError(error instanceof Error ? error.message : '판정 결과를 저장하지 못했습니다.')
-      if (error instanceof ReviewConflictError) onStale?.()
+      if (error instanceof ReviewConflictError) setStale(true)
     }
     finally { setSaving(false) }
   }
@@ -76,9 +80,10 @@ function Detail({ data: { item, standards, contexts }, registeredId, onSaved, on
     <label className="label" htmlFor="review-note">판정 메모{requiresReason ? ' (사유 필수)' : ' (선택)'}</label>
     <textarea id="review-note" className="input" value={note} disabled={saving} aria-required={requiresReason} onChange={event => setNote(event.target.value)} />
     <div className={styles.actions}><button className="btn" disabled={saving} aria-pressed={exclude} onClick={() => setExclude(!exclude)}>엔티티로 만들지 않음</button>{canRegisterStandard(item.entityType) && <Link className="btn" aria-disabled={saving} onClick={event => { if (saving) event.preventDefault() }} to={`/hr/standards/new?${registrationParams}`}>신규 표준으로 등록</Link>}<button className="btn" disabled={saving} aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>다른 표준 검색</button>
-      <button className="btn btn-primary" disabled={saving || (!exclude && !standardId) || (requiresReason && !note.trim())} onClick={() => void save(exclude ? 'exclude' : newlyRegistered ? 'register' : 'link')}>{saving ? '저장 중…' : exclude ? `만들지 않음 · ${item.occurrenceCount}건 저장` : `${standardId || '표준'}에 연결 · ${item.occurrenceCount}건`}</button></div>
+      <button className="btn btn-primary" disabled={saving || stale || (!exclude && !standardId) || (requiresReason && !note.trim())} onClick={() => void save(exclude ? 'exclude' : newlyRegistered ? 'register' : 'link')}>{saving ? '저장 중…' : exclude ? `만들지 않음 · ${item.occurrenceCount}건 저장` : `${standardId || '표준'}에 연결 · ${item.occurrenceCount}건`}</button></div>
     {exclude && <p className="small muted">표준 엔티티를 만들거나 연결하지 않고 원문을 보관합니다.</p>}
     <FieldError>{error}</FieldError>
+    {stale && onStale && <button className="btn" onClick={onStale}>목록 새로 불러오기</button>}
     {item.reviewedAt && <p className="small muted">최근 판정: {new Date(item.reviewedAt).toLocaleString('ko-KR')} · <Link to="/hr/review/history">판정 이력 보기</Link></p>}
   </>
 }

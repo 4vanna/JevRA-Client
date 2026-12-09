@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getProfileFile, getProfileFiles, retryFileProcessing } from '../../services/files'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
@@ -7,6 +7,20 @@ import { stageStatusLabels } from '../../domain/career'
 import { canRetryFile, fileContext, fileStageLabels, fileState, fileStateDescription, fileSummary, selectFilePage, type FileSource } from '../../domain/profileFiles'
 import styles from './CareerProcessingPage.module.css'
 
+/** 처리 중인 파일이 있으면 앞 요청이 끝난 뒤 이 시간만큼 기다렸다가 다시 불러온다. */
+const POLL_MS = 10_000
+function usePolling(active: boolean, query: { refreshing: boolean; refresh: () => void }) {
+  const latest = useRef(query.refresh)
+  useEffect(() => { latest.current = query.refresh })
+  // 응답이 느려도 요청이 겹쳐 결과가 버려지지 않게, 요청이 끝날 때마다 다음 한 번만 예약한다.
+  const waiting = active && !query.refreshing
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setTimeout(() => latest.current(), POLL_MS)
+    return () => clearTimeout(timer)
+  }, [waiting])
+}
+
 const date = (value: string | null | undefined) => value ? new Date(value).toLocaleString('ko-KR', {
   year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
 }) : '정보 없음'
@@ -14,8 +28,11 @@ const date = (value: string | null | undefined) => value ? new Date(value).toLoc
 export function CareerProcessingPage() {
   const [params, setParams] = useSearchParams()
   const [feedback, setFeedback] = useState<{ fileId: string; message: string; ok: boolean } | null>(null)
-  const query = useServiceQuery(getProfileFiles)
+  // [다시 처리] 실패 안내는 파일별로 남긴다. 다른 파일을 골랐다 돌아와도 보인다.
+  const [retryErrors, setRetryErrors] = useState<Record<string, string>>({})
+  const query = useServiceQuery(getProfileFiles, { keepPrevious: true })
   const files = query.data ?? []
+  usePolling(files.some(file => fileState(file) === 'running'), query)
   const source: FileSource | '' = params.get('source') === 'submission' ? 'submission' : params.get('source') === 'bulk' ? 'bulk' : ''
   const selectedId = params.get('fileId')
   const filtered = files.filter(file => !source || file.source === source)
@@ -31,9 +48,9 @@ export function CareerProcessingPage() {
   }
   function refresh() { query.refresh(); change({ scenario: null }) }
   return <div className={styles.page}>
-    <header className={`page-head ${styles.header}`}><div><h1 className="page-title">경력 처리 현황</h1>
+    <header className={`page-head ${styles.header}`}><div><div className="crumb"><Link to="/hr">HR 대시보드</Link> / 경력 처리 현황</div><h1 className="page-title">경력 처리 현황</h1>
       <p className="page-sub">팀장이 승인한 제출 건과 HR 일괄 이관 파일이 어디까지 처리됐는지 확인해요. 자동 재시도로 해결되지 않은 건은 [다시 처리]해요.</p></div>
-      <Link className="btn" to="/career/file-processing">파일 업로드</Link>
+      <div className={styles.headerActions}><Link className="btn" to="/career/file-processing">파일 업로드</Link><Link className="btn" to="/hr">← HR 대시보드</Link></div>
     </header>
     <div className={styles.columns}>
       <section className={styles.panel} aria-label="경력 처리 목록">
@@ -50,7 +67,8 @@ export function CareerProcessingPage() {
           </nav>
           {!result.items.length ? <EmptyState>접수된 경력 파일이 없습니다.</EmptyState> : <div className={styles.tableScroll}>
             <table className={styles.table}><thead><tr><th>대상</th><th>접수</th><th>처리 단계</th><th>상태</th></tr></thead>
-              <tbody>{result.items.map(file => <tr key={file.id} className={result.selected?.id === file.id ? styles.selected : ''}>
+              <tbody>{result.items.map(file => <tr key={file.id} className={`${styles.clickRow} ${result.selected?.id === file.id ? styles.selected : ''}`}
+                onClick={event => { if (!(event.target as HTMLElement).closest('a, button')) change({ fileId: file.id }) }}>
                 <td><button className={styles.select} aria-pressed={result.selected?.id === file.id} onClick={() => change({ fileId: file.id })}>{file.title}</button></td>
                 <td>{date(file.receivedAt)}{file.source === 'submission' && <span> 승인</span>}</td>
                 <td><div className={styles.stages}>{file.stages.map(stage => <span key={stage.key}
@@ -67,9 +85,10 @@ export function CareerProcessingPage() {
       </section>
       <section className={styles.panel} aria-label="선택한 경력 처리 상세">
         {!query.loading && !listError && result.selected ? <ProcessingDetail key={result.selected.id} fileId={result.selected.id}
-          detailError={params.get('scenario') === 'file-detail-error'} retryError={params.get('scenario') === 'retry-error'}
+          detailError={params.get('scenario') === 'file-detail-error'} failRetry={params.get('scenario') === 'retry-error'}
           onRetryErrorConsumed={() => change({ scenario: null })} onRefresh={refresh}
-          onResult={setFeedback} />
+          onResult={setFeedback} retryError={retryErrors[result.selected.id] ?? ''}
+          onRetryError={(fileId, message) => setRetryErrors(current => ({ ...current, [fileId]: message }))} />
           : <EmptyState>목록에서 확인할 대상을 선택해 주세요.</EmptyState>}
       </section>
     </div>
@@ -77,25 +96,26 @@ export function CareerProcessingPage() {
   </div>
 }
 
-function ProcessingDetail({ fileId, detailError, retryError, onRetryErrorConsumed, onRefresh, onResult }: {
-  fileId: string; detailError: boolean; retryError: boolean; onRetryErrorConsumed: () => void; onRefresh: () => void
-  /** 응답이 오기 전에 다른 행을 골라도 결과는 요청한 파일에 붙인다. */
+function ProcessingDetail({ fileId, detailError, failRetry, onRetryErrorConsumed, onRefresh, onResult, retryError: error, onRetryError }: {
+  fileId: string; detailError: boolean; failRetry: boolean; onRetryErrorConsumed: () => void; onRefresh: () => void
+  /** 응답이 오기 전에 다른 행을 골라도 결과·실패 안내는 요청한 파일에 붙인다. */
   onResult: (feedback: { fileId: string; message: string; ok: boolean }) => void
+  retryError: string; onRetryError: (fileId: string, message: string) => void
 }) {
-  const query = useServiceQuery(useCallback(() => getProfileFile(fileId), [fileId]))
+  const query = useServiceQuery(useCallback(() => getProfileFile(fileId), [fileId]), { keepPrevious: true })
+  usePolling(query.data ? fileState(query.data) === 'running' : false, query)
   const [saving, setSaving] = useState(false)
   const lock = useRef(false)
-  const [error, setError] = useState('')
   async function retry() {
     if (lock.current) return
-    lock.current = true; setSaving(true); setError('')
+    lock.current = true; setSaving(true); onRetryError(fileId, '')
     try {
-      if (retryError) { onRetryErrorConsumed(); throw new Error('다시 처리 요청을 보내지 못했어요. 잠시 후 다시 시도해 주세요.') }
+      if (failRetry) { onRetryErrorConsumed(); throw new Error('다시 처리 요청을 보내지 못했어요. 잠시 후 다시 시도해 주세요.') }
       const result = await retryFileProcessing(fileId)
       const failed = fileState(result) === 'failed'
       onResult({ fileId, message: failed ? '다시 처리했지만 해결되지 않았어요. 실패 사유를 확인해 주세요.' : '다시 처리했어요', ok: !failed })
       query.refresh(); onRefresh()
-    } catch (error) { setError(error instanceof Error ? error.message : '다시 처리하지 못했습니다.') }
+    } catch (error) { onRetryError(fileId, error instanceof Error ? error.message : '다시 처리하지 못했습니다.') }
     finally { lock.current = false; setSaving(false) }
   }
   if (query.loading) return <p role="status">불러오는 중…</p>
@@ -120,9 +140,12 @@ function ProcessingDetail({ fileId, detailError, retryError, onRetryErrorConsume
     {state === 'hrReview' && <div className={`${styles.callout} ${styles.review}`}>
       <span>검토가 필요한 항목 {file.pendingReviewCount}개가 있어요.</span><Link className="btn btn-primary" to={`/hr/review?${fileContext(file.id)}&status=pending`}>정규화 검토로</Link>
     </div>}
+    {state === 'superseded' && <div className={`${styles.callout} ${styles.skipped}`}><span>같은 구성원의 새 버전 파일이 먼저 반영돼, 이 파일은 그래프에 반영하지 않아요.</span></div>}
     {state === 'failed' && <div className={`${styles.callout} ${styles.failed}`}>
       <span>{canRetryFile(file) ? '자동 재시도로 해결되지 않았어요. 원인을 확인하고 다시 처리해 주세요.'
-        : file.failure?.stage === 'extract' || file.failure?.stage === 'upload' ? '파일을 수정한 뒤 다시 업로드해 주세요.' : '자동 재시도 결과를 기다려 주세요.'}</span>
+        : file.failure?.stage === 'extract' || file.failure?.stage === 'upload' ? '파일을 수정한 뒤 다시 업로드해 주세요.'
+        : file.failure?.stage === 'graph' ? '같은 구성원의 새 버전 파일이 있어 이 파일은 그래프에 다시 반영하지 않아요.'
+        : '다시 처리할 수 없는 실패예요. 실패 사유를 확인하고 파일을 고쳐 다시 업로드해 주세요.'}</span>
       {canRetryFile(file) && <button className="btn btn-primary" disabled={saving} onClick={() => void retry()}>{saving ? '다시 처리 중…' : '다시 처리'}</button>}
     </div>}
     <div className={styles.actions}>
