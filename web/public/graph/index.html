@@ -440,7 +440,10 @@ function initGraph() {
     .force('link', d3.forceLink([]))
     .force('radial', d3.forceRadial(Math.min(w, h) / 2 - 20))
     // 누른 노드의 이웃을 종류별 자리(gx, gy) 쪽으로 살살 끌어당김. 핀으로 꽂지 않아 다른 힘(밀어내기·겹침 방지)과 함께 자연스럽게 자리 잡음
-    .force('group', () => { for (const n of G.nodes) if (n.gx != null) { n.vx += (n.gx - n.x) * .18; n.vy += (n.gy - n.y) * .18; } })
+    .force('group', () => {
+      const k = G.sc?.result && !G.sc?.axes ? (G.drag ? .05 : .14) : .18;
+      for (const n of G.nodes) if (n.gx != null && n !== G.drag) { n.vx += (n.gx - n.x) * k; n.vy += (n.gy - n.y) * k; }
+    })
     // 대기 화면 이정표(30여 개)끼리만 작동하는 물리 힘: 작은 철가루는 가까이 흐르게 두고, 이정표 이름표끼리만 겹치지 않고 고리 위에 고르게 퍼짐
     .force('hubSep', alpha => {
       if (!G.idle || !G.hubs?.length) return;
@@ -520,7 +523,7 @@ function initGraph() {
     lastT = now;
     spin();
     if (G.drag || !G.idle || sim.alpha() > sim.alphaTarget() + .005 || ++frame % 3 === 0) sim.tick();
-    if (G.sc?.axes || G.sc?.result) easeScenario(dt);
+    if (G.sc?.axes) easeScenario(dt);
     draw(dt);
   })();
   function spin() {
@@ -606,8 +609,11 @@ function initGraph() {
       return;
     }
     if (!moved && drag.sc && G.sc.axes) toRelation(drag);  // 산점도 사용자 점 → 대분류 관계 그래프로
-    else if (!moved && drag.sc) {  // 근거 줄기 강조 → 이미 고른 노드를 한 번 더 누르면 그 노드로 이어서 질문 (채팅)
-      if (G.sc.sel === drag && G.sc.result) parent.postMessage({ type: 'drill', id: drag.sc.id, nodeType: drag.type, label: drag.label }, '*');
+    else if (!moved && drag.sc) {  // 근거 줄기 강조 → 이미 고른 노드를 한 번 더 누르면 사람은 일반 노드 탐색으로, 나머지는 이어서 질문
+      if (G.sc.sel === drag && G.sc.result) {
+        if (drag.type === 'person') toRelation(drag);
+        else parent.postMessage({ type: 'drill', id: drag.sc.id, nodeType: drag.type, label: drag.label }, '*');
+      }
       else { scSelect(drag); if (G.sc.result) parent.postMessage({ type: 'pick', id: drag.sc.id }, '*'); }
     }
     else if (!moved) {  // 배경 노드도 클릭 가능 (시나리오 중이면 시나리오를 닫고 그 노드로)
@@ -617,7 +623,7 @@ function initGraph() {
       parent.postMessage({ type: 'expand', id: drag.id, nodeType: drag.type, label: drag.label }, '*');  // 부모가 서버에서 관계를 불러와 'relations' 로 돌려줌
     }
     if (drag.level) { drag.fx = drag.fy = null; }  // 자석(level 0)은 놓은 자리에 고정
-    if (G.sc?.pull) { sim.force('link').strength(0); sim.alpha(.5); }  // 놓으면 선 힘을 끄고 제자리(동심원)로
+    if (G.sc?.pull) { sim.force('link').strength(G.sc.restLink || 0); sim.alpha(.45); }  // 놓으면 기본 선 세기로 되돌리고 동심원 자리로 자연스럽게 복귀
     drag = G.drag = null;
   };
 
@@ -1090,22 +1096,31 @@ function showScenario(sc) {
   // local: 끝 노드가 없는 선은 뺌 (같은 이름 노드 두 개가 기존 노드 하나에 붙으면 한쪽 ID 가 사라짐)
   G.active = sc.links.filter(l => by[l.s] && by[l.t]).map(l => ({ source: by[l.s], target: by[l.t], color: l.color, dash: l.dash, w: l.w, p: l.p }));
   sim.nodes(nodes);
-  // 챗봇 결과: 자리(동심원)는 easeScenario 가 정확히 목표 좌표로 이징 (forceX/Y는 alpha 가 식으면 중도에 멈춰 노드가 겹침)
-  // 선은 노드를 끄는 동안만 당김(G.sc.pull) → 이어진 노드가 따라오고, 놓으면 모두 제자리로
-  const R = !!sc.result, dist = l => Math.hypot(X(l.source) - X(l.target), Y(l.source) - Y(l.target));
-  G.sc.pull = R ? .25 : 0;
-  sim.force('link').links(G.active).distance(R ? dist : gx * .9).strength(R ? 0 : .05);
+  const R = !!sc.result, isScatter = !!sc.scatter, isResultGraph = R && !isScatter;
+  const dist = l => Math.hypot(X(l.source) - X(l.target), Y(l.source) - Y(l.target));
+  G.ctx.font = '11px "Noto Sans KR",sans-serif';
+  const lw = n => G.ctx.measureText(n.sc ? n.sc.label : (n.label.length > 20 ? n.label.slice(0, 19) + '…' : n.label)).width;
+  if (isResultGraph) {
+    // 검색 결과 그래프도 일반 노드 탐색(magnetize)과 같은 물리 엔진 사용: 동심원 자리(gx·gy)로 부드럽게 당기되 반발·충돌·스프링 선 유지
+    own.forEach(n => {
+      n.room = Math.max(n.r + 8, Math.min(lw(n) / 2 + 4, 40));
+      if (!n.sc.main) { n.gx = X(n); n.gy = Y(n); }
+    });
+  }
+  G.sc.restLink = isResultGraph ? .15 : 0;
+  G.sc.pull = isResultGraph ? .28 : 0;
+  sim.force('link').links(G.active).distance(R ? dist : gx * .9).strength(isResultGraph ? .15 : R ? 0 : .05);
   sim.force('x').x(n => n.sc ? X(n) : 0).strength(n => n.sc ? (R ? 0 : .3) : .03);
   sim.force('y').y(n => n.sc ? Y(n) : 0).strength(n => n.sc ? (R ? 0 : .3) : .03);
   useCore(own);
-  sim.force('charge').strength(n => n.sc && !R ? -250 : 0);  // 띠의 노드끼리는 밀지 않음
-  sim.force('collide').radius(n => n.sc && !R ? n.r + 22 : 0).iterations(2);
+  sim.force('charge').strength(n => !n.sc ? 0 : isResultGraph ? -140 : !R ? -250 : 0);
+  sim.force('collide').radius(n => !n.sc ? 0 : isResultGraph ? (n.room || n.r + 8) : !R ? n.r + 22 : 0).iterations(isResultGraph ? 3 : 2);
   G.bandR = sc.band || Math.hypot(1.5 * gx + 130, gy + 70);  // 배치 바깥 끝 + 이름표 여백
   sim.force('radial').radius(n => dustR(n)).strength(n => n.sc ? 0 : .1);
   if (G.idle) saveHome();
   G.idle = false; G.manyLabels = false; G.tk = 1; G.autoFit = true; G.tpx = G.tpy = 0;
   fitSoon();
-  sim.alphaTarget(.002).alpha(.8);
+  sim.alphaTarget(.002).alpha(isResultGraph ? .55 : .8);
 }
 // 노드가 지나는 근거 줄기의 사람 id 묶음. 프로젝트는 전체(= 강조 없음)
 const scPeople = n => n.sc.main ? null : G.sc.axes ? new Set([n.sc.id]) : new Set(G.active.filter(l => l.source === n || l.target === n).map(l => l.p));
@@ -1123,7 +1138,7 @@ function clearScenario() {
   // local: 선 길이·세기 함수도 기본값으로. 남겨 두면 다음 magnetize 의 links() 초기화가 지운 n.sc 를 읽는 옛 dist 를 불러 예외
   //        (산점도·결과 그래프에서 배경 노드를 눌러 관계 보기로 갈 때 노드 하나만 보이던 버그)
   G.active = []; sim.force('link').links([]).distance(60).strength(.1);
-  G.nodes.forEach(n => { if (n.sc) { n.sc = null; n.fx = n.fy = null; } });
+  G.nodes.forEach(n => { if (n.sc) { n.sc = null; n.fx = n.fy = null; n.gx = n.gy = null; n.room = 0; } });
   sim.force('x').x(0).strength(.03); sim.force('y').y(0).strength(.03);
   G.sc = null; sim.nodes(G.nodes);
   document.getElementById('legend').hidden = false;  // 축 버튼은 산점도를 떠나도 남김 (관계 보기 → 산점도로 돌아가기)
@@ -1203,7 +1218,11 @@ function showResult(graph) {
         free.delete(best); ang[id] = slot(best);
       });
     }
-    list.forEach(d => pos[d.id] = [R * Math.cos(ang[d.id]), R * Math.sin(ang[d.id])]);
+    const stagger = R > 0 && list[0]?.role !== 'condition' && m >= 4;
+    list.forEach((d, i) => {
+      const r = stagger ? R * (i % 2 ? .92 : 1.06) : R;
+      pos[d.id] = [r * Math.cos(ang[d.id]), r * Math.sin(ang[d.id])];
+    });
     if (!R) list.forEach(d => delete ang[d.id]);  // 가운데 노드는 방향이 없음 (바깥 고리를 고르게)
   });
   const sc = graph.nodes.map(d => {
@@ -1212,7 +1231,7 @@ function showResult(graph) {
     return {
       id: d.id, type: d.type, label, x: pos[d.id][0], y: pos[d.id][1],
       main: d.role === 'condition' || rings[0][0] === d && rings[0].length === 1,
-      r: d.role === 'expand' ? 9 : d.role === 'result' && !(rings[0][0] === d && rings[0].length === 1) ? 13 : 22,  // 가운데 노드는 크게
+      r: d.role === 'expand' ? 11 : d.role === 'result' && !(rings[0][0] === d && rings[0].length === 1) ? 14 : 22,  // 가운데 노드는 크게
       tip: d.tip || `${d.label.length > maxLen ? d.label + ' · ' : ''}${(KIND[d.type] || ['관계'])[0]}${d.role === 'condition' ? ' · 조건' : d.role === 'expand' ? ' · 펼친 정보' : ''}`,
       badge: d.rank ? String(d.rank) : d.badge || undefined, bc: d.rank ? BADGE.rank : BADGE.expand, bt: d.rank ? '#3d3300' : undefined,
     };
@@ -1300,7 +1319,7 @@ function showScatter(graph) {
       tip: `${sx.label} ${sx.fmt(vx)} · ${sy.label} ${sy.fmt(vy)}${tech && mOf(n).techProf ? ` · 숙련도 ${'하중상'[mOf(n).techProf - 1]}` : ''}`
         + `${d ? (d.rec ? ' · 추천' : ' · 검색 결과') : ''}${canInspect ? ' · 눌러서 관계 보기' : ''}` };
   });
-  showScenario({ nodes: sc, links: [], result: true });
+  showScenario({ nodes: sc, links: [], result: true, scatter: true });
   sim.force('x').strength(0); sim.force('y').strength(0);  // 자리는 easeScatter 가 잡음 (clearScenario 가 기본값으로 되돌림)
   const rec = people.find(n => hit[n.id]?.rec);
   const avgPool = graph.lockGraph && rec ? people.filter(n => n !== rec) : people;
@@ -1329,15 +1348,19 @@ function easeScenario(dt = 16.67) {
     n.x += (n.sc.x - n.x) * k; n.y += (n.sc.y - n.y) * k; n.vx = n.vy = 0;
   }
 }
-// 산점도 사용자 점 클릭 → 일반 배경 노드 클릭과 같은 개인 관계 그래프(대분류 묶음 · 덩어리 배치 · 이전 관계 기록)
-// 배경 그래프에 없는 결과 사용자만 검색 결과 그래프로 폴백, 익명 점은 클릭 무시. 오른쪽 위 스위치로 산점도 복귀
+// 산점도 사용자 점 클릭 · 검색 결과 사용자 노드 더블 클릭 → 일반 배경 노드 탐색과 같은 개인 관계 그래프(대분류 묶음 · 덩어리 배치 · 이전 관계 기록)
+// 배경 그래프에 없는 구성원도 노드를 등록해 관계 조회로 펼친다. 익명 점은 클릭 무시. 오른쪽 위 스위치로 검색 결과·산점도 복귀
 function toRelation(n) {
-  const id = n.sc.id, graph = G.scatter.graph;
+  const id = n.sc.id, graph = G.scatter?.graph;
   if (!id || id.startsWith('anon:')) return;
-  const target = G.byId[id];
-  G.hover = null; document.getElementById('tip').hidden = true;  // 산점도에서 띄운 툴팁 닫기
+  let target = G.byId[id];
+  G.hover = null; document.getElementById('tip').hidden = true;  // 툴팁 닫기
+  if (!target && n.type === 'person' && window.LIVE) {
+    target = { id, label: n.label || id, type: 'person', alias: [], ring: Math.random(), level: 0, r: 22, hidden: false, x: n.x || 0, y: n.y || 0, deg: 0 };
+    G.nodes.push(target); G.byId[id] = target; G.adj[id] = [];
+  }
   if (!target) {
-    if (!graph.lockGraph && graph.nodes.some(d => d.id === id && d.role === 'result')) {
+    if (graph && !graph.lockGraph && graph.nodes.some(d => d.id === id && d.role === 'result')) {
       G.scatter.sel = id;
       showResult(graph);
       const m = G.nodes.find(x => x.sc?.id === id);
@@ -1347,14 +1370,14 @@ function toRelation(n) {
     }
     return;
   }
-  G.scatter.sel = id;
-  if (graph.nodes.some(d => d.id === id && d.role === 'result')) {
+  if (G.scatter) G.scatter.sel = id;
+  if (graph?.nodes.some(d => d.id === id && d.role === 'result')) {
     parent.postMessage({ type: 'pick', id }, '*');  // 챗봇 카드도 선택
   }
   if (window.LIVE) (G.shown ||= {})[target.id] = new Set();  // 관계가 오기 전엔 노드만
   G.focusNode = target; magnetize('');
   parent.postMessage({ type: 'expand', id: target.id, nodeType: target.type, label: target.label }, '*');
-  setView('graph');  // 스위치의 산점도 버튼으로 돌아감
+  if (G.scatter) setView('graph');  // 스위치(관계 그래프 · 산점도) 유지
 }
 // 산점도 축: 점선 격자, 평균선, 추천 십자선, 눈금(추천 값은 초록 알약), 축 이름, 범례. 글자·선 굵기는 확대율과 무관하게 (÷ G.k)
 function drawAxes(ctx, a) {
