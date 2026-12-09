@@ -13,18 +13,23 @@ import styles from './LoginPage.module.css'
 const HorseCanvas = lazy(() => import('../components/HorseCanvas').then(module => ({ default: module.HorseCanvas })))
 
 const HOME = { hr: '/hr', pm: '/pm/graph', employee: '/me', manager: '/manager/review' } as const
+const AUTO_LOGOUT = {
+  idle: '1시간 동안 사용하지 않아 로그아웃되었습니다. 다시 로그인해 주세요.',
+  lock: '절전 모드 또는 화면 잠금으로 로그아웃되었습니다. 다시 로그인해 주세요.',
+} as const
 const CONNECTION_FAILURE = { title: '로그인 서버 연결에 실패했습니다.', detail: '연결을 확인하고 다시 시도해 주세요.' }
 
 type ToastState = { title: string; detail?: string; ok?: boolean }
 
 export function LoginPage() {
-  const { login, loginWithSlack } = useAuth()
+  const { login, loginWithSlack, autoLogout } = useAuth()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const horse = useRef<HorseHandle>(null)
   const [id, setId] = useState('')
   const [pw, setPw] = useState('')
-  const [errors, setErrors] = useState<{ id?: string; pw?: string; auth?: string; slack?: string }>({})
+  // 자동 로그아웃 안내는 자리를 비운 사이 지나가지 않도록 토스트 대신 입력란 아래에 남겨 둔다. 다시 로그인하면 지워진다.
+  const [errors, setErrors] = useState<{ id?: string; pw?: string; auth?: string; slack?: string }>(() => autoLogout ? { auth: AUTO_LOGOUT[autoLogout] } : {})
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<ToastState | null>(null)
   const [slack, setSlack] = useState<SlackConfig | null>(null)   // null = 서버 Slack 로그인 꺼짐 → 버튼 숨김
