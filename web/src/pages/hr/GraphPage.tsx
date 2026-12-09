@@ -138,7 +138,7 @@ export function GraphPage() {
     insetRef.current = open ? width : 0
     if (frameReady.current) frame.current?.contentWindow?.postMessage({ type: 'inset', right: insetRef.current }, '*')
   }, [open, width])
-  const askRef = useRef<((text: string, chosen?: { option?: Option; pending?: unknown }, fromDrill?: boolean, drillPerson?: { id: string; label: string }) => void) | null>(null)   // 아래 ask 를 그래프 메시지 핸들러에서 최신으로 부름
+  const askRef = useRef<((text: string, chosen?: { option?: Option; pending?: unknown }, fromDrill?: boolean) => void) | null>(null)   // 아래 ask 를 그래프 메시지 핸들러에서 최신으로 부름
   const flushRef = useRef(flushFrame)
   useEffect(() => { flushRef.current = flushFrame })
   useEffect(() => { // 그래프 → 챗봇: API 응답, 그래프에서 고른 노드, 고른 노드를 한 번 더 눌러 이어서 질문
@@ -154,8 +154,7 @@ export function GraphPage() {
       if (e.data?.type === 'expand') expandRef.current?.(e.data.id, e.data.nodeType, e.data.label)
       if (e.data?.type === 'drill') {
         setOpen(true)
-        const drillPerson = e.data.nodeType === 'person' && e.data.id ? { id: String(e.data.id), label: String(e.data.label || e.data.id) } : undefined
-        askRef.current?.(DRILL[e.data.nodeType]?.(e.data) ?? `${e.data.label} 경험 있는 사람`, undefined, true, drillPerson)
+        askRef.current?.(DRILL[e.data.nodeType]?.(e.data) ?? `${e.data.label} 경험 있는 사람`, undefined, true)
       }
     }
     addEventListener('message', on)
@@ -163,25 +162,19 @@ export function GraphPage() {
   }, [])
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight, behavior: 'smooth' }) }, [messages, waiting])
 
-  function ask(text: string, chosen?: { option?: Option; pending?: unknown }, fromDrill = false, drillPerson?: { id: string; label: string }) {
+  function ask(text: string, chosen?: { option?: Option; pending?: unknown }, fromDrill = false) {
     const q = text.trim()
     if (!q || waiting) return
     const nextChosen = chosen ?? (customPending ? { pending: customPending } : undefined)
     const parentId = fromDrill || nextChosen ? (currentNavId.current ?? undefined) : undefined
     const convId = conversation.current.id
-    const explorePerson = drillPerson && !USE_MOCK_AUTH ? drillPerson : undefined
     setCustomPending(null)
     setMessages(list => [...list, { role: 'user', text: q }])
     setInput('')
     setWaiting(true)
     setSel(null)
-    if (explorePerson) {
-      // 사람 노드 더블 클릭: 챗봇 질의는 그대로 보내고, 그래프는 일반 노드 탐색(대분류 묶음)으로 펼친다
-      void expandNode(explorePerson.id, 'person', explorePerson.label, true)
-    } else {
-      relTurn.current++   // 챗봇 결과가 그래프를 바꾸므로 노드 관계 표시는 닫음
-      setRel(null)
-    }
+    relTurn.current++   // 챗봇 결과가 그래프를 바꾸므로 노드 관계 표시는 닫음
+    setRel(null)
     const scenario = USE_MOCK_AUTH && q === SCENARIO_Q, level = USE_MOCK_AUTH && q === LEVEL_Q // 목업 모드에서만 고정 시연 답변
     if (!scenario && !level && USE_MOCK_AUTH) { // 목업 모드: iframe 의 목업 챗봇(api.js)이 답하고 'reply' 로 돌려줌
       sendGraph({ type: 'chat', question: q, ...nextChosen }, false)
@@ -191,10 +184,8 @@ export function GraphPage() {
       const people = (graph.data?.nodes ?? []).filter(n => n.m), mine = turn.current
       askChat(q, people, conversation.current, nextChosen).then(({ reply, graph }) => {
         if (mine !== turn.current) return
-        if (!explorePerson || reply.compare) {
-          sendGraph({ type: 'result', graph })   // 그래프는 iframe 이 그림 (로딩 중이면 준비되자마자 반영)
-          if (graph.nodes.length) setRel({ id: `chat:${mine}:${Date.now()}`, type: 'chat', label: q, kinds: [], loading: false, chatGraph: graph, parentId, convId })
-        }
+        sendGraph({ type: 'result', graph })   // 그래프는 iframe 이 그림 (로딩 중이면 준비되자마자 반영)
+        if (graph.nodes.length) setRel({ id: `chat:${mine}:${Date.now()}`, type: 'chat', label: q, kinds: [], loading: false, chatGraph: graph, parentId, convId })
         setMessages(list => [...list, { role: 'bot', reply }])
         if (reply.aggregates) widen()                 // 분포(트리맵)는 채팅창을 넓혀 크게
         else if (!full) restore()
