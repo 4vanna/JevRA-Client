@@ -9,6 +9,12 @@ const isMac = process.platform === 'darwin'
 
 app.setName('JevRA')
 
+// 배포 앱은 Chromium 원격 디버깅으로 실행하면 바로 끈다 (#109).
+// --inspect 등 Node 디버거는 Fuse로 막지만, 이 플래그는 Fuse가 막지 못해 개발자 도구를 밖에서 붙일 수 있다.
+if (app.isPackaged && ['remote-debugging-port', 'remote-debugging-pipe'].some(s => app.commandLine.hasSwitch(s))) {
+  app.exit(1)
+}
+
 // 특별 권한이 있는 file:// 대신 app://jevra 로 연다 — 서버 CORS 허용 목록(app://jevra)과 같아야 한다
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
