@@ -141,6 +141,9 @@ export async function getReview(id: string): Promise<ReviewDetail | null> {
   }
 }
 
+const decisionSource = (item: ServerDecision): SourceRef =>
+  ({ fileId: item.fileId, line: item.line ?? 0, rowId: item.sourceRowId ?? '', decisionId: item.decisionId })
+
 /**
  * 경력 파일 하나의 검토 결과. 팀장도 보는 읽기 화면이라 HR 전용인 묶음 API를 쓰지 않고 그 파일의 판정만으로 만든다.
  * 같은 묶음의 판정은 한 줄로 모으고, 이 파일에서 나온 횟수·행을 보여 준다.
@@ -156,7 +159,7 @@ async function serverFileReviews(fileId: string): Promise<ReviewItem[]> {
     // 판정이 끝난 행이 있으면 그 결과를, 아니면 검토 대기 행을 대표로 쓴다.
     const shown = decisions.find(item => item.status !== 'REVIEW_REQUIRED') ?? decisions[0]
     return { ...fromDecision(shown), id, occurrenceCount: decisions.length, memberIds: [...new Set(decisions.map(item => item.employeeId))],
-      sources: decisions.map(item => ({ fileId: item.fileId, line: item.line ?? 0, rowId: item.sourceRowId ?? '', decisionId: item.decisionId })) }
+      sources: decisions.map(decisionSource) }
   })
 }
 
@@ -239,7 +242,7 @@ function serverHistory(decisions: ServerDecision[]): ReviewHistoryEntry[] {
     const [first] = items
     const top = first.suggestions?.[0]
     const action: ReviewHistory['action'] = first.status === 'EXCLUDED' ? 'excluded' : first.standardId && first.standardId !== top?.standardId ? 'modified' : 'approved'
-    const sources: SourceRef[] = items.map(item => ({ fileId: item.fileId, line: item.line ?? 0, rowId: item.sourceRowId ?? '', decisionId: item.decisionId }))
+    const sources = items.map(decisionSource)
     return {
       key, reviewId: first.reviewClusterId ? `c:${first.reviewClusterId}` : `d:${first.decisionId}`, originalText: first.rawText,
       entityType: ENTITY[first.entityType], action, actor: first.actorUserName ?? '', at: first.createdAt, note: first.reason ?? '',
