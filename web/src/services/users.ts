@@ -27,6 +27,7 @@ export async function getUsers(): Promise<UserRow[]> {
 
 /**
  * 바뀐 항목만 서버에 보낸다. 팀·직무를 보내면 서버가 소속 이력을 새로 만들기 때문이다. next가 null이면 삭제한다.
+ * 비운 팀·직무·직책은 빈 문자열로 보낸다. 서버는 빈 문자열이면 값을 지우고, 항목이 없으면 그대로 둔다.
  * 목록은 다시 받지 않는다. 화면이 필요할 때 getUsers로 다시 읽는다.
  */
 export async function updateUser(current: UserRow, next: UserRow | null): Promise<void> {
@@ -37,9 +38,15 @@ export async function updateUser(current: UserRow, next: UserRow | null): Promis
   } else {
     const changes: Record<string, string> = {}
     if (next.role !== current.role) changes.role = SERVER_ROLES[next.role]
-    if (next.teamId && next.teamId !== current.teamId) changes.teamId = next.teamId
-    if (next.jobId && next.jobId !== current.jobId) changes.jobId = next.jobId
-    if (next.title !== current.title) changes.position = next.title
+    // 이름은 골랐는데 ID를 못 찾으면 보내지 않고 알린다(빼고 보내면 저장된 척만 한다).
+    const standardId = (label: string, name: string, id?: string | null) => {
+      if (!name) return ''
+      if (!id) throw new Error(`${label} ID를 찾지 못해 저장하지 않았어요. 목록을 다시 불러와 주세요.`)
+      return id
+    }
+    if (next.team !== current.team || next.teamId !== current.teamId) changes.teamId = standardId('팀', next.team, next.teamId)
+    if (next.job !== current.job || next.jobId !== current.jobId) changes.jobId = standardId('직무', next.job, next.jobId)
+    if (next.title.trim() !== current.title) changes.position = next.title.trim()
     if (Object.keys(changes).length) await apiFetch<AdminUser>(path, { method: 'PATCH', body: changes })
   }
 }
