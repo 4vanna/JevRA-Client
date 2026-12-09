@@ -288,7 +288,7 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
     </footer>
     {removed.length > 0 && <ToastStack>{removed.map(item => (
       <Toast ok key={item.row.id} title={`${withObject(sections[item.group].item)} 지웠어요`}
-        action={{ label: '되돌리기', onClick: () => actions.restore(item.group, item.row, item.following) }} onClose={() => closeRemoved(item.row.id)} />
+        action={{ label: '되돌리기', disabled: !!busy, onClick: () => actions.restore(item.group, item.row, item.following) }} onClose={() => closeRemoved(item.row.id)} />
     ))}</ToastStack>}
     {submitFailed && <Toast title="제출하지 못했어요" detail="서버 오류로 팀장에게 전송되지 않았어요. 입력 내용은 임시 저장해 뒀어요."
       action={{ label: '다시 제출', onClick: () => void save(true) }} onClose={() => setSubmitFailed(false)} />}

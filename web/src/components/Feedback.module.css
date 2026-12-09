@@ -28,6 +28,7 @@
 .toastAction:hover { text-decoration: underline; }
 /* 토스트 오른쪽 버튼 (Figma E-07 [다시 제출]) */
 .toastButton { flex: none; align-self: center; margin-left: 6px; padding: 6px 12px; border: 0; border-radius: 6px; background: #fff; color: #1e1e1e; font-size: 12px; font-weight: 700; cursor: pointer; }
+.toastButton:disabled { opacity: .5; cursor: not-allowed; }
 
 .empty { padding: 48px 0; text-align: center; color: var(--mute); }
 
