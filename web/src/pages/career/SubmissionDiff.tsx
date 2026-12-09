@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import type { Section } from '../../config/careerFields'
 import type { DiffRow, SubmissionDiff as Diff } from '../../domain/career'
 import { ScrollMarks } from '../../components/ScrollMarks'
+import { useScrollNav } from '../../hooks/useScrollNav'
 import styles from './SubmissionDiff.module.css'
 
 type Values = Record<string, string>
@@ -91,21 +92,10 @@ function Empty({ title }: { title: string }) {
  */
 export function SubmissionDiff({ diff }: { diff: Diff }) {
   const scroll = useRef<HTMLDivElement>(null)
-  const [current, setCurrent] = useState(0)
+  // 제출 건마다 새로 그린다(key). 첫 제출은 변경 표시 없이 전체만 보여 주므로 첫 변경으로 옮기지 않는다.
+  const { current, go, move } = useScrollNav(scroll, '[data-change]', diff.first ? null : 'changes')
   const total = diff.added + diff.deleted
   const rowsOf = new Map(diff.groups.map(({ group, rows }) => [group, rows]))
-
-  function move(step: number) {
-    const rows = scroll.current?.querySelectorAll<HTMLElement>('[data-change]') ?? []
-    if (!rows.length) return
-    go((current + step + rows.length) % rows.length)
-  }
-  function go(index: number) {
-    const rows = scroll.current?.querySelectorAll<HTMLElement>('[data-change]') ?? []
-    if (!rows[index]) return
-    setCurrent(index)
-    rows[index].scrollIntoView({ block: 'center', behavior: 'smooth' })
-  }
 
   return (
     <div className={`${styles.diff} ${diff.first ? styles.firstDiff : ''}`}>
