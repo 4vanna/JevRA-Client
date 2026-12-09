@@ -6,6 +6,8 @@ interface AuthContextType {
   user: User | null
   /** 실패하면 ApiError 또는 NetworkError를 던진다. */
   login: (email: string, password: string) => Promise<User>
+  /** Slack 이 돌려보낸 콜백 주소로 로그인. 실패하면 ApiError 또는 NetworkError */
+  loginWithSlack: (callbackUrl: string) => Promise<User>
   logout: () => Promise<void>
 }
 
@@ -32,12 +34,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(found)
     return found
   }
+  const loginWithSlack = async (callbackUrl: string) => {
+    const found = await authService.loginWithSlack(callbackUrl)
+    setUser(found)
+    return found
+  }
   const logout = async () => {
     await authService.logout()
     setUser(null)
   }
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider value={{ user, login, loginWithSlack, logout }}>
       {restoring ? <p role="status">로그인 상태를 확인하는 중…</p> : children}
     </AuthContext.Provider>
   )

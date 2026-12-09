@@ -178,6 +178,24 @@ npm test
 
 빌드 결과는 `web/dist`에 생성됩니다.
 
+## 배포 앱 패키징
+
+JevRA는 Electron 앱으로만 배포합니다. 배포 빌드(`web/dist`)를 브라우저로 열면 앱 대신 "JevRA 데스크톱 앱에서 이용해 주세요" 안내만 보입니다(`npm run dev`·`dev:mock`은 브라우저에서도 열립니다).
+
+```bash
+cd web
+npm run dist   # 빌드 후 web/release에 macOS dmg(현재 PC 아키텍처) 생성
+```
+
+변조·디버깅 방지 설정은 `web/package.json`의 `build`에 있습니다.
+
+- 앱 코드는 `app.asar` 하나로 묶고, 실행할 때 해시를 검사해 파일이 바뀌면 실행되지 않습니다.
+- Electron Fuses: `ELECTRON_RUN_AS_NODE`·`NODE_OPTIONS`·`--inspect`를 무시하고 asar 밖의 코드는 읽지 않습니다. 쿠키는 OS 키로 암호화합니다.
+- `--remote-debugging-port`·`--remote-debugging-pipe`로 실행하면 바로 종료합니다(`web/electron/main.ts`).
+- 소스맵은 만들지 않습니다.
+
+현재 macOS는 ad-hoc 서명(`identity: "-"`)이라 다른 PC에서 열면 Gatekeeper 경고가 뜨고, 앱 아이콘은 기본 Electron 아이콘입니다(512×512 이상 원본 필요). 정식 배포 전에 Apple Developer ID 서명·공증과 Windows 코드 서명 인증서를 넣어야 합니다.
+
 ## Docker 이미지 빌드
 
 저장소 최상위 폴더에서 실행합니다.

@@ -1,4 +1,4 @@
-import { USE_MOCK_AUTH } from '../config/api'
+import { API_BASE_URL, USE_MOCK_AUTH } from '../config/api'
 import { login as mockLogin } from '../mock/auth'
 import type { User } from '../types'
 import { fromServerRole } from '../domain/users'
@@ -27,15 +27,48 @@ export async function login(email: string, password: string): Promise<User> {
   return user
 }
 
-/** 가입할 수 있는 회사 이메일(sk.com)인지. 서버도 같은 규칙으로 다시 확인한다. */
-export const isCompanyEmail = (email: string) => /^[^\s@]+@sk\.com$/i.test(email.trim())
+// ---- Slack 로그인 (서버 README "Slack 로그인 연동", JevRA-Server #166·#175). HR이 미리 등록한 계정만 로그인된다 ----
+export type SlackConfig = { enabled: boolean; clientId: string | null; teamId: string | null }
+const SLACK_PENDING = 'jevra.slack.pending'   // 인가 화면을 연 요청의 state·nonce·redirectUri (콜백에서 한 번 쓰고 지움)
+export const SLACK_CALLBACK = '/auth/slack/callback'
 
-/** 회원가입. 서버는 role이 필수라 항상 팀원(EMPLOYEE)으로 가입하며, 권한 변경은 HR이 사용자 관리에서 한다. 이미 가입된 이메일이면 ApiError(409) */
-export async function signup(form: { name: string; email: string; password: string }): Promise<void> {
-  if (USE_MOCK_AUTH) return // 테스트 로그인은 정해진 계정만 쓰므로 가입한 계정으로는 로그인할 수 없다.
-  await apiFetch<UserResponse>('/api/v1/auth/signup', {
-    method: 'POST', auth: false, body: { name: form.name.trim(), email: form.email.trim(), password: form.password, role: 'EMPLOYEE' },
+/** Electron 앱은 인가 창의 리다이렉트를 앱이 가로챈다 (electron/main.ts) */
+export const isElectron = () => typeof navigator !== 'undefined' && navigator.userAgent.includes('Electron')
+
+/** 서버에 Slack 로그인이 켜져 있으면 설정, 아니면(꺼짐·목업·연결 실패) null → 버튼을 숨긴다 */
+export async function getSlackConfig(): Promise<SlackConfig | null> {
+  if (USE_MOCK_AUTH) return null
+  const config = await apiFetch<SlackConfig>('/api/v1/auth/slack/config', { auth: false }).catch(() => null)
+  return config?.enabled && config.clientId ? config : null
+}
+
+/** 돌아올 주소. 서버·Slack App 양쪽에 등록된 값이어야 한다. Electron = 서버 도메인(가로채서 실제로 열지 않음), 웹 = 이 개발 서버 */
+export const slackRedirectUri = () => `${isElectron() ? API_BASE_URL : location.origin}${SLACK_CALLBACK}`
+
+/** Slack 인가 화면 주소. state·nonce 를 새로 만들어 보관한다 */
+export function slackAuthorizeUrl(config: SlackConfig, redirectUri: string): string {
+  const state = crypto.randomUUID(), nonce = crypto.randomUUID()
+  sessionStorage.setItem(SLACK_PENDING, JSON.stringify({ state, nonce, redirectUri }))
+  const query = new URLSearchParams({ response_type: 'code', scope: 'openid email profile', client_id: config.clientId!,
+    redirect_uri: redirectUri, state, nonce, ...(config.teamId ? { team: config.teamId } : {}) })
+  return `https://slack.com/openid/connect/authorize?${query}`
+}
+
+/** Slack 이 돌려보낸 콜백 주소 → 토큰 발급. state 가 보관한 값과 다르면 서버에 보내지 않는다.
+ *  서버 오류: 400 등록 안 된 redirectUri · 401 잘못된 code·nonce·비활성 계정 · 403 다른 워크스페이스·미등록 이메일 · 409 다른 Slack 계정과 연결됨 · 503 미설정 */
+export async function loginWithSlack(callbackUrl: string): Promise<User> {
+  const params = new URL(callbackUrl).searchParams
+  const saved = JSON.parse(sessionStorage.getItem(SLACK_PENDING) ?? 'null') as { state: string; nonce: string; redirectUri: string } | null
+  sessionStorage.removeItem(SLACK_PENDING)
+  if (params.get('error')) throw new ApiError(401, 'Slack 로그인이 취소되었습니다.')
+  const code = params.get('code')
+  if (!saved || !code || params.get('state') !== saved.state) throw new ApiError(401, 'Slack 로그인 요청이 만료되었습니다. 다시 시도해 주세요.')
+  const tokens = await apiFetch<TokenResponse>('/api/v1/auth/slack', {
+    method: 'POST', auth: false, body: { code, redirectUri: saved.redirectUri, nonce: saved.nonce },
   })
+  const user = toUser(tokens.user)
+  startSession(tokens)
+  return user
 }
 
 /** 이 기기에서는 항상 로그아웃한다. 서버에 연결하지 못하면 서버의 Refresh 토큰은 만료될 때까지 남는다. */
