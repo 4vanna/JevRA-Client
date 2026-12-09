@@ -196,7 +196,7 @@ export async function submitReview(id: string, input: ReviewInput, loaded?: Revi
     return id
   }
   const item = loaded ?? await getReview(id)
-  if (!item) throw new ReviewConflictError('검토 항목을 찾을 수 없어요. 목록을 새로 불러왔어요.')
+  if (!item) throw new ReviewConflictError('검토 항목을 찾을 수 없어요. 목록을 새로 불러와 확인해 주세요.')
   reviewAction(item, input)   // 사유 필수 등 화면 규칙을 서버에 보내기 전에 한 번 더 확인한다.
   const action = serverReviewAction(item, input)
   // 서버는 OVERRIDE·EXCLUDE에 사유를 꼭 받는다. 방금 등록한 표준에 연결할 때는 사유를 따로 받지 않아 채워 보낸다.
@@ -212,7 +212,7 @@ export async function submitReview(id: string, input: ReviewInput, loaded?: Revi
     return `d:${saved.decisionId}`
   } catch (error) {
     if (error instanceof ApiError && error.code && CONFLICTS.includes(error.code)) {
-      throw new ReviewConflictError('다른 HR이 먼저 판정한 항목이에요. 목록을 새로 불러왔어요.', { cause: error })
+      throw new ReviewConflictError('다른 HR이 먼저 판정한 항목이에요. 목록을 새로 불러와 확인해 주세요.', { cause: error })
     }
     throw error
   }

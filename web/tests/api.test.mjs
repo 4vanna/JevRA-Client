@@ -1586,7 +1586,7 @@ test('judgments go to the group or the single review with the right action, and 
   assert.equal(await reviews.submitReview('d:dl-9', { decision: 'exclude', standardId: null, note: '회사 이름이 아님', actor: 'HR' }, single), 'd:dl-10')
   assert.deepEqual(server.calls.at(-1).data, { action: 'EXCLUDE', reason: '회사 이름이 아님' })
   server.resolve = () => json(409, { status: 409, detail: '다른 사용자가 이미 묶음을 수정했습니다.', code: 'REVIEW_CLUSTER_VERSION_CONFLICT', currentVersion: 5 })
-  await assert.rejects(reviews.submitReview('c:rc-1', review, group), { name: 'ReviewConflictError', message: '다른 HR이 먼저 판정한 항목이에요. 목록을 새로 불러왔어요.' })
+  await assert.rejects(reviews.submitReview('c:rc-1', review, group), { name: 'ReviewConflictError', message: '다른 HR이 먼저 판정한 항목이에요. 목록을 새로 불러와 확인해 주세요.' })
   server.review = () => json(409, { status: 409, detail: '이미 후속 판정으로 대체된 판정입니다.', code: 'DECISION_ALREADY_SUPERSEDED' })
   await assert.rejects(reviews.submitReview('d:dl-9', { ...review, standardId: 'C02' }, single), { name: 'ReviewConflictError' })
 })
