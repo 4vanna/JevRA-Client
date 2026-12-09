@@ -460,6 +460,17 @@ export async function techCategories(): Promise<Map<string, string>> {
     ...memberSkills.map(x => [x.standardId, categoryOfMemberSkill(attr(x, 'category'))] as const)])
 }
 
+/** 보유기술 표준 ID(MS…) → 연결된 표준 기술 ID(S…). 표준 항목에 standardSkillId가 있는 항목만 담는다. */
+export async function memberSkillStandards(): Promise<Map<string, string>> {
+  const memberSkills = await allStandards('MEMBER_SKILL')
+  const map = new Map<string, string>()
+  for (const item of memberSkills) {
+    const stdId = attr(item, 'standardSkillId').trim()
+    if (stdId) map.set(item.standardId, stdId)
+  }
+  return map
+}
+
 /** 프로젝트 → 고객사 (배경 그래프의 프로젝트─고객사 선) */
 export function clientsOfProjects(std: Std): Map<string, { id: string; label: string }> {
   const map = new Map<string, { id: string; label: string }>()

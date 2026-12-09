@@ -1696,3 +1696,156 @@ test('recommendation evidence is found in the original: project rows by source r
   assert.deepEqual(plain((await profiles.getEvidenceLines('V174', { markdown: lines.join('\n'), fileId: null }, [skill, client])).map(item => item.line)), [14, 20])
   assert.equal(server.calls.length, before)
 })
+
+test('issue #120 QA fixes: table last-row highlight, detail-fetch fallback, standard skill linking, follow-up filter restoration, isolated person recovery, and compare raw evidence', async () => {
+  const { server, chat, profiles, domain } = await loggedIn()
+  const evidence = domain('evidence')
+
+  // 1) 표 마지막 줄(바로 아래 빈 줄 · 파일 끝)도 하이라이트 대상에 포함 (#120-4)
+  const mdLastRow = [
+    '## 보유기술 [skills]',
+    '| 보유 기술 | 숙련도 |',
+    '| --- | --- |',
+    '| Python | 중 |',
+    '| Java | 상 |',
+    '',
+    '## 직무 및 스킬셋 [jobs]',
+    '| 직무 | 직무등급 | 스킬셋 | 스킬셋 수준 | 직무별 경력 |',
+    '| --- | --- | --- | --- | --- |',
+    '| Architect | Expert | Software Architect | Lv.2 | 12년 0개월 |',
+  ].join('\n')
+  const skillTarget = { kind: '기술', label: 'Java', projectIds: [], names: ['Java'] }
+  const ssTarget = { kind: '스킬셋', label: 'Software Architect', projectIds: [], names: ['Software Architect'] }
+  const foundLast = evidence.nameLines(mdLastRow, [skillTarget, ssTarget])
+  assert.equal(foundLast.has(5), true)   // 표 바로 아래 빈 줄이 있어도 마지막 행(5줄) 매칭
+  assert.equal(foundLast.has(10), true)  // 파일 끝 마지막 행(10줄) 매칭
+
+  // 2) 구성원 상세 조회(/api/v1/employees/{id}) 실패 시에도 원문 이름 근거는 유지하고 실패 여부만 표시 (#120-3)
+  server.route = ({ pathname }) => {
+    if (pathname === '/api/v1/employees/V174') return problem(500, '상세 조회 오류')
+  }
+  const partial = await profiles.getEvidenceResult('V174', { markdown: mdLastRow, fileId: 'file-1' }, [
+    { kind: '기술', label: 'Java', projectIds: ['P0487'], names: ['Java'] },
+  ])
+  assert.equal(partial.projectLookupFailed, true)
+  assert.deepEqual(plain(partial.lines.map(x => x.line)), [5])
+
+  // 3) 성장 비교 원문 근거 추출 (스킬셋 수준 + 보유기술 숙련도/전체 경력/프로젝트)
+  const mdCompare = [
+    '## 프로필 [profile]',
+    '| 전체 경력 | 근속연수 |',
+    '| --- | --- |',
+    '| 8년 6개월 | 4년 2개월 |',
+    '',
+    mdLastRow,
+    '',
+    '## 프로젝트 수행이력 [projects]',
+    '| 프로젝트명 | 프로젝트 사용 기술 |',
+    '| --- | --- |',
+    '| 차세대 결제 | Java, Spring |',
+  ].join('\n')
+  const ssEv = evidence.extractCompareEvidence(mdCompare, { basis: 'SKILLSET', name: 'Software Architect', job: 'Architect' })
+  assert.equal(ssEv.length, 1)
+  assert.equal(ssEv[0].section, '직무 및 스킬셋')
+  assert.ok(ssEv[0].pairs.some(p => p.label === '스킬셋 수준' && p.value === 'Lv.2'))
+  const skEv = evidence.extractCompareEvidence(mdCompare, { basis: 'MEMBER_SKILL', name: 'Java 숙련도' })
+  assert.deepEqual(plain(skEv.map(x => x.section)), ['보유기술', '프로필', '프로젝트 수행이력'])
+
+  // 3-1) Java 비교 근거에 JavaScript가 부분 문자열로 섞이지 않으며, 정확한 일치를 보조 매칭보다 우선한다 (PR #126 리뷰)
+  const mdJavaJs = [
+    '## 보유기술 [skills]',
+    '| 보유 기술 | 숙련도 |',
+    '| --- | --- |',
+    '| Java | 하 |',
+    '| JavaScript | 상 |',
+    '| Java 개발 | 중 |',
+    '| Linux 운영 | 상 |',
+  ].join('\n')
+  const javaOnly = evidence.extractCompareEvidence(mdJavaJs, { basis: 'MEMBER_SKILL', name: 'Java' })
+  assert.deepEqual(plain(javaOnly.map(x => x.line)), [4])
+  const linuxLoose = evidence.extractCompareEvidence(mdJavaJs, { basis: 'MEMBER_SKILL', name: 'Linux' })
+  assert.deepEqual(plain(linuxLoose.map(x => x.line)), [7])
+  const noJsLeak = evidence.extractCompareEvidence('## 보유기술 [skills]\n| 보유 기술 | 숙련도 |\n| --- | --- |\n| JavaScript | 상 |\n', { basis: 'MEMBER_SKILL', name: 'Java' })
+  assert.deepEqual(plain(noJsLeak.map(x => x.line)), [])
+
+  // 4) 표준 기준으로 연결선 판단 (#120-2): 보유기술 이름("Linux 운영")이 표준 이름("Linux")과 달라도 standardSkillId로 선을 잇는다
+  server.route = ({ pathname, query, data }) => {
+    if (pathname === '/api/v1/standard-entities' && query.type === 'MEMBER_SKILL') {
+      return json(200, {
+        items: [
+          { standardId: 'MS003', name: 'Linux 운영', attributes: { category: '인프라', standardSkillId: 'S270' } },
+          { standardId: 'MS004', name: 'JavaScript', attributes: { category: '프론트', standardSkillId: 'S003' } },
+        ],
+        page: 0, size: 100, totalElements: 2,
+      })
+    }
+    if (pathname === '/api/v1/chat' && data.question === 'std_skill_link') {
+      return json(200, {
+        type: 'answer', status: 'OK',
+        query: { intent: 'employee_search', branch: 'people', view: 'graph', filters: { skillIds: ['S270', 'S001'] } },
+        resolved: [
+          { text: 'Linux', field: 'skillIds', standardIds: ['S270'], status: 'linked', name: 'Linux' },
+          { text: 'Java', field: 'skillIds', standardIds: ['S001'], status: 'linked', name: 'Java' },
+        ],
+        results: [
+          { employeeId: 'V026', name: '김철수', careerYears: 10, memberSkillIds: ['MS003', 'MS004'], projects: [] },
+        ],
+        names: { S270: 'Linux', S001: 'Java', MS003: 'Linux 운영', MS004: 'JavaScript' },
+      })
+    }
+    if (pathname === '/api/v1/chat' && data.question === 'followup_filters') {
+      return json(200, {
+        type: 'answer', status: 'OK',
+        query: { intent: 'employee_search', branch: 'people', view: 'graph', filters: { skillIds: ['S001'], clientIds: ['C02'], minCareerYears: 5 } },
+        resolved: [
+          { text: '경력 5년 이상', field: 'minCareerYears', standardIds: [], status: 'linked', name: '경력 5년 이상' },
+        ],
+        results: [
+          { employeeId: 'V010', name: '김이박', careerYears: 10, memberSkillIds: ['MS001'], projects: [{ projectId: 'P0010', name: 'SKT 코어', start: '2025-01', end: null, roleIds: ['R07'], skillIds: ['S001'], clientIds: ['C02'] }] },
+        ],
+        score: {
+          conditions: [
+            { key: 'c0', label: 'Java', kind: '기술', field: 'skillIds', ids: ['S001'] },
+            { key: 'c1', label: 'SK텔레콤', kind: '고객사', field: 'clientIds', ids: ['C02'] },
+            { key: 'c2', label: '경력 5년 이상', kind: '경력', field: 'minCareerYears', ids: [] },
+          ],
+          rows: [{ employeeId: 'V010', rank: 1, recommended: true, recommend: 0.9, scores: { c0: 0.9, c1: 0.8, c2: 1 } }],
+          axes: ['c0', 'c1'],
+        },
+        names: { S001: 'Java', C02: 'SK텔레콤', MS001: 'Java' },
+      })
+    }
+    if (pathname === '/api/v1/chat' && data.question === 'isolated_person') {
+      return json(200, {
+        type: 'answer', status: 'OK',
+        query: { intent: 'employee_detail', branch: 'people', view: 'graph', expand: ['role'], filters: {}, target: { employeeName: 'V026' } },
+        resolved: [{ text: 'V026', field: 'employeeName', standardIds: [], status: 'name', name: '김철수' }],
+        results: [{ employeeId: 'V026', name: '김철수', careerYears: 10, memberSkillIds: [], projects: [] }],
+        graph: { nodes: [], edges: [] },
+        names: {},
+      })
+    }
+  }
+
+  const conv = chat.newConversation()
+  const linkedRes = await chat.askChat('std_skill_link', [], conv)
+  assert.ok(linkedRes.graph.edges.some(e => e.source === 'V026' && e.target === 'S270'))
+  assert.ok(!linkedRes.graph.edges.some(e => e.source === 'V026' && e.target === 'S001'))
+  assert.ok(linkedRes.reply.results[0].evidence[0].names.includes('Linux 운영'))
+
+  // 5) 이어 묻기에서 앞 질문의 기술·고객사 조건을 태그와 관계 그래프 조건 노드에 모두 복원 (#120-7)
+  const followUp = await chat.askChat('followup_filters', [], conv)
+  assert.ok(followUp.reply.resolved.some(r => r.field === 'skillIds' && r.name === 'Java'))
+  assert.ok(followUp.reply.resolved.some(r => r.field === 'clientIds' && r.name === 'SK텔레콤'))
+  assert.ok(followUp.reply.resolved.some(r => r.field === 'minCareerYears' && r.name === '경력 5년 이상'))
+  assert.ok(followUp.graph.nodes.some(n => n.id === 'S001' && n.role === 'condition'))
+  assert.ok(followUp.graph.nodes.some(n => n.id === 'C02' && n.role === 'condition'))
+  assert.ok(followUp.graph.edges.some(e => e.source === 'V010' && e.target === 'S001'))
+  assert.ok(followUp.graph.edges.some(e => e.source === 'V010' && e.target === 'C02'))
+
+  // 6) 검색 후 구성원 더블 클릭 등에서 결과에 펼칠 정보가 비어 구성원이 고립되면 구성원 관계 API로 보충
+  const isolated = await chat.askChat('isolated_person', [], conv)
+  assert.ok(isolated.graph.nodes.length > 1)
+  assert.ok(isolated.graph.edges.some(e => e.source === 'V026'))
+  assert.ok(isolated.graph.nodes.some(n => n.id === 'P0079' && n.role === 'expand'))
+})

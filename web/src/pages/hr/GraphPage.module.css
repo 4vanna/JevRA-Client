@@ -150,29 +150,25 @@
 .cv .field + .std { margin-top: 8px; }
 .cv .field b { display: inline; }
 
-/* 연차별 스킬셋 수준 산점도 */
-.bot:has(.lvChart) { max-width: 100%; }
-.lvChart { margin: 4px 0 0; }
-.lvChart svg { display: block; width: 100%; height: auto; overflow: visible; }
-.lvGrid { stroke: var(--line); stroke-width: 1; }
-.lvBand { fill: rgb(48 51 47 / .06); }
-.lvTickY, .lvTickX, .lvAxis { fill: var(--mute); font-size: 10px; font-variant-numeric: tabular-nums; }
-.lvTickY { text-anchor: end; dominant-baseline: middle; }
-.lvTickX { text-anchor: middle; }
-.lvAxis { text-anchor: end; }
-.lvDot { fill: #9aa09a; fill-opacity: .7; stroke: var(--card); stroke-width: 1; cursor: default; transition: r 120ms ease; }
-.lvDot:hover { fill-opacity: 1; }
-.lvMean { fill: none; stroke: #30332f; stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-.lvMe { fill: #dc2626; stroke: var(--card); stroke-width: 2; }
-.lvChart figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 6px; font-size: 11px; color: var(--mute); }
-.lvChart figcaption span { display: inline-flex; align-items: center; gap: 5px; }
-.lvKeyDot, .lvKeyMe { width: 8px; height: 8px; border-radius: 50%; background: #9aa09a; }
-.lvKeyMe { background: #dc2626; }
-.lvKeyMean { width: 14px; border-top: 2px dashed #30332f; }
-.lvTip { flex: 1 0 100%; display: block !important; margin-left: 0; color: var(--ink); font-variant-numeric: tabular-nums; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+/* 성장 비교 원문 산정 근거 (왼쪽은 산점도, 오른쪽 채팅은 원문 근거) */
 .lvVerdict { margin: 0 0 6px !important; font-weight: 700; font-size: 13px; }
 .lvVerdict[data-tone='low'] { color: #b91c1c; }
 .lvVerdict[data-tone='high'] { color: #1a7f37; }
+.lvEvidence { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.lvEvidenceHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lvEvidenceHead h4 { margin: 0; font-size: 11px; font-weight: 700; color: var(--mute); letter-spacing: .02em; }
+.lvEvidenceBtn { padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); font-size: 11px; cursor: pointer; }
+.lvEvidenceBtn:hover { border-color: #86c79a; background: #f4fbf6; }
+.lvEvidenceEmpty { margin: 0 !important; font-size: 12px; color: var(--mute); line-height: 17px; }
+.lvEvidenceList { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.lvEvidenceItem { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 12px; line-height: 17px; }
+.lvEvidenceMeta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 11px; color: var(--mute); }
+.lvEvidenceMeta strong { color: var(--ink); font-weight: 600; }
+.lvEvidencePairs { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; }
+.lvEvidencePairs > div { display: contents; }
+.lvEvidencePairs dt { color: var(--mute); font-size: 11px; white-space: nowrap; }
+.lvEvidencePairs dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.lvEvidenceText { margin: 0 !important; color: var(--ink); overflow-wrap: anywhere; }
 
 
 /* 챗봇 응답: 결과(사람) 목록 · 되묻기 보기 · 집계 막대 */

@@ -6,7 +6,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProper
 import { markdownLines, type EvidenceTarget } from '../domain/evidence'
 import { useScrollNav } from '../hooks/useScrollNav'
 import { useServiceQuery } from '../hooks/useServiceQuery'
-import { getEvidenceLines, getProfileMarkdown } from '../services/profiles'
+import { getEvidenceResult, getProfileMarkdown } from '../services/profiles'
 import { ScrollMarks } from './ScrollMarks'
 import styles from './ProfileMarkdown.module.css'
 
@@ -98,9 +98,13 @@ function renderMarkdown(md: string, marks?: Marks): ReactNode[] {
 export function ProfileMarkdown({ id, fallback, evidence }: { id: string; fallback: ReactNode; evidence?: EvidenceTarget[] }) {
   const query = useServiceQuery(useCallback(() => getProfileMarkdown(id), [id]))
   const profile = query.data
-  const found = useServiceQuery(useCallback(async () => profile && evidence?.length ? getEvidenceLines(id, profile, evidence) : [], [id, profile, evidence]))
+  const found = useServiceQuery(useCallback(
+    async () => profile && evidence?.length ? getEvidenceResult(id, profile, evidence) : { lines: [], projectLookupFailed: false },
+    [id, profile, evidence],
+  ))
   const box = useRef<HTMLDivElement>(null)
-  const lines = useMemo(() => found.data ?? [], [found.data])
+  const lines = useMemo(() => found.data?.lines ?? [], [found.data])
+  const projectLookupFailed = Boolean(found.data?.projectLookupFailed || found.error)
   // 근거 줄을 찾으면 첫 번째 근거로 바로 옮긴다
   const { current, go, move } = useScrollNav(box, '[data-evidence]', lines)
   // 원문 상자는 크게 보기 패널에 남은 높이에 맞춘다. 넘치면 바깥 패널까지 스크롤돼 스크롤이 두 겹이 된다.
@@ -148,7 +152,9 @@ export function ProfileMarkdown({ id, fallback, evidence }: { id: string; fallba
         </span>}
       </div>
       {found.loading && <p role="status" className="small muted">추천 근거를 원문에서 찾는 중…</p>}
-      {!found.loading && !lines.length && <p className="small muted">원문에서 추천 근거 줄을 찾지 못해 원문만 보여 드려요.</p>}
+      {!found.loading && projectLookupFailed && lines.length > 0 && <p className="small muted">구성원 상세 조회에 실패해 원문에서 찾은 근거만 표시했어요.</p>}
+      {!found.loading && projectLookupFailed && !lines.length && <p className="small muted">구성원 상세 조회에 실패해 원문만 보여 드려요.</p>}
+      {!found.loading && !projectLookupFailed && !lines.length && <p className="small muted">원문에서 추천 근거 줄을 찾지 못해 원문만 보여 드려요.</p>}
       <div className={styles.area}>
         <div ref={box} className={styles.scroll} style={{ ...S.doc, maxHeight: fit }} tabIndex={0} aria-label="경력 기술서 원문">{doc}</div>
         <ScrollMarks scroll={box} selector="[data-evidence]" label="추천 근거 위치" markLabel={index => `근거 ${index + 1}로 이동`}

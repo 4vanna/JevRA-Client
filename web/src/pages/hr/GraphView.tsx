@@ -20,7 +20,7 @@ export type Reply = {
   recommend?: string   // 추천 1명 (산점도 ◆, 카드 '추천')
   score?: Score        // AI 조건별 평가 (룰베이스 축 값: 순위·근거·산점도 축·안내)
   aggregates?: { kind: string; field: string; name: string; items: { id: string; label: string; n: number; pct: number; group?: string }[] }[]
-  compare?: { basis?: CompareBasis; skillset: { id: string; name: string; job: string }; target: Holder; holders: Holder[]; average?: CompareAverage }
+  compare?: { basis?: CompareBasis; skillset: { id: string; name: string; job: string }; target: Holder; holders: Holder[]; average?: CompareAverage; evidenceNames?: string[] }
   compareNotice?: string
 }
 
@@ -121,7 +121,7 @@ export function ReplyCard({ r, sel, onSelect, onExpand, onOption }: {
     const hs = hasSelf
       ? r.compare.holders.map(h => h.id === t.id ? t : h)
       : [...r.compare.holders, t]
-    return levelResult(r.compare.skillset, t, hs, r.compare.basis ?? 'SKILLSET', r.compare.average ?? null)
+    return levelResult(r.compare.skillset, t, hs, r.compare.basis ?? 'SKILLSET', r.compare.average ?? null, r.compare.evidenceNames)
   })()
   const hasUnapplied = (r.unapplied?.length ?? 0) > 0 || (r.resolved?.some(x => x.status === 'unresolved') ?? false)
   const showBanner = Boolean(r.message && (hasUnapplied || (isAggregateView && !hasAggregates) || (!results.length && !hasAggregates && !lv && !r.compareNotice)))
@@ -143,7 +143,7 @@ export function ReplyCard({ r, sel, onSelect, onExpand, onOption }: {
       )}
       {showBanner && <p className={styles.chatNotice}>{r.message}</p>}
       {r.compareNotice && <p className={styles.chatNotice}>{r.compareNotice}</p>}
-      {lv && <LevelAnswer r={lv} />}
+      {lv && <LevelAnswer r={lv} onExpand={onExpand} />}
       {aggregates.map(ag => (
         <section key={ag.kind} className={styles.block}>
           <h4>{r.total}명의 {ag.name} 분포{ag.field && ` · 막대를 누르면 그 ${ag.name}를 가진 사람`}</h4>

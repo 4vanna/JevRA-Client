@@ -1,7 +1,9 @@
 // 챗봇 질문 → 서버 POST /api/v1/chat (공개 응답: answer · clarify · notice)
 // → 안쪽 모양(Answer: ai · details · names · score · evidence · compare · distribution)으로 옮긴 뒤
 //   그래프 화면의 응답 모양(Reply)과 iframe 그래프(조건·결과·펼친 정보 노드·산점도)로 바꿈
+import { USE_MOCK_AUTH } from '../config/api'
 import { apiFetch } from './api'
+import { loadPersonRelations, memberSkillStandards } from './graph'
 import { getStandards } from './standards'
 import type { Reply } from '../pages/hr/GraphView'
 import type { CompareAverage, CompareBasis, Holder, Metrics, Person } from '../pages/hr/skillLevelData'
@@ -282,6 +284,107 @@ const uniq = <T,>(xs: T[]) => [...new Set(xs)]
 
 const EXTRA_CHIP_FIELDS = new Set(['minCareerYears', 'maxCareerYears', 'availability', 'period', 'projectStatus'])
 
+function formatFilterChip(field: string, value: unknown): string | null {
+  if (value == null) return null
+  if (field === 'minCareerYears' && typeof value === 'number' && Number.isFinite(value)) return `경력 ${value}년 이상`
+  if (field === 'maxCareerYears' && typeof value === 'number' && Number.isFinite(value)) return `경력 ${value}년 이하`
+  if (field === 'projectStatus') {
+    if (value === 'ongoing') return '진행 중 프로젝트'
+    if (value === 'ended') return '종료 프로젝트'
+    return typeof value === 'string' && value.trim() ? value.trim() : null
+  }
+  if (field === 'availability' || field === 'period') {
+    if (typeof value === 'string' && value.trim()) return field === 'availability' ? `${value.trim()} 투입 가능` : value.trim()
+    if (typeof value === 'object') {
+      const { from, to } = value as { from?: unknown; to?: unknown }
+      const f = typeof from === 'string' ? from.trim() : ''
+      const t = typeof to === 'string' ? to.trim() : ''
+      const range = f && t && f !== t ? `${f}~${t}` : (f || t)
+      if (!range) return null
+      return field === 'availability' ? `${range} 투입 가능` : range
+    }
+  }
+  return null
+}
+
+/**
+ * 이어 묻기에서 앞 질문의 조건이 resolved에서 빠져도, 실제 검색에 적용된 score.conditions · query.filters로 복원한다.
+ * 화면 조건 태그(reply.resolved)와 관계 그래프 조건 노드(conds)·근거 하이라이트가 같은 전체 조건을 쓰도록 맞춘다.
+ */
+function restoreResolved(
+  resolved: Resolved[],
+  filters: Record<string, unknown> | undefined,
+  score: Score | undefined,
+  names: Record<string, string>,
+  details: Detail[] | undefined,
+  refProj: string | null,
+): Resolved[] {
+  const out: Resolved[] = [...resolved]
+  const covered = new Set<string>()
+  const seenExtra = new Set<string>()
+  for (const r of resolved) {
+    if (!r.field) continue
+    if (EXTRA_CHIP_FIELDS.has(r.field)) seenExtra.add(r.field)
+    if (r.status === 'linked') {
+      for (const id of r.standardIds) covered.add(`${r.field}:${id}`)
+    }
+  }
+  const labelOf = (id: string) =>
+    names[id]
+    ?? details?.flatMap(d => d.projects).find(p => p.projectId === id)?.name
+    ?? details?.flatMap(d => d.skills).find(s => s.skillId === id)?.name
+    ?? id
+
+  // 1) score.conditions에 있는 표준 ID 조건 복원 (여러 ID가 하나의 조건으로 묶인 경우 label을 유지)
+  for (const c of score?.conditions ?? []) {
+    if (!c.field || !(c.field in KIND) || !c.ids?.length) continue
+    const missing = c.ids.filter(id => !(c.field === 'projectIds' && refProj && id === refProj) && !covered.has(`${c.field}:${id}`))
+    if (!missing.length) continue
+    for (const id of missing) covered.add(`${c.field}:${id}`)
+    const itemNames = missing.map(id => names[id] ?? (missing.length === 1 && c.label ? c.label : labelOf(id)))
+    out.push({
+      text: c.label || itemNames[0],
+      field: c.field,
+      standardIds: missing,
+      status: 'linked',
+      name: missing.length > 1 ? itemNames.join(', ') : itemNames[0],
+      names: itemNames,
+    })
+  }
+
+  // 2) query.filters에 남아 있는 표준 ID 조건 복원 (기술·고객사·도메인·역할·직무·스킬셋·프로젝트·팀 등)
+  const f = filters ?? {}
+  for (const field of Object.keys(KIND)) {
+    if (field === 'similarToProjectId') continue
+    const raw = f[field]
+    if (!Array.isArray(raw)) continue
+    const ids = raw.filter((x): x is string => typeof x === 'string' && x.length > 0)
+    for (const id of ids) {
+      if (field === 'projectIds' && refProj && id === refProj) continue
+      if (covered.has(`${field}:${id}`)) continue
+      covered.add(`${field}:${id}`)
+      const label = labelOf(id)
+      out.push({ text: label, field, standardIds: [id], status: 'linked', name: label, names: [label] })
+    }
+  }
+
+  // 3) 비-ID 조건(경력·투입 시기·기간·프로젝트 상태): score.conditions 우선, 없으면 query.filters로 보충
+  for (const c of score?.conditions ?? []) {
+    if (c.field && EXTRA_CHIP_FIELDS.has(c.field) && !seenExtra.has(c.field)) {
+      seenExtra.add(c.field)
+      out.push({ text: c.label, field: c.field, standardIds: [], status: 'linked', name: c.label })
+    }
+  }
+  for (const field of EXTRA_CHIP_FIELDS) {
+    if (seenExtra.has(field) || !(field in f)) continue
+    const label = formatFilterChip(field, f[field])
+    if (!label) continue
+    seenExtra.add(field)
+    out.push({ text: label, field, standardIds: [], status: 'linked', name: label })
+  }
+  return out
+}
+
 function toReplyResolved(resolved: Resolved[], score?: Score): NonNullable<Reply['resolved']> {
   const base = resolved.map(r => ({
     text: r.text, field: r.field, status: r.status,
@@ -299,10 +402,21 @@ function toReplyResolved(resolved: Resolved[], score?: Score): NonNullable<Reply
   return base
 }
 
+/** 보유기술 이름이 표준 기술 이름과 다를 때("Linux 운영" vs "Linux") 단어 경계 기준으로 일치 여부를 판단한다. */
+function skillNameMatches(skillName: string, condLabel: string, family: boolean): boolean {
+  const n = skillName.toLowerCase().trim(), l = condLabel.toLowerCase().trim()
+  if (!n || !l) return false
+  if (family) return n.startsWith(l)
+  if (n === l) return true
+  if (n.startsWith(l) && /[\s/·(\-_,]/.test(n[l.length] ?? '')) return true
+  return n.split(/[\s/·(),_-]+/).includes(l)
+}
+
 function buildCompareFromServer(
   raw: ServerCompare,
   names: Record<string, string>,
   fallbackPerson?: Detail,
+  resolved: Resolved[] = [],
 ): { compare?: NonNullable<Reply['compare']>; notice?: string; graph: ChatGraph } {
   const none: ChatGraph = { nodes: [], edges: [] }
   if (raw.status === 'NOT_ENOUGH' || !raw.target || raw.target.years == null || raw.target.level == null) {
@@ -336,12 +450,20 @@ function buildCompareFromServer(
   const metrics = Object.fromEntries(allHolders.map(h => [h.id, { cmpX: h.years, cmpY: h.level }]))
   const extraPoints = allHolders.map(h => ({ id: h.id, label: h.anonymous ? '' : (h.name ?? h.id) }))
   const cleanName = ssName.replace(/ 숙련도$/, '')
+  const evidenceNames = uniq([
+    cleanName,
+    ssName,
+    ...resolved
+      .filter(r => r.field === (isSkill ? 'skillIds' : 'skillsetIds'))
+      .flatMap(r => [r.text, r.name ?? '', ...(r.names ?? [])]),
+    ...(isSkill ? (fallbackPerson?.skills ?? []).map(s => s.name ?? '').filter(n => skillNameMatches(n, cleanName, false)) : []),
+  ].map(s => s.trim()).filter(Boolean))
   const average: CompareAverage | undefined = raw.average && (raw.average.level != null || raw.average.years != null)
     ? { level: raw.average.level ?? null, years: raw.average.years ?? null }
     : undefined
   const hasMean = average?.years != null && average?.level != null
   return {
-    compare: { basis, skillset: { id: ssId, name: ssName, job: jobName }, target, holders: allHolders, average },
+    compare: { basis, skillset: { id: ssId, name: ssName, job: jobName }, target, holders: allHolders, average, evidenceNames },
     graph: {
       nodes: [{ id: target.id, type: 'person', label: target.name ?? target.id, role: 'result', rank: 1, rec: true }],
       edges: [], metrics, extraPoints, axes: ['cmpY', 'cmpX'],
@@ -392,7 +514,8 @@ export async function askChat(
 async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; graph: ChatGraph }> {
   const none: ChatGraph = { nodes: [], edges: [] }
   const names = a.names ?? {}, name = (id: string) => names[id] ?? id
-  const resolvedList = a.ai.resolved ?? []
+  const refProj = typeof a.ai.target?.similarToProjectId === 'string' && a.ai.target.similarToProjectId ? a.ai.target.similarToProjectId : null
+  const resolvedList = restoreResolved(a.ai.resolved ?? [], a.ai.filters, a.score, names, a.details, refProj)
   const conds = resolvedList.filter(r => r.status === 'linked' && r.field && KIND[r.field] && r.standardIds.length > 0)
   const review = a.ai.branch ? a.ai.branch === 'aggregate' : REVIEW.has(a.ai.intent ?? '') || !!a.distribution
   const expand = uniq((a.ai.expand ?? (review ? ['skill', 'role'] : [])).map(e => EXPAND[e]).filter(Boolean))
@@ -431,7 +554,7 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
 
   // 2) 서버 성장 비교(compare)가 온 경우 (OK · NOT_ENOUGH · 익명 보유자 포함)
   if (a.compare) {
-    const built = buildCompareFromServer(a.compare, names, a.details?.[0])
+    const built = buildCompareFromServer(a.compare, names, a.details?.[0], resolvedList)
     const reply: Reply = {
       type: 'query', label: '성장 확인', total: a.details?.length ?? 0, message: a.message ?? undefined, unapplied: a.unapplied,
       query: { searchType: a.ai.intent ?? 'growth_check', expand, view: 'compare', limit: a.ai.limit ?? 10 },
@@ -485,34 +608,74 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
   // 조건 ID 하나를 사람 하나가 만족한 근거 프로젝트 (기술·역할·프로젝트만 상세에서 보임)
   const basis = (d: Detail, field: string, id: string) => d.projects.filter(p =>
     field === 'skillIds' ? p.skillIds.includes(id) : field === 'roleIds' ? p.roleIds.includes(id) : field === 'projectIds' && p.projectId === id)
+  // 서버가 직접 내려준 그래프 선이 있으면 표준 기술 연결 판단에도 함께 참고한다
+  const bare = (id: string) => id.includes(':') ? id.slice(id.indexOf(':') + 1) : id
+  const serverEdgePairs = new Set<string>()
+  for (const se of a.serverGraph?.edges ?? []) {
+    if (!se.source || !se.target) continue
+    const s = bare(se.source), t = bare(se.target)
+    serverEdgePairs.add(`${s}->${t}`)
+    serverEdgePairs.add(`${t}->${s}`)
+  }
+  const unappliedFields = new Set((a.unapplied ?? []).map(u => u.field))
+  // 보유기술(MS…)만으로 검색된 구성원이 있을 때만 MEMBER_SKILL → standardSkillId 매핑을 지연 조회한다
+  const skillCondItems = conds.filter(c => c.field === 'skillIds')
+  const needMemberSkillMap = !USE_MOCK_AUTH && skillCondItems.some(c =>
+    details.some(d => d.skills.length > 0 && !c.standardIds.some(id => basis(d, 'skillIds', id).length) && !d.skills.some(s => c.standardIds.includes(s.skillId))),
+  )
+  const memberSkillToStd = needMemberSkillMap ? await memberSkillStandards().catch(() => new Map<string, string>()) : new Map<string, string>()
+
+  const holdsSkill = (d: Detail, ids: string[], labels: string[], family: boolean) => d.skills.some(s => {
+    if (ids.includes(s.skillId)) return true
+    const stdId = memberSkillToStd.get(s.skillId)
+    if (stdId) return ids.includes(stdId)
+    return labels.some(l => skillNameMatches(s.name ?? '', l, family))
+  })
   // 원문 근거 프로젝트: 위 basis 에 고객사·도메인 조건도 더한다 (그 고객사·도메인 프로젝트에 참여한 행)
   const evidenceOf = (p: Project, field: string, id: string) =>
     field === 'skillIds' ? p.skillIds.includes(id) : field === 'roleIds' ? p.roleIds.includes(id) : field === 'projectIds' ? p.projectId === id
       : field === 'clientIds' ? !!p.clientIds?.includes(id) : field === 'domainIds' && !!p.domainIds?.includes(id)
-  // 원문 근거 보유기술 이름: 조건의 표준 이름 + 그 이름(계열이면 질문 표현으로 시작)인 보유기술
+  // 원문 근거 보유기술 이름: 조건의 표준 이름 + 같은 표준 기술(standardSkillId)에 연결되었거나 이름이 일치하는 보유기술
   const skillNames = (d: Detail, c: Resolved) => {
-    const names = (c.names?.length ? c.names : c.name ? c.name.split(', ') : [c.text]).filter(Boolean)
-    const asked = names.map(n => n.toLowerCase()), family = c.standardIds.length > 1 ? c.text.toLowerCase() : null
-    const held = d.skills.map(s => s.name ?? '').filter(n => asked.includes(n.toLowerCase()) || (family && n.toLowerCase().startsWith(family)))
-    return uniq([...names, ...held])
+    const condNames = (c.names?.length ? c.names : c.name ? c.name.split(', ') : [c.text]).filter(Boolean)
+    const asked = condNames.map(n => n.toLowerCase()), family = c.standardIds.length > 1 ? c.text.toLowerCase() : null
+    const held = d.skills
+      .filter(s => {
+        if (c.standardIds.includes(s.skillId)) return true
+        const stdId = memberSkillToStd.get(s.skillId)
+        if (stdId) return c.standardIds.includes(stdId)
+        const n = (s.name ?? '').toLowerCase()
+        return asked.includes(n) || (!!family && n.startsWith(family))
+      })
+      .map(s => s.name ?? '')
+      .filter(Boolean)
+    return uniq([...condNames, ...held])
   }
   // 조건 노드: 표준 ID마다 하나. 단, 여러 ID로 풀린 기술(Spring 계열)은 질문 표현 하나로 (all = 그 노드가 대표하는 ID들)
   const condIds = conds.flatMap(c => {
     const field = c.field!
     if (c.vague) {   // 모호한 조건: 가상 노드 없이, 그 조건으로 찾은 실제 노드 중 후보와 이어진 것만 (프로젝트 이름 그대로)
-      const used = ['projectIds', 'skillIds'].includes(field) ? c.standardIds.filter(id => details.some(d => basis(d, field, id).length)) : c.standardIds
+      const used = ['projectIds', 'skillIds'].includes(field)
+        ? c.standardIds.filter(id => details.some(d => basis(d, field, id).length || (field === 'skillIds' && holdsSkill(d, [id], [name(id)], false))))
+        : c.standardIds
       const label = (id: string) => details.flatMap(d => d.projects).find(p => p.projectId === id)?.name ?? name(id)
-      return used.map(id => ({ field, id, label: label(id), all: [id], family: false }))
+      return used.map(id => ({ field, id, label: label(id), labels: [label(id)], all: [id], family: false, vague: true }))
     }
-    if (field === 'skillIds' && c.standardIds.length > 1) return [{ field, id: c.standardIds[0], label: c.text, all: c.standardIds, family: true }]   // 기술 계열: 노드 하나
+    if (field === 'skillIds' && c.standardIds.length > 1) {
+      const labels = uniq([c.text, ...(c.names ?? []), ...c.standardIds.map(name)].filter(Boolean))
+      return [{ field, id: c.standardIds[0], label: c.text, labels, all: c.standardIds, family: true, vague: false }]   // 기술 계열: 노드 하나
+    }
     const labels = c.names?.length ? c.names : (c.name ?? '').split(', ')   // 프로젝트는 ID마다 이름(names), 나머지는 이름을 쉼표로
-    return c.standardIds.map((id, i) => ({ field, id, label: labels[i] || id, all: [id], family: false }))
+    return c.standardIds.map((id, i) => ({ field, id, label: labels[i] || id, labels: uniq([labels[i] || id, name(id)].filter(Boolean)), all: [id], family: false, vague: false }))
   })
-  // 기술은 보유기술(HAS_SKILL)로만 가진 사람도 검색됨(사람 단위) → 보유기술 이름도 근거로. 계열은 이름이 그 말로 시작하면
-  const holds = (d: Detail, c: (typeof condIds)[number]) => c.field === 'skillIds' && d.skills.some(s => {
-    const n = (s.name ?? '').toLowerCase(), l = c.label.toLowerCase()
-    return c.family ? n.startsWith(l) : n === l
-  })
+  const skillCondCount = condIds.filter(c => c.field === 'skillIds').length
+  const askedSkillIds = asked('skillIds')
+  // 기술은 표준 매핑(standardSkillId)·보유기술 이름·서버 그래프 선·단일 적용 기술 조건으로 근거를 판단한다
+  const holds = (d: Detail, c: (typeof condIds)[number]) => c.field === 'skillIds' && (
+    holdsSkill(d, c.all, c.labels, c.family)
+    || c.all.some(id => serverEdgePairs.has(`${d.employeeId}->${id}`))
+    || (!c.vague && skillCondCount === 1 && !unappliedFields.has('skillIds') && c.all.some(id => askedSkillIds.includes(id)))
+  )
   const linked = (d: Detail, c: (typeof condIds)[number]) =>
     !['skillIds', 'roleIds', 'projectIds'].includes(c.field) || c.all.some(id => basis(d, c.field, id).length) || holds(d, c)
   const condLabels = new Set(condIds.map(c => c.label.toLowerCase()))
@@ -521,21 +684,29 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
   const evMap = new Map((a.evidence ?? []).map(e => [e.employeeId, e]))
 
   // 사람의 펼칠 정보 [노드 ID, 이름] (조건과 같은 이름은 빼서 같은 노드가 두 번 안 생기게)
-  const related = (d: Detail, kind: string): [string, string][] => {
+  const related = (d: Detail, kind: string, skipCondFilter = false): [string, string][] => {
     const ev = evMap.get(d.employeeId)
+    const keepLabel = ([, label]: [string, string]) => skipCondFilter || !condLabels.has(label.toLowerCase())
     if (ev?.nodes?.length) {
       const fromEv: [string, string][] = ev.nodes
         .filter(n => EXPAND[n.type] === kind)
         .map(n => [kind === 'role' ? `role:${n.id}` : n.id, n.name || name(n.id)])
-      if (fromEv.length) return fromEv.filter(([, label]) => !condLabels.has(label.toLowerCase()))
+      const filtered = fromEv.filter(keepLabel)
+      if (filtered.length) return filtered
+    }
+    const techList = (): [string, string][] => {
+      if (review) return uniq(d.projects.flatMap(p => p.skillIds)).map(s => [s, name(s)])
+      const held = d.skills.map((s): [string, string] => [s.skillId, s.name ?? s.skillId]).filter(keepLabel)
+      if (held.length) return held
+      return uniq(recent(d.projects).flatMap(p => p.skillIds)).map((s): [string, string] => [s, name(s)])
     }
     const list: [string, string][] = kind === 'proj' ? recent(d.projects).map(p => [p.projectId, p.name ?? p.projectId])
-      : kind === 'tech' && review ? uniq(d.projects.flatMap(p => p.skillIds)).map(s => [s, name(s)])   // 집계: 그 프로젝트에서 쓴 기술
-      : kind === 'tech' ? (d.skills.length ? d.skills.map(s => [s.skillId, s.name ?? s.skillId]) : uniq(recent(d.projects).flatMap(p => p.skillIds)).map(s => [s, name(s)]))
+      : kind === 'tech' ? techList()
       : kind === 'role' ? uniq(recent(d.projects).flatMap(p => p.roleIds)).map(r => [`role:${r}`, name(r)])
+      : kind === 'job' ? uniq(d.jobIds ?? []).map(j => [j, name(j)])
       : kind === 'domain' || kind === 'client' ? uniq(recent(d.projects).flatMap(p => (kind === 'domain' ? p.domainIds : p.clientIds) ?? [])).map(x => [x, name(x)])
       : []
-    return list.filter(([, label]) => !condLabels.has(label.toLowerCase()))
+    return list.filter(keepLabel)
   }
 
   // 칩·근거 제목: 여러 표준으로 풀린 조건(프로젝트 11건, 금융 → 제1·제2금융)은 질문에 쓴 표현으로 짧게. 실제 근거는 basis.projects
@@ -623,8 +794,8 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
     condIds.filter(c => linked(d, c))
       .forEach(c => edges.push({ source: pid, target: nid(c.field, c.id), type: c.field }))
   })
-  // 사람 이름 재질의(동명이인 선택 등)처럼 조건 노드와 펼칠 정보가 모두 비어 있으면 최근 프로젝트·기술을 기본 펼쳐 관계 그래프를 그린다
-  const graphExpand = expand.length || condIds.length || details.length === 0 || details.length > 3 ? expand : ['proj', 'tech']
+  // 조건 노드와 펼칠 정보가 모두 비어 있으면 최근 프로젝트·기술을 기본 펼쳐 구성원 노드가 고립되지 않게 한다
+  const graphExpand = expand.length || condIds.length || details.length === 0 ? expand : ['proj', 'tech']
   const want = details.flatMap(d => graphExpand.flatMap(kind => related(d, kind).slice(0, PER).map(([id, label]) => ({ pid: d.employeeId, id, label, kind }))))
   const shared = new Map<string, number>()
   want.forEach(w => shared.set(w.id, (shared.get(w.id) ?? 0) + 1))
@@ -635,7 +806,6 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
   })
   // 결과가 없거나 노드·엣지가 비었는데 서버가 직접 만든 graph가 있으면 폴백으로 사용
   if (edges.length === 0 && a.serverGraph?.nodes?.length) {
-    const bare = (id: string) => id.includes(':') ? id.slice(id.indexOf(':') + 1) : id
     const SERVER_KIND: Record<string, string> = { EMPLOYEE: 'person', PROJECT: 'proj', SKILL: 'tech', CLIENT: 'client', DOMAIN: 'domain', ROLE: 'role', JOB: 'job', TEAM: 'team' }
     for (const sn of a.serverGraph.nodes) {
       if (!sn.id) continue
@@ -646,6 +816,37 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
       if (!se.source || !se.target) continue
       const source = bare(se.source), target = bare(se.target)
       if (nodes.has(source) && nodes.has(target)) edges.push({ source, target, type: se.type ?? 'REL' })
+    }
+  }
+  // 검색·더블클릭 후 구성원 노드가 선 없이 혼자 남는 경우: 응답 상세 → 구성원 관계 API 순으로 펼칠 노드를 보충한다
+  const hasEdge = (pid: string) => edges.some(e => e.source === pid || e.target === pid)
+  const addExpandEdge = (pid: string, id: string, type: string, label: string) => {
+    if (id === pid) return
+    put({ id, type, label, role: 'expand' })
+    if (!edges.some(e => (e.source === pid && e.target === id) || (e.source === id && e.target === pid))) {
+      edges.push({ source: pid, target: id, type })
+    }
+  }
+  const FALLBACK_KINDS = ['proj', 'tech', 'role', 'domain', 'client', 'job'] as const
+  for (const d of details) {
+    if (hasEdge(d.employeeId)) continue
+    let added = 0
+    for (const kind of FALLBACK_KINDS) {
+      for (const [id, label] of related(d, kind, true).slice(0, PER)) {
+        addExpandEdge(d.employeeId, id, kind, label)
+        if (++added >= PER * 2) break
+      }
+      if (added >= PER * 2) break
+    }
+  }
+  if (details.length === 1 && !hasEdge(details[0].employeeId) && !USE_MOCK_AUTH) {
+    const pid = details[0].employeeId
+    const rel = await loadPersonRelations(pid).catch(() => null)
+    if (rel) {
+      for (const p of rel.projects.nodes.slice(0, PER)) addExpandEdge(pid, p.id, 'proj', p.label)
+      for (const s of rel.skills.nodes.slice(0, PER)) addExpandEdge(pid, s.id, 'tech', s.label)
+      for (const j of rel.jobs.nodes.slice(0, 2)) addExpandEdge(pid, j.id, 'job', j.label)
+      for (const t of rel.team.nodes.slice(0, 1)) addExpandEdge(pid, t.id, 'team', t.label)
     }
   }
   return {
