@@ -1721,18 +1721,20 @@ test('review results of one file come from the file decisions only, so a team le
   assert.deepEqual(plain(await reviews.getReviewList()), [])
 })
 
-test('recommendation evidence is found in the original: project rows by source row, held skills by name in the tables', async () => {
+test('recommendation evidence is found in the original: project rows by evidence (decisionId), held skills by name in the tables', async () => {
   const { server, profiles } = await loggedIn()
-  const rows = { 'f1:14': { line: 14, fileId: 'file-1' }, 'f1:15': { line: 15, fileId: 'file-1' }, 'old:3': { line: 3, fileId: 'file-0' } }
+  const evidence = { 'd-14': { line: 14, fileId: 'file-1' }, 'd-15': { line: 15, fileId: 'file-1' }, 'd-old': { line: 3, fileId: 'file-0' } }
   server.route = ({ pathname }) => {
     if (pathname === '/api/v1/employees/V174') return json(200, { participations: [
-      { projectId: 'P0487', sourceRowId: 'f1:14' }, { projectId: 'P0487', sourceRowId: 'f1:15' },
-      { projectId: 'P0001', sourceRowId: 'f1:16' },   // 근거가 아닌 프로젝트: 원문 행을 읽지 않는다
-      { projectId: 'P0488', sourceRowId: 'old:3' },   // 예전 파일의 행: 지금 원문이 아니라 뺀다
-      { projectId: 'P0489', sourceRowId: 'broken' },  // 원문 행을 못 읽으면 그 근거만 뺀다
+      { projectId: 'P0487', sourceRowId: 'f1:14', decisionId: 'd-14' }, { projectId: 'P0487', sourceRowId: 'f1:15', decisionId: 'd-15' },
+      { projectId: 'P0001', sourceRowId: 'f1:16', decisionId: 'd-16' },   // 근거가 아닌 프로젝트: 근거를 읽지 않는다
+      { projectId: 'P0488', sourceRowId: 'old:3', decisionId: 'd-old' },  // 예전 파일의 줄: 지금 원문이 아니라 뺀다
+      { projectId: 'P0489', sourceRowId: 'broken', decisionId: 'd-broken' },   // 근거를 못 읽으면 그 근거만 뺀다
     ] })
-    const id = decodeURIComponent(pathname.replace('/api/v1/source-rows/', ''))
-    if (pathname.startsWith('/api/v1/source-rows/')) return rows[id] ? json(200, rows[id]) : json(500, { status: 500, detail: '오류' })
+    // PM 은 원본 행 전체(API-041)가 403 — 근거 상세(API-040)만 쓴다 (#168)
+    if (pathname.startsWith('/api/v1/source-rows/')) return json(403, { status: 403, detail: '원본 파일 행 조회 권한이 없습니다.' })
+    const id = decodeURIComponent(pathname.replace('/api/v1/evidence/', ''))
+    if (pathname.startsWith('/api/v1/evidence/')) return evidence[id] ? json(200, evidence[id]) : json(500, { status: 500, detail: '오류' })
   }
   const lines = Array(22).fill('')
   // 여러 줄 주석을 지워도 줄 번호는 서버(원문 행)와 같아야 한다
@@ -1744,7 +1746,8 @@ test('recommendation evidence is found in the original: project rows by source r
   const found = await profiles.getEvidenceLines('V174', { markdown: lines.join('\n'), fileId: 'file-1' }, [skill, client])
   assert.deepEqual(plain(found.map(item => [item.line, item.targets.map(target => target.label)])),
     [[14, ['Java', 'SK텔레콤']], [15, ['Java', 'SK텔레콤']], [20, ['Java']]])   // 표 머리 행(18줄)은 이름이 같아도 빼고, 대소문자는 가리지 않는다
-  assert.ok(!server.calls.some(call => decodeURIComponent(call.pathname).endsWith('f1:16')))
+  assert.ok(!server.calls.some(call => decodeURIComponent(call.pathname).endsWith('d-16')))
+  assert.ok(!server.calls.some(call => call.pathname.startsWith('/api/v1/source-rows/')))
 
   // 원문 파일을 모르면(승인본 없음) 이름으로만 찾고 서버에 묻지 않는다
   const before = server.calls.length

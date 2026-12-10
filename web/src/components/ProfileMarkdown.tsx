@@ -148,8 +148,8 @@ export function ProfileMarkdown({ id, fallback, evidence }: { id: string; fallba
         {lines.length > 0 && <StepNav label="근거" current={Math.min(current, lines.length - 1) + 1} total={lines.length} onMove={move} />}
       </div>
       {found.loading && <LoadingState className="small muted">추천 근거를 원문에서 찾는 중…</LoadingState>}
-      {!found.loading && projectLookupFailed && lines.length > 0 && <p className="small muted">구성원 상세 조회에 실패해 원문에서 찾은 근거만 표시했어요.</p>}
-      {!found.loading && projectLookupFailed && !lines.length && <p className="small muted">구성원 상세 조회에 실패해 원문만 보여 드려요.</p>}
+      {!found.loading && projectLookupFailed && lines.length > 0 && <p className="small muted">프로젝트 근거를 불러오지 못해 원문에서 이름으로 찾은 근거만 표시했어요.</p>}
+      {!found.loading && projectLookupFailed && !lines.length && <p className="small muted">프로젝트 근거를 불러오지 못해 원문만 보여 드려요.</p>}
       {!found.loading && !projectLookupFailed && !lines.length && <p className="small muted">원문에서 추천 근거 줄을 찾지 못해 원문만 보여 드려요.</p>}
       <div className={styles.area}>
         <div ref={box} className={styles.scroll} style={{ ...S.doc, maxHeight: fit }} tabIndex={0} aria-label="경력 기술서 원문">{doc}</div>
