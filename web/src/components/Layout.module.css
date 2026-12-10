@@ -1,4 +1,4 @@
-/* 작업 화면은 흰 패널(.main) 안에서만 스크롤한다. 바깥 회색 영역(문서)은 어떤 내용이 넘쳐도 스크롤하지 않음 */
+/* 작업 화면은 .main 안에서만 스크롤한다. */
 :global(html):has(.root) { overflow: hidden; }
 .root {
   display: grid;
@@ -6,6 +6,7 @@
   grid-template-rows: minmax(0, 1fr);
   height: calc(100dvh - var(--window-bar-height));
   padding: var(--workspace-top-space) var(--workspace-edge) var(--workspace-edge) 0;
+  background: var(--workspace-chrome);
 }
 /* 사이드바 접힘: 칸 폭을 0으로 줄이며 사이드바는 왼쪽으로 밀려 사라지고, 왼쪽에 오른쪽과 같은 여백 */
 .root { transition: grid-template-columns 220ms ease, padding-left 220ms ease; }
@@ -16,26 +17,33 @@
 
 /* 상단 바: 창 끌기 영역. 높이는 작업 화면 위 여백(신호등 버튼 줄)과 같음. Windows 는 제목 표시줄(36px) 위에 겹침 */
 .topbar {
+  --topbar-height: max(var(--workspace-top-space), var(--window-bar-height));
   position: fixed; z-index: 2; inset: 0 0 auto 0;
-  height: max(var(--workspace-top-space), var(--window-bar-height));
-  display: flex; align-items: center; padding-left: var(--topbar-toggle-left);
+  height: var(--topbar-height);
+  display: flex; align-items: center; gap: 6px; padding-left: var(--topbar-toggle-left);
   -webkit-app-region: drag;
 }
 .toggle {
   -webkit-app-region: no-drag;
+  flex: none;
   display: grid; place-items: center; width: 28px; height: 24px; padding: 0;
   border: 0; border-radius: 6px; background: none; color: var(--mute); cursor: pointer;
 }
 .toggle:hover { background: var(--auto); color: var(--ink); }
-.toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+
+@media (max-width: 600px) {
+  :global(:root:not([data-desktop])) .root { --workspace-top-space: 44px; }
+  .toggle { width: 36px; height: min(36px, calc(var(--topbar-height) - 6px)); }
+}
 
 .sidebar {
   padding-top: var(--workspace-sidebar-top);
   overflow-y: auto;
   display: flex; flex-direction: column; align-items: center;
+  background: var(--workspace-chrome);
 }
 
-.logo { width: 32px; height: 48px; flex-shrink: 0; object-fit: contain; margin-bottom: 16px; }
+.logo { width: 32px; height: 48px; margin-bottom: 16px; }
 
 .nav { flex: 1; display: flex; flex-direction: column; gap: 10px; }
 
@@ -45,7 +53,8 @@
   font-size: 10px; line-height: 14px; font-weight: 500; text-decoration: none; color: var(--ink);
 }
 .navLink:hover { background: var(--auto); }
-.active, .active:hover { background: var(--menu); }
+.active, .active:hover { background: var(--menu); color: var(--menu-ink); }
+:global(:root[data-theme="dark"]) .navLink:not(.active) img { filter: invert(1); }
 
 .avatar {
   border: 0; background: none; padding: 0;
@@ -54,20 +63,20 @@
 .avatarCircle {
   position: relative;
   width: 32px; height: 32px; border-radius: 50%;
-  display: grid; place-items: center; background: var(--primary); color: #fff; font-size: 12px; font-weight: 700;
+  display: grid; place-items: center; background: var(--primary); color: var(--card); font-size: 12px; font-weight: 700;
 }
 /* 다시 제출하지 않은 보완 요청 건수 */
 .badge {
   position: absolute; top: -4px; right: -6px;
   min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; box-sizing: border-box;
-  background: var(--bad); color: #fff; box-shadow: 0 0 0 2px var(--bg);
+  background: var(--bad); color: var(--card); box-shadow: 0 0 0 2px var(--workspace-chrome);
   font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;
 }
 
 .main {
   overflow: auto;
-  padding: 12px;  /* 흰 패널 안쪽 여백: 상하좌우 같게 */
-  background: var(--card);
+  padding: 12px;
+  background: var(--workspace-panel);
   border: 1px solid var(--line);
   border-radius: var(--panel-radius);
 }
@@ -85,15 +94,6 @@
 }
 
 .avatar { text-decoration: none; }
-.avatarActive .avatarCircle { background: var(--menu); color: var(--ink); }
+.avatarActive .avatarCircle { background: var(--menu); color: var(--menu-ink); }
 .avatar { cursor: pointer; font: inherit; font-size: 10px; }
-/* 프로필 메뉴: 아바타 오른쪽에 연다 */
-.menu {
-  position: fixed; z-index: 30;
-  display: grid; min-width: 140px; padding: 6px; border: 1px solid var(--line); border-radius: var(--r-card);
-  background: var(--card); box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
-}
-.menu strong { padding: 6px 10px; font-size: 12px; }
-.menu a, .menu button { padding: 8px 10px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: inherit; font-size: 12px; text-align: left; text-decoration: none; cursor: pointer; }
-.menu a:hover, .menu button:hover:not(:disabled) { background: var(--auto); }
-.menuBadge { margin-left: 6px; padding: 1px 6px; border-radius: 8px; background: var(--bad); color: #fff; font-size: 10px; font-weight: 700; }
+.menuBadge { margin-left: 6px; padding: 1px 6px; border-radius: 8px; background: var(--bad); color: var(--card); font-size: 10px; font-weight: 700; }

@@ -1,15 +1,13 @@
 .page { display: flex; flex-direction: column; gap: 20px; min-height: 100%; }
-.heading, .listHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.heading .link { flex-shrink: 0; }
+.listHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .link { text-decoration: none; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; }
-.filters .link, .filters button, .heading .link { height: 34px; font-size: 12px; }
+.filters .link, .filters button { height: 34px; font-size: 12px; }
 .list { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 3px; padding: 16px; }
 .listHead { min-height: 38px; }
 .listHead input { width: min(270px, 60%); height: 34px; font-size: 12px; }
 .tableWrap { overflow-x: auto; }
 .table { min-width: 580px; table-layout: fixed; }
-.table th { height: 34px; font-weight: 700; }
 .table td { height: 54px; padding-block: 8px; overflow-wrap: anywhere; }
 .table tbody tr { transition: background-color 150ms ease; }
 .table tbody tr:hover { background: var(--auto); }
@@ -24,7 +22,6 @@
 
 @media (max-width: 740px) {
   .registration { grid-template-columns: 1fr; }
-  .heading { align-items: start; flex-direction: column; }
   .form, .preview { padding: 16px; }
 }
 

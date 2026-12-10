@@ -1,14 +1,11 @@
 import { sourceRowCells } from './sourceRowCells'
-import { mockReviewItems, mockReviewDetails, loadMember } from '../mock'
-import { restoreReviews, saveReview } from '../mock/reviews'
-import { completeReviewedFiles } from '../mock/profileFiles'
-import { readRows } from '../mock/standards'
-import { USE_MOCK_AUTH } from '../config/api'
-import { isCategory } from '../config/standards'
-import { normalizeReview, reviewAction, standardName, type ReviewInput } from '../domain/reviews'
+import { reviewAction, type ReviewInput } from '../domain/reviews'
 import type { EntityType, ReviewDetail, ReviewHistory, ReviewItem, SourceRef, SourceRow, StandardCandidate } from '../types'
 import { ApiError, apiFetch, apiFetchAll } from './api'
-import { getFileExtraction, getProfileFile } from './files'
+import { getProfileFile } from './files'
+import { ReviewConflictError } from './reviewConflict'
+
+export { ReviewConflictError }
 
 // 정규화 검토 (#65, JEV-212). 서버: HrReviewController (API-027~033).
 // 기술·역할 등은 같은 표기를 '묶음(review cluster)'으로 한 번에 판정하고, 고객사·프로젝트·팀은 서버가 묶지 않아 한 건씩 판정한다.
@@ -42,10 +39,6 @@ interface ServerDecision {
   sourceRow?: { sourceRowId: string; line: number; cells: Record<string, unknown> | null } | null
 }
 
-/** 다른 HR이 먼저 판정해 지금 판정을 저장하지 못했다. 목록을 새로 불러와야 한다. */
-export class ReviewConflictError extends Error {
-  name = 'ReviewConflictError'
-}
 const CONFLICTS = ['REVIEW_CLUSTER_VERSION_CONFLICT', 'REVIEW_CLUSTER_ALREADY_RESOLVED', 'REVIEW_CLUSTER_EMPTY', 'DECISION_ALREADY_SUPERSEDED']
 
 // 묶음 상세에서 받은 출처별 원문 행. 원문 문맥을 만들 때 묶음을 다시 읽지 않도록 상세와 함께 둔다.
@@ -117,19 +110,11 @@ async function serverSingles(query: Record<string, string> = {}): Promise<Server
 }
 
 export async function getReviews(): Promise<ReviewItem[]> {
-  if (USE_MOCK_AUTH) {
-    restoreReviews()
-    return mockReviewItems.map(normalizeReview)
-  }
   const [clusters, singles] = await Promise.all([apiFetchAll<ServerCluster>('/api/v1/review-clusters'), serverSingles()])
   return [...clusters.map(fromCluster), ...singles.map(fromDecision)]
 }
 
 export async function getReview(id: string): Promise<ReviewDetail | null> {
-  if (USE_MOCK_AUTH) {
-    restoreReviews()
-    return Object.hasOwn(mockReviewDetails, id) ? normalizeReview(mockReviewDetails[id]) : null
-  }
   const [kind, serverId] = [id.slice(0, 2), encodeURIComponent(id.slice(2))]
   try {
     if (kind === 'c:') return fromCluster(await apiFetch<ServerCluster>(`/api/v1/review-clusters/${serverId}`))
@@ -164,20 +149,12 @@ async function serverFileReviews(fileId: string): Promise<ReviewItem[]> {
 }
 
 export async function getReviewList(fileId?: string) {
-  if (!USE_MOCK_AUTH) {
-    if (fileId) return serverFileReviews(fileId)
-    // 파일을 고르지 않은 전체 검토 목록은 HR만 볼 수 있다. 팀장 등은 빈 목록이다.
-    try { return await getReviews() } catch (error) {
-      if (error instanceof ApiError && error.status === 403) return []
-      throw error
-    }
+  if (fileId) return serverFileReviews(fileId)
+  // 파일을 고르지 않은 전체 검토 목록은 HR만 볼 수 있다. 팀장 등은 빈 목록이다.
+  try { return await getReviews() } catch (error) {
+    if (error instanceof ApiError && error.status === 403) return []
+    throw error
   }
-  const standards = new Map<EntityType, string[][]>()
-  const rowsOf = (type: EntityType) => standards.get(type) ?? standards.set(type, isCategory(type) ? readRows(type) : []).get(type)!
-  return (await getReviews()).filter(item => !fileId || item.sources.some(source => source.fileId === fileId)).map(item => ({
-    ...item,
-    correctedStandardName: standardName({ ...item, candidates: mockReviewDetails[item.id]?.candidates }, rowsOf(item.entityType), item.correctedStandardId),
-  }))
 }
 
 /** 서버 판정 동작. 1순위 후보 그대로 연결하면 APPROVE, 다른 표준(방금 등록한 표준 포함)이면 OVERRIDE, 만들지 않음은 EXCLUDE */
@@ -191,12 +168,6 @@ export function serverReviewAction(item: Pick<ReviewItem, 'standardId'>, input: 
  * loaded: 화면에서 보고 있던 항목. 그 버전으로 보내야 다른 HR이 먼저 판정했을 때 서버가 막는다.
  */
 export async function submitReview(id: string, input: ReviewInput, loaded?: ReviewDetail): Promise<string> {
-  if (USE_MOCK_AUTH) {
-    saveReview(id, input)
-    // 이 판정으로 검토 대기가 모두 끝난 경력 파일은 처리 상태를 이어서 갱신한다.
-    completeReviewedFiles([...new Set((mockReviewDetails[id]?.sources ?? []).map(source => source.fileId))])
-    return id
-  }
   const item = loaded ?? await getReview(id)
   if (!item) throw new ReviewConflictError('검토 항목을 찾을 수 없어요. 목록을 새로 불러와 확인해 주세요.')
   reviewAction(item, input)   // 사유 필수 등 화면 규칙을 서버에 보내기 전에 한 번 더 확인한다.
@@ -219,9 +190,6 @@ export async function submitReview(id: string, input: ReviewInput, loaded?: Revi
     throw error
   }
 }
-
-/** 판정 이력이 '신규 등록'을 따로 기록하는지. 서버는 신규 등록 뒤 연결을 표준 변경(OVERRIDE)과 같이 저장한다. */
-export const historyTracksRegistration = USE_MOCK_AUTH
 
 export interface ReviewHistoryEntry extends ReviewHistory {
   key: string
@@ -254,19 +222,7 @@ function serverHistory(decisions: ServerDecision[]): ReviewHistoryEntry[] {
 }
 
 export async function getReviewHistory(): Promise<ReviewHistoryEntry[]> {
-  if (!USE_MOCK_AUTH) return serverHistory(await apiFetchAll<ServerDecision>('/api/v1/decisions', { method: 'HR', latestOnly: 'false' }))
-  restoreReviews()
-  return Object.values(mockReviewDetails).flatMap(detail => {
-    const standards = isCategory(detail.entityType) ? readRows(detail.entityType) : []
-    const name = (id: string | null) => standardName(detail, standards, id)
-    return normalizeReview(detail).history
-      .filter(entry => entry.action !== 'created')
-      .map((entry, index) => ({ ...entry, key: `${detail.id}:${entry.id ?? index}`, reviewId: detail.id,
-        originalText: detail.originalText, entityType: detail.entityType,
-        fromStandardName: entry.fromStandardName ?? name(entry.fromStandardId),
-        toStandardName: entry.toStandardName ?? name(entry.toStandardId),
-      }))
-  }).reverse().sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+  return serverHistory(await apiFetchAll<ServerDecision>('/api/v1/decisions', { method: 'HR', latestOnly: 'false' }))
 }
 
 export interface ReviewContext {
@@ -293,21 +249,5 @@ async function serverContexts(detail: ReviewDetail): Promise<ReviewContext[]> {
 export async function getReviewContexts(id: string, loaded?: ReviewDetail | null): Promise<ReviewContext[]> {
   const detail = loaded ?? await getReview(id)
   if (!detail) return []
-  if (!USE_MOCK_AUTH) return serverContexts(detail)
-  const members = await Promise.all(detail.memberIds.map(loadMember))
-  const sources = detail.sources.length ? detail.sources : [{ fileId: detail.context.fileId, line: detail.context.row.line, rowId: detail.context.row.rowId }]
-  const files = await Promise.all([...new Set(sources.map(source => source.fileId))].map(id => getFileExtraction(id)))
-  return sources.map(source => {
-    const member = members.find(result => result?.fileId === source.fileId && result.rows.some(row => row.rowId === source.rowId))
-    const index = member?.rows.findIndex(row => row.rowId === source.rowId) ?? -1
-    if (member && index >= 0) return { fileId: source.fileId, fileName: member.fileName, line: source.line,
-      row: member.rows[index], previousRow: member.rows[index - 1] ?? null, nextRow: member.rows[index + 1] ?? null }
-    const file = files.find(file => file?.file.id === source.fileId)
-    const fileIndex = file?.rows.findIndex(row => row.rowId === source.rowId) ?? -1
-    if (file && fileIndex >= 0) return { fileId: source.fileId, fileName: file.file.name, line: source.line,
-      row: file.rows[fileIndex], previousRow: file.rows[fileIndex - 1] ?? null, nextRow: file.rows[fileIndex + 1] ?? null }
-    const context = detail.context
-    if (context.fileId === source.fileId && context.row.rowId === source.rowId) return { ...structuredClone(context), line: source.line }
-    return { fileId: source.fileId, fileName: source.fileId, line: source.line, row: null, previousRow: null, nextRow: null }
-  })
+  return serverContexts(detail)
 }

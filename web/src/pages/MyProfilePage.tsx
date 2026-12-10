@@ -1,40 +1,38 @@
 import { useCallback, useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { EmptyState, RetryState, Toast } from '../components/Feedback'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { formatCareerDateTime } from '../domain/careerDates'
+import { EmptyState, RetryState, Toast, LoadingState } from '../components/Feedback'
 import { useAuth } from '../contexts/AuthContext'
 import { ROLE_LABEL } from '../domain/profile'
 import { getCareer, getSubmissionView, type SubmissionView } from '../services/career'
 import { useServiceQuery } from '../hooks/useServiceQuery'
-import { careerStatusLabels, type CareerStatus, hasCareerRows, isApplied, registeredSkillNames, revisionReasonOf, statusOf, submissionEntries, type CareerRecord } from '../domain/career'
+import { careerStatusLabels, hasCareerRows, isApplied, registeredSkillNames, revisionReasonOf, statusOf, submissionEntries, type CareerRecord } from '../domain/career'
 import { DeletionRequests, SubmissionContent } from './career/SubmissionContent'
+import { Chip } from '../components/Chip'
+import { PageHeader } from '../components/PageHeader'
 import styles from './MyProfilePage.module.css'
 
-const formatDate = (value: string | null) => value
-  ? new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
-  : '저장 일시 없음'
 // 승인 대기 회색 · 보완 요청 노랑 · 승인 완료 초록
-const statusBadge: Record<CareerStatus, string> = { pending: 'badge', revision: 'badge badge-recheck', approved: 'badge badge-auto' }
+const statusChip = { pending: undefined, revision: 'review', approved: 'done' } as const
 
 export function MyProfilePage() {
   const { user } = useAuth()
   const userId = user?.id ?? ''
-  const query = useServiceQuery(useCallback(() => getCareer(userId), [userId]))
+  const query = useServiceQuery(useCallback(() => userId ? getCareer() : Promise.resolve(null), [userId]))
   if (!user) return <Navigate to="/login" replace />
-  if (query.loading) return <p role="status">불러오는 중…</p>
+  if (query.loading) return <LoadingState />
   return <MyProfile career={query.data ?? null} retry={query.refresh} />
 }
 
 const joined = (values: (string | undefined)[]) => [...new Set(values.filter(Boolean))].join(' · ') || '–'
 
-function MyProfile({ career: loadedCareer, retry }: { career: CareerRecord | null; retry: () => void }) {
+function MyProfile({ career, retry }: { career: CareerRecord | null; retry: () => void }) {
   const { user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [revised, setRevised] = useState(Boolean(location.state?.revised))
-  const [params, setParams] = useSearchParams()
   if (!user) return <Navigate to="/login" replace />
 
-  const career = params.get('scenario') === 'history-error' ? null : loadedCareer
   const submissions = career?.submissions ?? []
   const skills = registeredSkillNames(career?.registered)
   // 직무·스킬셋은 팀원이 직접 입력하고 승인되어 등록된 값만 보여 준다.
@@ -47,9 +45,7 @@ function MyProfile({ career: loadedCareer, retry }: { career: CareerRecord | nul
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <h1 className="page-title">마이페이지</h1>
-      </header>
+      <PageHeader title="마이페이지" />
       <div className={styles.columns}>
         <section className={`card ${styles.profile}`}>
           <h2 className="section-title">내 프로필</h2>
@@ -70,14 +66,14 @@ function MyProfile({ career: loadedCareer, retry }: { career: CareerRecord | nul
           <h2 className="section-title">경력 제출 현황</h2>
           {!career ? (
             <div className={styles.retry}><RetryState title="경력 제출 현황 조회에 실패했습니다."
-              onRetry={() => { setParams({}, { replace: true }); retry() }} /></div>
+              onRetry={() => { retry() }} /></div>
           ) : submissions.length ? (
             <ul className={styles.submissions}>
               {submissions.map(item => {
                 const status = statusOf(item)
                 return (
                   <li key={item.id}>
-                    <span className={statusBadge[status]}>{careerStatusLabels[status]}</span>
+                    <Chip variant={statusChip[status]}>{careerStatusLabels[status]}</Chip>
                     <div className={styles.status}>
                       {status === 'revision' ? `보완 요청 사유 · ${revisionReasonOf(item) || '–'}`
                         : `${user.name} 제출 · ${status === 'pending' ? '팀장 검토 대기' : isApplied(item) ? '저장 완료' : '반영 중'}`}
@@ -105,16 +101,15 @@ function MyProfile({ career: loadedCareer, retry }: { career: CareerRecord | nul
 export function SubmissionPage({ saved = false }: { saved?: boolean }) {
   const { user } = useAuth()
   const { id = '' } = useParams()
-  const [params, setParams] = useSearchParams()
   const userId = user?.id ?? ''
   const query = useServiceQuery(useCallback(() => getSubmissionView(userId, id), [userId, id]))
   if (!user) return <Navigate to="/login" replace />
-  if (query.loading) return <p role="status">불러오는 중…</p>
-  if (query.error || params.get('scenario') === 'detail-error') return (
+  if (query.loading) return <LoadingState />
+  if (query.error) return (
     <div className={styles.page}>
-      <h1 className="page-title">제출 내용 보기</h1>
+      <PageHeader title="제출 내용 보기" />
       <section className={`card ${styles.retry}`}>
-        <RetryState title="경력 제출 내용 조회에 실패했습니다." onRetry={() => { setParams({}, { replace: true }); query.refresh() }} />
+        <RetryState title="경력 제출 내용 조회에 실패했습니다." onRetry={() => { query.refresh() }} />
       </section>
       <Link className={`btn ${styles.link} ${styles.back}`} to="/me">← 마이페이지</Link>
     </div>
@@ -136,11 +131,8 @@ function SubmissionDetail({ submission: item, deletions, saved }: SubmissionView
   </>
   return (
     <div className={styles.page}>
-      <header>
-        <h1 className="page-title">{compare ? '저장된 경력 보기' : '제출 내용 보기'}</h1>
-        {!compare && <p className="page-sub">내가 제출한 경력 내용을 확인합니다.</p>}
-      </header>
-      <div className={styles.summary}>{user?.name} 제출 · {compare ? '반영 완료' : formatDate(item.createdAt)}</div>
+      <PageHeader title={compare ? '저장된 경력 보기' : '제출 내용 보기'} description={!compare && '내가 제출한 경력 내용을 확인합니다.'} />
+      <div className={styles.summary}>{user?.name} 제출 · {compare ? '반영 완료' : formatCareerDateTime(item.createdAt, 'medium', '저장 일시 없음')}</div>
       {compare ? (
         <div className={`${styles.columns} ${styles.comparison}`}>
           <section className={`card ${styles.detail}`}>

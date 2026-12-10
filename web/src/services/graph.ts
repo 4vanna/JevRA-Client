@@ -1,11 +1,12 @@
+import { koreaToday } from '../domain/koreaDate'
 // 그래프 화면 배경(전체 그래프)과 노드 관계. 서버 GET /api/v1/graph/overview → iframe(public/graph/index.html)이 읽는 STD 모양 { groups, nodes, links }
 // overview 에는 관계(edge)가 없어서 구성원의 참여 이력(parts)으로 구성원─프로젝트─기술 선을 만들고,
 // 표준 항목·직원 검색 API(POST /api/v1/employees/search)로 프로젝트─도메인·고객사, 고객사 그룹·기술 분류·직무(구성원 스킬셋의 직무)를 붙인다.
 // 그 밖의 관계는 노드를 누를 때 loadPersonRelations·loadDomainRelations·loadRelations 로 불러온다.
 // 노드 ID는 서버 ID의 접두어(EMPLOYEE: 등)를 뗀 표준 ID(V001 · P0296 · S001 · C18 · D05) — 챗봇 결과 노드가 같은 ID의 배경 노드를 재사용함
-import { USE_MOCK_AUTH } from '../config/api'
 import { categoryOfKind, categoryOfMemberSkill, TECH_CATEGORIES } from '../config/techCategories'
 import { apiFetch, apiFetchAll } from './api'
+import { getServerStandards, type StandardEntity } from './standardCache'
 
 type ServerNode = {
   id: string; type: string; label: string; properties?: Record<string, unknown>
@@ -56,50 +57,25 @@ const TYPE: Record<string, string> = { EMPLOYEE: 'person', PROJECT: 'proj', SKIL
 const SERVER_TYPE = Object.fromEntries(Object.entries(TYPE).map(([server, screen]) => [screen, server]))
 export const bareId = (id: string) => id.slice(id.indexOf(':') + 1)
 
-type Standard = { standardId: string; name: string; attributes?: Record<string, unknown> | null }
-const PAGE = 100 // 서버가 한 번에 주는 최대 개수
-// 표준 항목 전체. 첫 페이지로 개수를 알고 나머지는 한꺼번에. 실패한 요청은 캐시에 남기지 않아 다음 호출 때 다시 시도한다.
-const standardCache = new Map<string, Promise<Standard[]>>()   // 배경 그래프·기술 분류·도메인이 같은 목록을 한 번만 받게
-
-/** 표준 목록 캐시를 비운다. 그래프 재진입이나 신규 표준 등록 뒤 최신 목록을 받기 위해 쓴다. */
-export function clearStandardCache(type?: string): void {
-  if (type) standardCache.delete(type)
-  else standardCache.clear()
+// 그래프는 일부 표준 조회가 실패해도 나머지 데이터로 표시한다.
+function allStandards(type: string) {
+  return getServerStandards(type).catch(() => [])
 }
-
-function allStandards(type: string): Promise<Standard[]> {
-  const cached = standardCache.get(type)
-  if (cached) return cached
-  const pending = fetchStandards(type).catch(() => {
-    if (standardCache.get(type) === pending) standardCache.delete(type)
-    return [] as Standard[]
-  })
-  standardCache.set(type, pending)
-  return pending
-}
-async function fetchStandards(type: string): Promise<Standard[]> {
-  const page = (n: number) => apiFetch<{ items: Standard[]; totalElements: number }>('/api/v1/standard-entities', { query: { type, page: n, size: PAGE } })
-  const first = await page(0)
-  const rest = await Promise.all(Array.from({ length: Math.ceil(first.totalElements / PAGE) - 1 }, (_, i) => page(i + 1)))
-  return [first, ...rest].flatMap(p => p.items)
-}
-const attr = (s: Standard | undefined, key: string) => typeof s?.attributes?.[key] === 'string' ? s.attributes[key] as string : ''
+const attr = (s: StandardEntity | undefined, key: string) => typeof s?.attributes?.[key] === 'string' ? s.attributes[key] as string : ''
 
 async function searchEmployees(filters?: Record<string, unknown>): Promise<EmployeeDetail[]> {
   const res = await apiFetch<EmployeeSearchResponse>('/api/v1/employees/search', { method: 'POST', body: filters ? { filters } : {} })
   return Array.isArray(res?.items) ? res.items : []
 }
 
-/** 배경 그래프. 목업 모드(dev:mock)는 null → iframe 이 자기 목업 데이터(graph-data.js)를 쓴다. */
-export async function loadGraph(): Promise<Std | null> {
-  if (USE_MOCK_AUTH) return null
-  clearStandardCache()
+/** 서버 배경 그래프. */
+export async function loadGraph(): Promise<Std> {
   const [ov, clients, skills, skillsets, jobs, projects, domains, searchItems] = await Promise.all([
     apiFetch<{ nodes: ServerNode[] }>('/api/v1/graph/overview'),
     allStandards('CLIENT'), allStandards('SKILL'), allStandards('SKILLSET'), allStandards('JOB'), allStandards('PROJECT'), allStandards('DOMAIN'),
     searchEmployees().catch(() => [] as EmployeeDetail[]),
   ])
-  const byId = (list: Standard[]) => new Map(list.map(x => [x.standardId, x]))
+  const byId = (list: StandardEntity[]) => new Map(list.map(x => [x.standardId, x]))
   const client = byId(clients), skill = byId(skills), skillset = byId(skillsets), job = byId(jobs), project = byId(projects), domain = byId(domains)
   const label = new Map(ov.nodes.map(n => [bareId(n.id), n.label]))
   // 직원 검색 결과에서 실제 이름과 프로젝트별 공식 도메인·고객사 표준 ID를 모은다
@@ -134,7 +110,7 @@ export async function loadGraph(): Promise<Std | null> {
     if (idx < 0) { idx = kindLabels.length; kindLabels.push(cat) }
     return idx
   }
-  const today = new Date().toISOString().slice(0, 10)
+  const today = koreaToday()
   const ongoing = (p: { start: string | null; end: string | null }) => !!p.start && p.start <= today && (!p.end || p.end >= today)
 
   const nodes: StdNode[] = [], index = new Map<string, number>()

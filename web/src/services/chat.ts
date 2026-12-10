@@ -1,7 +1,8 @@
+import { koreaToday } from '../domain/koreaDate'
+import { graphNodeColor } from '../domain/graphNodeColor'
 // 챗봇 질문 → 서버 POST /api/v1/chat (공개 응답: answer · clarify · notice)
 // → 안쪽 모양(Answer: ai · details · names · score · evidence · compare · distribution)으로 옮긴 뒤
 //   그래프 화면의 응답 모양(Reply)과 iframe 그래프(조건·결과·펼친 정보 노드·산점도)로 바꿈
-import { USE_MOCK_AUTH } from '../config/api'
 import { apiFetch } from './api'
 import { loadPersonRelations, memberSkillStandards } from './graph'
 import { getStandards } from './standards'
@@ -261,9 +262,9 @@ const FIELD_NAME: Record<string, string> = {
 }
 // 칩 색 = 그래프 노드·범례 색 (public/graph/index.html --n-*, REL). 칩은 제목 없이 색으로만 종류를 구분
 const CHIP_COLOR: Record<string, string> = {
-  clientIds: '#7c3aed', skillIds: '#2f6fed', domainIds: '#db2777', projectIds: '#3f3f3f', similarToProjectId: '#3f3f3f',
-  roleIds: '#b45309', jobIds: '#0d9488', skillsetIds: '#0d9488', certificationIds: '#2f6fed', teamIds: '#475569',
-  period: '#0891b2', availability: '#0891b2', minCareerYears: '#0891b2', maxCareerYears: '#0891b2', projectStatus: '#475569',
+  clientIds: graphNodeColor('client'), skillIds: graphNodeColor('tech'), domainIds: graphNodeColor('domain'), projectIds: graphNodeColor('proj'), similarToProjectId: graphNodeColor('proj'),
+  roleIds: graphNodeColor('role'), jobIds: graphNodeColor('job'), skillsetIds: graphNodeColor('job'), certificationIds: graphNodeColor('tech'), teamIds: graphNodeColor('team'),
+  period: graphNodeColor('time'), availability: graphNodeColor('time'), minCareerYears: graphNodeColor('time'), maxCareerYears: graphNodeColor('time'), projectStatus: graphNodeColor('team'),
 }
 const EXPAND: Record<string, string> = { skill: 'tech', project: 'proj', role: 'role', domain: 'domain', client: 'client', job: 'job' }   // AI → 화면
 const VIEW: Record<string, string> = { graph: 'graph', average: 'compare', aggregate: 'aggregate' }
@@ -600,7 +601,7 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
   }
   if (!review) details = details.slice(0, TOP)   // 추천은 상위 10명만 (카드·관계 그래프). 나머지 후보는 산점도 회색 점 (metrics 에 축 값은 있음)
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = koreaToday()
   const thisMonth = today.slice(0, 7)
   // 집계 범위(레거시 project_review 폴백): 질문의 프로젝트·고객사·도메인 조건에 맞는 참여
   const f = a.ai.filters ?? {}, asked = (k: string) => (f[k] as string[] | undefined) ?? []
@@ -625,7 +626,7 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
   const unappliedFields = new Set((a.unapplied ?? []).map(u => u.field))
   // 보유기술(MS…)만으로 검색된 구성원이 있을 때만 MEMBER_SKILL → standardSkillId 매핑을 지연 조회한다
   const skillCondItems = conds.filter(c => c.field === 'skillIds')
-  const needMemberSkillMap = !USE_MOCK_AUTH && skillCondItems.some(c =>
+  const needMemberSkillMap = skillCondItems.some(c =>
     details.some(d => d.skills.length > 0 && !c.standardIds.some(id => basis(d, 'skillIds', id).length) && !d.skills.some(s => c.standardIds.includes(s.skillId))),
   )
   const memberSkillToStd = needMemberSkillMap ? await memberSkillStandards().catch(() => new Map<string, string>()) : new Map<string, string>()
@@ -844,7 +845,7 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
       if (added >= PER * 2) break
     }
   }
-  if (details.length === 1 && !hasEdge(details[0].employeeId) && !USE_MOCK_AUTH) {
+  if (details.length === 1 && !hasEdge(details[0].employeeId)) {
     const pid = details[0].employeeId
     const rel = await loadPersonRelations(pid).catch(() => null)
     if (rel) {

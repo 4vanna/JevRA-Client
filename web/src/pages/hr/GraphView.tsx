@@ -1,6 +1,7 @@
+import { graphNodeColor } from '../../domain/graphNodeColor'
 import type { CareerEntries } from '../../config/careerFields'
 import styles from './GraphPage.module.css'
-import { RecCard, type Card } from './GraphScenario'
+import { RecCard, type Card } from './GraphResultCard'
 import { LevelAnswer } from './SkillLevel'
 import { levelResult, type CompareAverage, type CompareBasis, type Holder } from './skillLevelData'
 import { Treemap } from './Treemap'
@@ -68,7 +69,7 @@ function scoreCard(c: Card, s: Score, row: ScoreRow, rec?: string): Card {
   }
 }
 
-// API 결과 한 명 → 발표 시나리오와 같은 추천 카드 (만족한 조건 = 칩, 추천 근거 = 조건마다 근거 프로젝트)
+// API 결과 한 명을 추천 카드로 변환 (만족한 조건 = 칩, 추천 근거 = 조건마다 근거 프로젝트)
 const resultCard = (p: Result, i: number, rec?: string): Card => ({
   id: p.employeeId, name: p.label, rank: i + 1, meta: p.sub, fit: ['현재', p.state], score: p.employeeId === rec ? '추천' : undefined,
   chips: p.chips?.map(x => ({ t: x.t, kind: x.kind, color: x.color, hit: true })) ?? p.reasons.map(t => ({ t, hit: true })),
@@ -99,7 +100,7 @@ const NOTICE: Record<string, string> = {
   CLIENT_ERROR: '응답 데이터를 화면에 표시하는 중 오류가 발생했어요.',
 }
 // 트리맵 색 = 그래프 노드·칩 색 (public/graph/index.html --n-*, services/chat.ts CHIP_COLOR)
-const KIND_COLOR: Record<string, string> = { tech: '#2f6fed', role: '#b45309', domain: '#db2777', client: '#7c3aed', proj: '#3f3f3f', job: '#0d9488' }
+const KIND_COLOR: Record<string, string> = { tech: graphNodeColor('tech'), role: graphNodeColor('role'), domain: graphNodeColor('domain'), client: graphNodeColor('client'), proj: graphNodeColor('proj'), job: graphNodeColor('job') }
 const EXPAND: Record<string, string> = { tech: '보유 기술', role: '역할', domain: '도메인', client: '고객사', proj: '프로젝트', job: '직무' }
 
 export function ReplyCard({ r, sel, onSelect, onExpand, onOption }: {
@@ -134,7 +135,7 @@ export function ReplyCard({ r, sel, onSelect, onExpand, onOption }: {
             {r.resolved?.map((x, i) => x.color && x.status === 'linked'
               // 연결된 조건은 제목 없이 색으로 (고객사 보라 · 기술 파랑 · 도메인 분홍 · 역할 갈색 …). 종류는 툴팁·스크린리더로
               ? <span key={i} title={x.kind} aria-label={`${x.kind} ${x.name}`}
-                  style={{ color: x.color, background: `${x.color}14`, boxShadow: `inset 0 0 0 1px ${x.color}33`, fontWeight: 600 }}>{x.name}</span>
+                  style={{ color: `color-mix(in srgb, ${x.color} var(--graph-tag-color-weight), var(--ink))`, background: `${x.color}14`, boxShadow: `inset 0 0 0 1px ${x.color}33`, fontWeight: 600 }}>{x.name}</span>
               : <span key={i}><small>{x.status === 'linked' || x.status === 'name' ? (x.kind ?? x.text) : '확인 못 함'}</small>{x.status === 'linked' || x.status === 'name' ? (x.name ?? x.text) : x.text}</span>
             )}
             {q.expand.length > 0 && <span><small>펼칠 정보</small>{q.expand.map(k => EXPAND[k] ?? k).join(' · ')}</span>}
@@ -148,7 +149,7 @@ export function ReplyCard({ r, sel, onSelect, onExpand, onOption }: {
         <section key={ag.kind} className={styles.block}>
           <h4>{r.total}명의 {ag.name} 분포{ag.field && ` · 막대를 누르면 그 ${ag.name}를 가진 사람`}</h4>
           {/* 분포 = 트리맵 (면적 = 사람 수, 기술·고객사는 분류별 색) */}
-          <Treemap items={ag.items} color={KIND_COLOR[ag.kind] ?? '#2f6fed'} onPick={ag.field
+          <Treemap items={ag.items} color={KIND_COLOR[ag.kind] ?? graphNodeColor('tech')} onPick={ag.field
             ? c => onOption({ label: c.label, searchType: 'employee_search', view: 'graph', expand: [], where: { [ag.field]: [c.id] } }, q) : undefined} />
         </section>
       ))}

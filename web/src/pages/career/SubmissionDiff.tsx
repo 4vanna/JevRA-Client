@@ -1,8 +1,11 @@
+import { koreaToday } from '../../domain/koreaDate'
 import { useRef } from 'react'
 import type { Section } from '../../config/careerFields'
 import type { DiffRow, SubmissionDiff as Diff } from '../../domain/career'
 import { ScrollMarks } from '../../components/ScrollMarks'
 import { useScrollNav } from '../../hooks/useScrollNav'
+import { Chip } from '../../components/Chip'
+import { StepNav } from '../../components/StepNav'
 import styles from './SubmissionDiff.module.css'
 
 type Values = Record<string, string>
@@ -10,11 +13,10 @@ type Column = { label: string; width: number; value?: (values: Values) => string
 /** 표 줄(table) 또는 이름·값 쌍 줄(pairs)로 보여 주는 하위 항목 (Figma 08-1) */
 type Part = { group: Section; title?: string; table?: Column[]; pairs?: Column[][] }
 
-const today = new Date().toISOString().slice(0, 10)
 const period = (values: Values, planned = false) => {
   const [start, end] = [values['시작일']?.trim(), values['종료일']?.trim()]
   if (!start && !end) return values['발령 기간'] ?? ''
-  return `${start ?? ''} ~ ${end ?? ''}${planned && end && end > today ? ' (예정)' : ''}`
+  return `${start ?? ''} ~ ${end ?? ''}${planned && end && end > koreaToday() ? ' (예정)' : ''}`
 }
 const col = (label: string, width: number, value?: Column['value']): Column => ({ label, width, value })
 
@@ -101,16 +103,12 @@ export function SubmissionDiff({ diff }: { diff: Diff }) {
     <div className={`${styles.diff} ${diff.first ? styles.firstDiff : ''}`}>
       {!diff.first && <div className={styles.summary}>
         <strong>이번 제출</strong>
-        <span className={`${styles.chip} ${styles.addedChip}`}>+ 추가 {diff.added}줄</span>
-        <span className={`${styles.chip} ${styles.deletedChip}`}>− 삭제 {diff.deleted}줄</span>
-        {diff.levelChanges > 0 && <span className={`${styles.chip} ${styles.levelChip}`}>레벨 변경 {diff.levelChanges}</span>}
+        <Chip variant="done">+ 추가 {diff.added}줄</Chip>
+        <Chip variant="failed">− 삭제 {diff.deleted}줄</Chip>
+        {diff.levelChanges > 0 && <Chip variant="review">레벨 변경 {diff.levelChanges}</Chip>}
         <span className="small muted">삭제·레벨 변경은 HR 전송 후 반영돼요</span>
         {total > 0 && (
-          <span className={styles.nav}>
-            <span className="small muted">변경 {current + 1} / {total}</span>
-            <button type="button" className="btn" onClick={() => move(-1)}>↑ 이전</button>
-            <button type="button" className="btn" onClick={() => move(1)}>↓ 다음</button>
-          </span>
+          <StepNav label="변경" current={current + 1} total={total} onMove={move} />
         )}
       </div>}
       <div className={styles.scrollArea}>
@@ -129,10 +127,10 @@ export function SubmissionDiff({ diff }: { diff: Diff }) {
                 <h3 className={changed ? styles.changedTitle : undefined}>
                   {area.title}{count ? ` · ${count}건` : ''}
                   {!diff.first && <span className={styles.badges}>
-                    {added > 0 && <span className={`${styles.chip} ${styles.addedChip}`}>+{added}</span>}
-                    {deleted > 0 && <span className={`${styles.chip} ${styles.deletedChip}`}>−{deleted}</span>}
-                    {level && <span className={`${styles.chip} ${styles.levelChip}`}>레벨 변경</span>}
-                    {!changed && <span className={`${styles.chip} ${styles.sameChip}`}>변경 없음</span>}
+                    {added > 0 && <Chip variant="done">+{added}</Chip>}
+                    {deleted > 0 && <Chip variant="failed">−{deleted}</Chip>}
+                    {level && <Chip variant="review">레벨 변경</Chip>}
+                    {!changed && <Chip>변경 없음</Chip>}
                   </span>}
                 </h3>
                 {parts.map(({ part, rows }) => (

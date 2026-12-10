@@ -63,3 +63,16 @@ test('levelResult classifies lower/higher targets when all peers share the same 
   assert.equal(mid.z, null)
   assert.equal(mid.tone, 'mid')
 })
+
+test('elapsed skill metrics use the current Korea date across midnight', async t => {
+  const { koreaToday } = await import('../src/domain/koreaDate.ts')
+  const { metricsFor } = await import('../src/pages/hr/skillLevelData.ts')
+  const people = [{ id: 'A', m: {}, pj: [{ p: 'P1', s: ['S001'], a: '2026-12-13', b: null }] }]
+  const basis = { skillIds: ['S001'] }
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-31T14:59:59.999Z') })
+  assert.equal(koreaToday(), '2026-12-31')
+  assert.equal(metricsFor(people, basis).A.techYears, 0)
+  t.mock.timers.setTime(Date.parse('2026-12-31T15:00:00.000Z'))
+  assert.equal(koreaToday(), '2027-01-01')
+  assert.equal(metricsFor(people, basis).A.techYears, 0.1)
+})

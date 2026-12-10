@@ -1,5 +1,6 @@
 /* motion_template/로그인화면.html 기준 */
 .wrap {
+  position: relative;
   display: grid;
   min-height: calc(100dvh - var(--window-bar-height));
   grid-template-columns: minmax(0, 1fr) minmax(0, 556px);
@@ -9,11 +10,21 @@
 .stage { position: relative; background: var(--bg); overflow: hidden; }
 
 .canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; animation: fade 1.2s ease both; }
+:global(:root[data-theme="dark"]) .canvas { filter: invert(1); }
 @keyframes fade { from { opacity: 0; } }
 /* macOS 앱: 로그인 화면엔 작업 화면의 상단 바가 없어 창 끌기 영역이 신호등 옆 60px뿐이라, 위쪽 한 줄을 끌기 영역으로.
    Windows 는 전역 .window-bar(36px)가 이미 전체 폭 끌기 영역 */
 .drag { display: none; position: fixed; inset: 0 0 auto 0; z-index: 1; height: 36px; -webkit-app-region: drag; }
 :global(:root[data-desktop="mac"]) .drag { display: block; }
+.themeControl {
+  --topbar-height: max(var(--workspace-top-space), var(--window-bar-height));
+  position: absolute; z-index: 2; inset: 0 auto auto var(--topbar-toggle-left);
+  display: flex; align-items: center; height: var(--topbar-height);
+}
+@media (max-width: 600px) {
+  :global(:root:not([data-desktop])) .themeControl { --workspace-top-space: 44px; }
+}
+
 .replay {
   -webkit-app-region: no-drag;
   position: absolute; right: 16px; top: 16px; z-index: 2;
@@ -43,25 +54,26 @@
 
 .formContent { margin-block: auto; }
 .heading { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -.025em; line-height: 1.2; }
-.heading img { width: 36px; height: 54px; flex-shrink: 0; object-fit: contain; }
-.sub { color: #3d3c39; font-size: 15px; margin: 10px 0 36px; }
+.logo { width: 36px; height: 54px; }
+.sub { color: var(--login-ink); font-size: 15px; margin: 10px 0 36px; }
 
 .field { margin-bottom: 18px; }
-.field label { display: block; font-size: 13px; color: #3d3c39; margin-bottom: 6px; font-weight: 500; }
+.field label { display: block; font-size: 13px; color: var(--login-ink); margin-bottom: 6px; font-weight: 500; }
 .field input {
   width: 100%; height: 46px; padding: 0 14px; border-radius: 8px; outline: none;
-  border: 1px solid #e2e1dd; background: #f7f7f6; transition: border-color .15s, background .15s;
+  border: 1px solid var(--login-line); background: var(--login-field-bg); transition: border-color .15s, background .15s;
 }
-.field input::placeholder { color: #a8a7a1; font-weight: 400; }
-.field input:focus { border-color: #0b0b0b; background: #fff; }
+.field input::placeholder { color: var(--login-placeholder); font-weight: 400; }
+.field input:focus { border-color: var(--login-focus); background: var(--card); }
 .field input.invalid { border-color: var(--bad); }
 
 .btn { height: 48px; width: 100%; border-radius: 999px; font-weight: 700; font-size: 15px; transition: transform .12s, background .15s; }
 .btn:active { transform: scale(.985); }
-.pri { background: #0b0b0b; color: #fff; border: 0; margin-top: 6px; }
-.pri:hover { background: #2a2a2a; }
+.pri { background: var(--login-primary); color: #fff; border: 0; margin-top: 6px; }
+.pri:hover { background: var(--login-hover); }
+:global(:root[data-theme="dark"]) .pri { box-shadow: inset 0 0 0 1px var(--line); }
 .or { display: flex; align-items: center; gap: 12px; margin: 20px 0 12px; color: var(--mute); font-size: 12px; }
-.or::before, .or::after { content: ''; flex: 1; border-top: 1px solid #e2e1dd; }
+.or::before, .or::after { content: ''; flex: 1; border-top: 1px solid var(--login-line); }
 /* Sign in with Slack: Slack 공식 버튼 가이드 기본 테마 (흰 배경·검은 글자·#DDDDDD 테두리, 높이 48px, 16px Lato bold, 로고 20px·간격 12px,
    모서리 4px~버튼 높이, 다른 로그인 버튼과 같은 크기). 문구는 항상 "Sign in with Slack" */
 .slack {

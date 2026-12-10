@@ -23,7 +23,7 @@ export function useRevisionNotices(userId: string | undefined) {
     check.current = () => {
       if (pending) return
       pending = true
-      getRevisionNotices(userId).then(list => {
+      getRevisionNotices().then(list => {
         if (!active) return
         if (known === null) {
           known = list.map(item => item.id)
@@ -36,10 +36,10 @@ export function useRevisionNotices(userId: string | undefined) {
         setNotices(state => state && { ...state, current: list, arrived: fresh.length ? [...fresh, ...state.arrived] : state.arrived })
       }).catch(error => {
         // 팀원 번호가 없는 계정은 보완 요청을 받을 수 없으니 더 확인하지 않는다. 그 밖의 실패는 다음 확인 때 다시 시도한다.
-        if (error instanceof CareerNotLinkedError) stopChecking()
+        if (active && error instanceof CareerNotLinkedError) stopChecking()
       }).finally(() => { pending = false })
     }
-    const stop = watchRevisionNotices(userId, () => check.current())
+    const stop = watchRevisionNotices(() => check.current())
     const visible = () => { if (document.visibilityState === 'visible') check.current() }
     document.addEventListener('visibilitychange', visible)
     function stopChecking() {

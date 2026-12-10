@@ -6,8 +6,9 @@
 .wide { grid-column: 1 / -1; }
 .fields dd.changed { color: var(--bad); text-decoration: underline; }
 @media (max-width: 600px) { .fields { grid-template-columns: 1fr; } }
-.deletions { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid #f2c4c1; border-radius: var(--r-card); background: #fff7f6; }
+.deletions { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--deletion-line); border-radius: var(--r-card); background: var(--deletion-bg); color: var(--highlight-ink); }
 .sections + .deletions { margin-top: 20px; }
 .deletions h4 { margin: 10px 0 0; font-size: 12px; }
 .deletions dd { text-decoration: line-through; color: var(--mute); }
-.deletionHelp, .missing { margin: 0; color: var(--mute); font-size: 12px; }
+.deletions dt, .deletionHelp, .missing { color: var(--highlight-muted); }
+.deletionHelp, .missing { margin: 0; font-size: 12px; }

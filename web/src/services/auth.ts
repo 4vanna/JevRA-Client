@@ -1,5 +1,5 @@
-import { API_BASE_URL, USE_MOCK_AUTH } from '../config/api'
-import { login as mockLogin } from '../mock/auth'
+import { isElectron } from '../domain/desktop'
+import { API_BASE_URL } from '../config/api'
 import type { User } from '../types'
 import { fromServerRole } from '../domain/users'
 import { ApiError, apiFetch, endSession, startSession, type TokenResponse, type UserResponse } from './api'
@@ -14,11 +14,6 @@ function toUser({ id, name, role, employeeId, team }: UserResponse): User {
 
 /** 로그인. 이메일이나 비밀번호가 틀리면 ApiError(401), 연결하지 못하면 NetworkError */
 export async function login(email: string, password: string): Promise<User> {
-  if (USE_MOCK_AUTH) {
-    const user = await mockLogin(email, password)
-    if (!user) throw new ApiError(401, '테스트 계정이 아닙니다.')
-    return user
-  }
   const tokens = await apiFetch<TokenResponse>('/api/v1/auth/login', {
     method: 'POST', auth: false, body: { email: email.trim(), password },
   })
@@ -33,11 +28,9 @@ const SLACK_PENDING = 'jevra.slack.pending'   // 인가 화면을 연 요청의 
 export const SLACK_CALLBACK = '/auth/slack/callback'
 
 /** Electron 앱은 Slack 인가 화면을 기본 브라우저로 열고 jevra:// 딥링크로 돌아온다 (electron/main.ts, services/deepLink.ts) */
-export const isElectron = () => typeof navigator !== 'undefined' && navigator.userAgent.includes('Electron')
 
-/** 서버에 Slack 로그인이 켜져 있으면 설정, 아니면(꺼짐·목업·연결 실패) null → 버튼을 숨긴다 */
+/** 서버에 Slack 로그인이 켜져 있으면 설정, 아니면(꺼짐·연결 실패) null → 버튼을 숨긴다 */
 export async function getSlackConfig(): Promise<SlackConfig | null> {
-  if (USE_MOCK_AUTH) return null
   const config = await apiFetch<SlackConfig>('/api/v1/auth/slack/config', { auth: false }).catch(() => null)
   return config?.enabled && config.clientId ? config : null
 }
@@ -86,6 +79,6 @@ export async function getMe(): Promise<User> {
 }
 
 /** 새로고침 전에 로그인한 상태였는지 */
-export const hasSession = () => !USE_MOCK_AUTH && getRefreshToken() !== null
+export const hasSession = () => getRefreshToken() !== null
 
 export { onSessionExpired } from './api'

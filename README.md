@@ -20,10 +20,6 @@ Electron 창이 자동으로 열립니다.
 
 로그인은 서버 계정(이메일·비밀번호)을 사용하므로 JevRA-Server를 먼저 실행합니다(기본 `http://localhost:8080`).
 
-서버 없이 화면만 확인할 때는 `npm run dev:mock`을 실행합니다. 목업 사번은 `hr`(HR), `pm`(PM), `employee`(일반 구성원), `manager`(팀장)이고 비밀번호에는 아무 값이나 입력합니다. 빌드한 앱에서는 목업 로그인을 쓸 수 없습니다.
-
-`dev:mock`을 처음 실행하면 팀장 제출 검토 샘플(`web/src/mock/reviewSamples.ts`)을 한 번 넣습니다. `manager`로 로그인해 평가 · 제출 검토를 열면 `employee`는 승인된 경력 대비 레벨 변경·프로젝트 추가 제출(Figma 08-1), `pm`은 첫 제출(08-3)로 보입니다. 샘플을 다시 넣으려면 브라우저 개발자 도구에서 `localStorage.removeItem('jevra.mock.review-samples.2026-12-01')` 후 새로고침합니다(`employee`·`pm` 경력 데이터를 덮어씁니다).
-
 ### 데이터와 요구사항 기준
 
 - [요구사항정의서 v3.0](https://jevra.atlassian.net/wiki/spaces/4/pages/5701637)
@@ -59,8 +55,6 @@ HR 대시보드의 네 번째 카드에서 `#/hr/processing`으로 들어갑니�
 [다시 처리]는 실패했고 자동 재시도가 끝나 재처리 가능한 데이터에만 표시합니다. 파싱·업로드 실패는 파일 수정 후 재업로드를 안내합니다. 승인된 제출의 재처리는 기존 `submission.processing`을 갱신하므로 마이페이지의 반영 중/반영 완료와 같은 상태를 사용하며, 승인 상태·md·자동 재시도 횟수는 바뀌지 않습니다. 수동 재처리 횟수는 별도로 저장합니다. 과거 제출을 다시 처리해도 최신 등록 경력을 덮어쓰지 않습니다.
 
 이번 구현은 **프론트 로컬 구현**입니다. HTTP API·AI·DB·그래프 엔진은 호출하지 않습니다. 기존 HR 전송은 즉시 로컬 반영되는 동작을 유지합니다. 로컬 재처리는 성공 결과 또는 검증용 반복 실패 결과를 반환하며, HR 검토 대상이 남으면 검토 완료를 기다립니다. 마지막 HR 판정이 끝나면 다음 서비스 조회에서 로컬 처리를 완료합니다. 실제 비동기 작업·폴링은 백엔드 구현 후 연결합니다. 일괄 이관의 사전 검증·파일 전송 시작은 후속 이슈이며, 현재 빈 표·0건 요약을 유지합니다.
-
-`dev:mock`에서는 `web/src/mock/processingSamples.ts`가 처리 현황 확인용 데이터를 한 번 추가합니다. 기존 초안·제출·등록 경력은 보존하고, 구성원 테스트 계정에 그래프 실패 승인 건 하나를 추가합니다. `처리확인_1.md`는 HR 검토 대기, `_2`는 처리 중, `_3`은 파싱 실패, `_4`는 완료, `_5`는 다시 처리해도 실패, `_6`은 재처리 성공 사례입니다. `_1`에는 추출 행 24개와 검토 항목 1개가 있습니다. 재처리와 검토 결과는 재실행해도 유지됩니다. 빌드 앱에서는 이 샘플을 넣지 않습니다.
 
 | 확인 경로 | 예외 |
 | --- | --- |
@@ -102,7 +96,6 @@ web/
 ├── src/
 │   ├── types/          # 공통 TypeScript 타입 정의
 │   ├── services/       # 화면이 호출하는 비동기 조회·저장 함수
-│   ├── mock/           # 현재 서비스가 사용하는 로컬 저장 구현
 │   ├── domain/         # 화면·서비스가 함께 쓰는 타입과 순수 함수
 │   ├── config/         # 폼·표준 목록의 화면 정의
 │   ├── hooks/          # 비동기 조회 수명 관리
@@ -122,19 +115,9 @@ docs/                   # 프로젝트 문서
 2. `web/src/App.tsx`의 `<Routes>` 에 경로 추가
 3. `web/src/components/Layout.tsx`의 nav 배열에 메뉴 항목 추가
 
-### 샘플 데이터 위치
-
-`web/src/mock/index.ts` — 빈 목록/그래프를 제공하는 진입점. 새 샘플 계약은 아직 미확정입니다. [재생성 안내](web/src/mock/sample/README.md)를 참고하세요.
-
 ### 데이터 호출 구조
 
-화면은 `services/`만 통해 데이터를 조회·저장합니다. 로그인(`services/auth.ts`)만 서버를 호출하고, 나머지 서비스는 기존 localStorage 기반 구현을 사용합니다. 백엔드 명세가 나오면 서비스 함수의 인자·반환값을 확인하고 함수 내부를 HTTP 호출 및 응답 변환으로 교체합니다. 엔드포인트와 새 DTO는 아직 가정하지 않았습니다.
-
-```text
-pages / contexts → services → mock (현재 로컬 저장)
-                      ↓
-                 실제 API (명세 확정 후 교체)
-```
+화면은 `services/`를 통해 서버 API를 사용합니다. 경력 초안과 사이드바 접힘 설정은 브라우저 저장소에 보관합니다. 테스트는 `web/tests/`의 서버 응답 예시를 사용합니다.
 
 | 서비스 | 담당 기능 |
 |---|---|
@@ -149,13 +132,7 @@ pages / contexts → services → mock (현재 로컬 저장)
 
 조회 화면은 `hooks/useServiceQuery.ts`로 응답을 기다리고, 화면 전환이나 조회 조건 변경 전의 결과가 현재 화면을 덮어쓰지 않도록 합니다. 저장 화면은 서비스 완료를 기다린 뒤 이동·성공 표시를 하며, 처리 중 제출 버튼을 비활성화합니다.
 
-`domain/`의 상태 라벨·표시 함수와 `config/`의 폼/열 정의는 서버 호출과 분리되어 있습니다. 신규 기능에서도 화면에서 `mock/`을 직접 import하거나 localStorage를 직접 읽지 않습니다.
-
-### 사용자 역할과 테스트 인증
-
-HR 사용자 목록은 `role`로 일반 구성원·팀장·PM·HR을 저장합니다. 이전 `pm` 값만 있는 행은 조회 시 `true → pm`, `false → employee`로 변환하고, 다음 저장부터 `role`만 기록합니다. 명시적인 `role`이 있으면 그 값을 우선하며, 잘못된 역할 값은 조회·저장 오류로 처리합니다.
-
-역할 변경은 현재 로그인 세션을 바꾸지 않고 **다음 로그인부터** 적용합니다. 기존 테스트 인증의 `employee ↔ V015`, `pm ↔ V023` 연결을 유지하고, `hr`·`manager`는 같은 ID의 사용자 행이 있으면 해당 역할을 사용합니다. 연결되지 않은 일반 사용자 행은 로그인 계정을 새로 만들지 않습니다. 사용자 목록이 비어 있으면 네 화면 확인용 계정의 기본 역할로 로그인하고, 목록이 있으면 연결 행이 없는 `employee`·`pm` 로그인은 허용하지 않는 기존 목업 정책을 유지합니다. 이 정책은 목업 로그인(`mock/auth.ts`)에만 적용되고, 서버 로그인은 서버가 준 역할을 사용합니다.
+`domain/`의 상태 라벨·표시 함수와 `config/`의 폼/열 정의는 서버 호출과 분리되어 있습니다. 신규 기능에서도 화면에서 localStorage를 직접 읽지 않습니다.
 
 ### 디자인 기준
 
@@ -180,7 +157,7 @@ npm test
 
 ## 배포 앱 패키징
 
-JevRA는 Electron 앱으로만 배포합니다. 배포 빌드(`web/dist`)를 브라우저로 열면 앱 대신 "JevRA 데스크톱 앱에서 이용해 주세요" 안내만 보입니다(`npm run dev`·`dev:mock`은 브라우저에서도 열립니다).
+JevRA는 Electron 앱으로만 배포합니다. 배포 빌드(`web/dist`)를 브라우저로 열면 앱 대신 "JevRA 데스크톱 앱에서 이용해 주세요" 안내만 보입니다(`npm run dev`는 브라우저에서도 열립니다).
 
 ```bash
 cd web
@@ -206,7 +183,7 @@ npm run dist   # 빌드 후 web/release에 macOS dmg(현재 PC 아키텍처) 생
 변조·디버깅 방지 설정은 `web/package.json`의 `build`에 있습니다.
 
 - 앱 코드는 `app.asar` 하나로 묶고, 실행할 때 해시를 검사해 파일이 바뀌면 실행되지 않습니다.
-- Electron Fuses: `ELECTRON_RUN_AS_NODE`·`NODE_OPTIONS`·`--inspect`를 무시하고 asar 밖의 코드는 읽지 않습니다. 쿠키는 OS 키로 암호화합니다.
+- Electron Fuses: `ELECTRON_RUN_AS_NODE`·`NODE_OPTIONS`·`--inspect`를 무시하고 asar 밖의 코드는 읽지 않습니다. 쿠키 암호화(`enableCookieEncryption`)는 현재 앱이 쿠키를 쓰지 않고 macOS ad-hoc 서명에서 키체인 비밀번호 팝업이 반복되는 문제 때문에 꺼 두었으며, Apple Developer ID 서명 적용 시 다시 켭니다.
 - `--remote-debugging-port`·`--remote-debugging-pipe`로 실행하면 바로 종료합니다(`web/electron/main.ts`).
 - 소스맵은 만들지 않습니다.
 
@@ -269,6 +246,5 @@ Docker 빌드는 Nginx로 웹 번들(`dist/`)만 서빙합니다. Electron 바�
 | 변수 | 기본값 | 용도 |
 |---|---|---|
 | VITE_API_BASE_URL | 개발 `http://localhost:8080`, 빌드 `https://p3-4.skala-ai.com` | 서버 주소 (빌드할 때 정해짐) |
-| VITE_MOCK_AUTH | 없음 | 개발 서버에서 `true`면 목업 로그인 (`npm run dev:mock`이 설정) |
 
 서버는 허용한 출처(`app://jevra`, `http://localhost:5173`)의 호출만 받습니다. 다른 주소로 화면을 띄우면 서버의 `CORS_ALLOWED_ORIGINS`에 추가해야 합니다.
