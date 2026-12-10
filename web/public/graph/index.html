@@ -15,12 +15,12 @@
 <script src="brand-icons.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0&display=block" rel="stylesheet">
+<link rel="stylesheet" href="node-colors.css">
 <style>
   /* JevRA 토큰 (Figma 01 / JevRA · Ambient home) */
   :root { --paper:#fefefd; --grid:#f2f2f0; --card:#fff; --ink:#30332f; --mute:#757b75; --line:#e9eae7;
           --shadow:0 12px 40px rgba(51,43,33,.07); --fill:#f5f5f2;
-          --n-job:#0d9488; --n-skill:#2f6fed; --n-company:#7c3aed; --n-project:#3f3f3f; --n-project-active:#f59e0b; --n-person:#16a34a; --n-person-active:#ea580c; --n-domain:#db2777; --n-cgroup:#4c1d95; --n-tkind:#1e3a8a;
-          --acc:var(--n-skill); --ok:#16a34a; --bad:#dc2626; --warn:#d97706; --vio:var(--n-company); --teal:var(--n-job); }
+          --acc:var(--graph-node-tech); --ok:var(--graph-node-person); --bad:#dc2626; --warn:#d97706; --vio:var(--graph-node-client); --teal:var(--graph-node-job); }
   * { box-sizing:border-box; }
   body { margin:0; font-family:"Noto Sans KR",-apple-system,"Apple SD Gothic Neo",sans-serif; color:var(--ink); min-height:100vh;
          background:linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px) var(--paper);
@@ -87,10 +87,11 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 // 철가루(작은 점) + 자석(검색 매칭 노드) 물리 그래프. d3-force + canvas
 let sim, G;
 const SPIN = 2 * Math.PI / (360 * 60);  // rad/tick, 360초에 한 바퀴 (60fps 기준)
-const css = getComputedStyle(document.documentElement), tok = k => css.getPropertyValue('--n-' + k).trim();
-const COLOR = { job: tok('job'), tech: tok('skill'), client: tok('company'), done: tok('project'), active: tok('project-active'), person: tok('person'), busy: tok('person-active') };
-// 노드 종류별 색, 아이콘, 이름
-COLOR.domain = tok('domain'); COLOR.cgroup = tok('cgroup'); COLOR.tkind = tok('tkind'); COLOR.career = '#64748b'; COLOR.role = '#b45309'; COLOR.time = '#0891b2'; COLOR.team = '#475569';
+const css = getComputedStyle(document.documentElement);
+const tok = type => css.getPropertyValue('--graph-node-' + type).trim();
+// 노드 종류: 색 + 아이콘(Material Symbols) + 이름
+const COLOR = { job: tok('job'), tech: tok('tech'), client: tok('client'), done: tok('proj'), active: tok('proj-active'), person: tok('person'), busy: tok('person-active'),
+  domain: tok('domain'), cgroup: tok('cgroup'), tkind: tok('tkind'), career: tok('career'), role: tok('role'), time: tok('time'), team: tok('team') };
 const KIND = { cgroup: ['고객사 그룹', 'corporate_fare'], tkind: ['기술 분류', 'stacks'], domain: ['도메인', 'category'], job: ['직무', 'work'], client: ['고객사', 'apartment'], proj: ['프로젝트', 'folder_open'], tech: ['기술', 'code'], person: ['구성원', 'person'], career: ['경력 기록', 'description'], role: ['역할', 'badge'], time: ['투입 시점', 'event'], team: ['팀', 'groups'] };
 // 도메인 10개 · 기술 분류 10개 아이콘 대응표 (Material Symbols Rounded)
 const NODE_ICON = {
@@ -177,10 +178,10 @@ function drawCenteredText(ctx, text, x, y) {
   ctx.fillText(text, x, y + (Number.isFinite(offset) ? offset : 0));
 }
 // 관계 종류별 선 색 (양 끝 노드 종류로 정함)
-const REL = { 'person-proj': ['참여', '#16a34a'], 'job-person': ['직무', '#0d9488'], 'job-job': ['스킬셋', '#0d9488'], 'person-tech': ['보유 기술', '#2f6fed'], 'proj-tech': ['사용 기술', '#60a5fa'],
-  'client-proj': ['고객사', '#7c3aed'], 'domain-proj': ['도메인', '#db2777'], 'proj-role': ['역할', '#b45309'],
-  'cgroup-client': ['고객사 그룹', '#4c1d95'], 'tech-tkind': ['기술 분류', '#1e3a8a'],
-  'person-role': ['역할', '#b45309'], 'person-time': ['투입 가능', '#0891b2'], 'person-team': ['팀원', '#475569'], 'client-person': ['고객사 경험', '#7c3aed'], 'domain-person': ['도메인 경험', '#db2777'] };
+const REL = { 'person-proj': ['참여', tok('person')], 'job-person': ['직무', tok('job')], 'job-job': ['스킬셋', tok('job')], 'person-tech': ['보유 기술', tok('tech')], 'proj-tech': ['사용 기술', '#60a5fa'],
+  'client-proj': ['고객사', tok('client')], 'domain-proj': ['도메인', tok('domain')], 'proj-role': ['역할', tok('role')],
+  'cgroup-client': ['고객사 그룹', tok('cgroup')], 'tech-tkind': ['기술 분류', tok('tkind')],
+  'person-role': ['역할', tok('role')], 'person-time': ['투입 가능', tok('time')], 'person-team': ['팀원', tok('team')], 'client-person': ['고객사 경험', tok('client')], 'domain-person': ['도메인 경험', tok('domain')] };
 const relOf = l => { const a = l.source.type, b = l.target.type; return REL[a < b ? a + '-' + b : b + '-' + a] || ['관계', '#94a3b8']; };
 const nodeColor = n => n.sc?.fill || (n.color ? n.color : n.type === 'proj' ? (n.busy ? COLOR.active : COLOR.done) : n.type === 'person' ? (n.busy ? COLOR.busy : COLOR.person) : COLOR[n.type]);
 const kindOf = n => KIND[n.type];

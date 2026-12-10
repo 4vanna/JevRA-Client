@@ -1,8 +1,9 @@
+import { withObject } from '../../domain/koreanParticles'
 import { sections, type Field, type Section } from '../../config/careerFields'
 import type { Category } from '../../config/standards'
 import type { CareerDraft } from '../../domain/career'
 import type { CareerFieldError } from '../../domain/careerValidation'
-import { fieldInputId, formMessageId, shownKey, withObject, type Entry } from './careerDraft'
+import { fieldInputId, formMessageId, shownKey, type Entry } from './careerDraft'
 import styles from './CareerDirectForm.module.css'
 
 export type Catalog = Partial<Record<Category, string[][]>>

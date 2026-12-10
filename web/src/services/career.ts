@@ -1,4 +1,5 @@
 import { markdownUploadProblem } from '../domain/markdownUpload'
+import { startPolling } from '../domain/polling'
 import * as local from './careerDraftStorage'
 import { ApiError, apiFetch, apiFetchAll } from './api'
 import type { User } from '../types'
@@ -229,8 +230,7 @@ const REVISION_CHECK_MS = 30_000
  * 서버에 실시간 알림이 생기면 이 함수만 바꾼다.
  */
 export function watchRevisionNotices(onCheck: () => void): () => void {
-  const timer = setInterval(onCheck, REVISION_CHECK_MS)
-  return () => clearInterval(timer)
+  return startPolling(onCheck, REVISION_CHECK_MS, 'interval')
 }
 
 type Person = Pick<User, 'id' | 'name'>
