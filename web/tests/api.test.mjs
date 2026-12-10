@@ -557,7 +557,7 @@ test('node relations: counts and properties from the node, up to the limit of on
   assert.deepEqual(Array.from(personRel.team.nodes, n => [n.id, n.label]), [['T001', '플랫폼팀']])
 })
 
-test('standard cache does not keep failed fetches, refreshes on loadGraph, and maps unknown tech kinds to 기타', async () => {
+test('standard cache retries failed fetches, reuses lists on loadGraph, and maps unknown tech kinds to 기타', async () => {
   const { server, graph } = await loggedIn()
   let failDomain = true
   let domainItems = [{ standardId: 'D05', name: '제조', attributes: {} }]
@@ -576,10 +576,11 @@ test('standard cache does not keep failed fetches, refreshes on loadGraph, and m
   failDomain = false
   assert.equal((await graph.domainNames()).get('D05'), '제조')
 
-  // 2) 새 표준이 추가되면 loadGraph 시 캐시를 갱신해 반영하고, 미분류 기술은 배경 그래프에서도 '기타'로 묶음
+  // 2) 그래프 재진입은 캐시를 사용하고, 미분류 기술은 배경 그래프에서도 '기타'로 묶음
   domainItems = [...domainItems, { standardId: 'D11', name: '신규 도메인', attributes: {} }]
   const std = await graph.loadGraph()
-  assert.ok(std.nodes.some(n => n.id === 'D11' && n.t === 'domain' && n.l === '신규 도메인'))
+  assert.ok(std.nodes.some(n => n.id === 'D05' && n.t === 'domain' && n.l === '제조'))
+  assert.ok(!std.nodes.some(n => n.id === 'D11'))
   assert.ok(std.groups[1].labels.includes('기타'))
   const s270 = std.nodes.find(n => n.id === 'S270')
   assert.equal(std.groups[1].labels[s270.g[1]], '기타')
@@ -1485,20 +1486,21 @@ function profileFileRoutes(server, files = structuredClone(serverFiles)) {
   }
 }
 
-test('career files come from the server: stages from file and graph status, details only for files under review or failed, newest first', async () => {
+test('career file summaries are sorted and return before any detail requests', async () => {
   const { server, files, domain } = await loggedIn()
   profileFileRoutes(server)
   const list = await files.getProfileFiles()
   const { fileState, fileStateDescription, canRetryFile } = domain('profileFiles')
   assert.deepEqual(plain(list.map(f => f.id)), ['file-2', 'file-3', 'file-1'])   // 승인 시각·업로드 시각 최신 순
   assert.deepEqual(plain(list.map(f => fileState(f))), ['hrReview', 'failed', 'applied'])
-  assert.deepEqual(plain(list.map(f => fileStateDescription(f))), ['HR 검토 대기 4개', '정규화 실패 · 자동 재시도 3회', '반영 완료'])
+  assert.deepEqual(plain(list.map(f => fileStateDescription(f))), ['HR 검토 대기', '정규화 실패 · 자동 재시도 3회', '반영 완료'])
   assert.deepEqual(plain(list.map(f => f.source)), ['submission', 'bulk', 'bulk'])
-  assert.equal(canRetryFile(list[1]), true)
-  assert.equal(list[1].failure.reason, 'AI 응답이 늦어 정규화하지 못했어요.')
-  // 목록에 없는 판정 요약·실패 사유를 읽으려고 검토 대기·실패 파일만 상세를 부른다
-  assert.deepEqual(plain(server.calls.filter(c => /^\/api\/v1\/profile-files\/file-/.test(c.pathname)).map(c => c.pathname).sort()),
-    ['/api/v1/profile-files/file-2', '/api/v1/profile-files/file-3'])
+  assert.deepEqual(server.calls.filter(c => /^\/api\/v1\/profile-files\//.test(c.pathname)), [])
+  const reviewed = await files.getProfileFile('file-2')
+  assert.equal(fileStateDescription(reviewed), 'HR 검토 대기 4개')
+  const failed = await files.getProfileFile('file-3')
+  assert.equal(canRetryFile(failed), true)
+  assert.equal(failed.failure.reason, 'AI 응답이 늦어 정규화하지 못했어요.')
   assert.equal(await files.getProfileFile('nope'), null)
 })
 
@@ -1866,4 +1868,102 @@ test('issue #120 QA fixes: table last-row highlight, detail-fetch fallback, stan
   assert.ok(isolated.graph.nodes.length > 1)
   assert.ok(isolated.graph.edges.some(e => e.source === 'V026'))
   assert.ok(isolated.graph.nodes.some(n => n.id === 'P0079' && n.role === 'expand'))
+})
+
+test('apiFetchAll starts only page zero first, then launches the remaining pages and preserves item order', { timeout: 2000 }, async () => {
+  const { server, api } = await loggedIn()
+  const path = '/api/v1/paged-fixture'
+  const items = Array.from({ length: 305 }, (_, id) => id)
+  const waiting = new Map()
+  const firstStarted = Promise.withResolvers()
+  const allStarted = Promise.withResolvers()
+  server.route = ({ query }) => {
+    const pending = Promise.withResolvers()
+    waiting.set(query.page, () => pending.resolve(pageOf(items, query)))
+    if (waiting.size === 1) firstStarted.resolve()
+    if (waiting.size === 4) allStarted.resolve()
+    assert.equal(query.kind, 'fixture')
+    assert.equal(query.size, '100')
+    return pending.promise
+  }
+  const result = api.apiFetchAll(path, { kind: 'fixture', page: 20, size: 1 })
+  await firstStarted.promise
+  assert.deepEqual([...waiting.keys()], ['0'])
+  waiting.get('0')()
+  await allStarted.promise
+  assert.deepEqual([...waiting.keys()], ['0', '1', '2', '3'])
+  for (const page of ['3', '2', '1']) waiting.get(page)()
+  assert.deepEqual(plain(await result), items)
+})
+
+test('apiFetchAll handles empty, exact-size and server-capped pages', async () => {
+  const { server, api } = await loggedIn()
+  const path = '/api/v1/paged-fixture'
+  for (const [itemCount, size, expectedPages] of [[0, 100, 1], [100, 100, 1], [200, 100, 2], [60, 25, 3]]) {
+    const items = Array.from({ length: itemCount }, (_, id) => id)
+    server.calls.length = 0
+    server.route = ({ query }) => pageOf(items, { ...query, size })
+    assert.deepEqual(plain(await api.apiFetchAll(path)), items)
+    assert.equal(server.callsTo(path), expectedPages)
+  }
+})
+
+test('apiFetchAll reports the earliest failing page without waiting for later pages and stops at an empty page', { timeout: 5000 }, async () => {
+  const { server, api } = await loggedIn()
+  const path = '/api/v1/paged-fixture'
+  const items = Array.from({ length: 305 }, (_, id) => id)
+  const later = Promise.withResolvers()
+  server.route = async ({ query }) => {
+    if (query.page === '1') {
+      await new Promise(resolve => setTimeout(resolve, 20))
+      return problem(503, 'page one')
+    }
+    if (query.page === '2') return problem(500, 'page two')
+    if (query.page === '3') return later.promise
+    return pageOf(items, query)
+  }
+  try {
+    await assert.rejects(api.apiFetchAll(path), { status: 503, message: 'page one' })
+  } finally {
+    later.resolve(problem(500, 'page three'))
+  }
+  server.route = ({ query }) => query.page === '1'
+    ? json(200, { items: [], size: 100, page: 1, totalElements: items.length })
+    : query.page === '2' ? problem(500, 'page two') : pageOf(items, query)
+  assert.deepEqual(plain(await api.apiFetchAll(path)), items.slice(0, 100))
+  server.calls.length = 0
+  server.route = () => problem(403, 'first page')
+  await assert.rejects(api.apiFetchAll(path), { status: 403, message: 'first page' })
+  assert.equal(server.callsTo(path), 1)
+})
+
+test('graph and standards share in-flight lists, preserve caller failures, and retry or invalidate as needed', async () => {
+  const { server, standards, graph, auth } = await loggedIn()
+  const path = '/api/v1/standard-entities'
+  const countDomains = () => server.calls.filter(call => call.pathname === path && call.query.type === 'DOMAIN').length
+  let fail = true
+  let name = 'fixture domain'
+  server.route = ({ pathname, method, query }) => {
+    if (pathname !== path) return null
+    if (method === 'POST') return json(201, { standardId: 'D05', name: 'created domain' })
+    if (query.type !== 'DOMAIN') return null
+    return fail ? problem(503, 'fixture failure') : json(200, { items: [{ standardId: 'D05', name }], page: 0, size: 100, totalElements: 1 })
+  }
+  const screen = standards.getStandards('domain')
+  const graphResult = graph.domainNames()
+  await assert.rejects(screen, { status: 503 })
+  assert.equal((await graphResult).size, 0)
+  assert.equal(countDomains(), 1)
+  fail = false
+  assert.equal((await graph.domainNames()).get('D05'), name)
+  await graph.loadGraph()
+  assert.deepEqual(plain(await standards.getStandards('domain')), [['D05', name, '']])
+  assert.equal(countDomains(), 2)
+  await standards.createStandard('domain', ['created domain'])
+  name = 'invalidated domain'
+  assert.equal((await graph.domainNames()).get('D05'), name)
+  assert.equal(countDomains(), 3)
+  await auth.login('pm@sk.com', 'right')
+  assert.equal((await graph.domainNames()).get('D05'), name)
+  assert.equal(countDomains(), 4)
 })

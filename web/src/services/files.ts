@@ -13,7 +13,9 @@ const FILES = '/api/v1/profile-files'
 export const MAX_UPLOAD_BYTES = 1024 * 1024
 
 export async function getFiles(): Promise<FileItem[]> {
-  const profiles = await getProfileFiles()
+  const summaries = await getProfileFiles()
+  const profiles = USE_MOCK_AUTH ? summaries : await Promise.all(summaries.map(async file =>
+    ['hrReview', 'failed'].includes(fileState(file)) ? await getProfileFile(file.id) ?? file : file))
   return profiles.map(file => ({ id: file.id, name: file.name, uploadedAt: file.receivedAt ?? '',
     memberId: file.memberId, status: fileState(file) === 'failed' ? 'error' : fileState(file) === 'applied' || fileState(file) === 'superseded' ? 'done' : 'processing',
     projectRowCount: file.rows.filter(row => row.cells['프로젝트명']).length, decisionCount: null,
@@ -24,19 +26,16 @@ export async function getMemberResult(memberId: string): Promise<MemberResult | 
   return structuredClone(await loadMember(memberId))
 }
 
-/** 최신 접수 순. 서버 목록에는 판정 요약·실패 사유가 없어 검토 대기·실패 파일만 상세를 더 읽는다. */
+/** 최신 접수 순. 목록만 읽고 상세 조회 여부는 호출 화면에서 정한다. */
 export async function getProfileFiles(): Promise<ProfileFile[]> {
   if (USE_MOCK_AUTH) return structuredClone(readProfileFiles())
-  const items = await apiFetchAll<ServerProfileFile>(FILES)
-  // ponytail: 검토 대기·실패 파일 수만큼 상세 요청. 많아지면 서버 목록에 summary·failure 를 넣어 달라고 하기
-  const needsDetail = (item: ServerProfileFile) => item.status === 'REVIEW_REQUIRED' || item.status === 'FAILED' || item.graphSyncStatus === 'FAILED'
-  const files = await Promise.all(items.map(async item => needsDetail(item) ? await getProfileFile(item.fileId) ?? fromServerFile(item) : fromServerFile(item)))
+  const files = (await apiFetchAll<ServerProfileFile>(FILES)).map(fromServerFile)
   return files.sort((a, b) => (b.receivedAt ?? '').localeCompare(a.receivedAt ?? '') || a.id.localeCompare(b.id))
 }
 
-export async function getProfileFile(fileId: string): Promise<ProfileFile | null> {
+export async function getProfileFile(fileId: string, signal?: AbortSignal): Promise<ProfileFile | null> {
   if (USE_MOCK_AUTH) return (await getProfileFiles()).find(file => file.id === fileId) ?? null
-  try { return fromServerFile(await apiFetch<ServerProfileFile>(`${FILES}/${encodeURIComponent(fileId)}`)) }
+  try { return fromServerFile(await apiFetch<ServerProfileFile>(`${FILES}/${encodeURIComponent(fileId)}`, { signal })) }
   catch (error) { if (error instanceof ApiError && error.status === 404) return null; throw error }
 }
 
