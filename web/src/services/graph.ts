@@ -1,3 +1,4 @@
+import { koreaToday } from '../domain/koreaDate'
 // 그래프 화면 배경(전체 그래프)과 노드 관계. 서버 GET /api/v1/graph/overview → iframe(public/graph/index.html)이 읽는 STD 모양 { groups, nodes, links }
 // overview 에는 관계(edge)가 없어서 구성원의 참여 이력(parts)으로 구성원─프로젝트─기술 선을 만들고,
 // 표준 항목·직원 검색 API(POST /api/v1/employees/search)로 프로젝트─도메인·고객사, 고객사 그룹·기술 분류·직무(구성원 스킬셋의 직무)를 붙인다.
@@ -132,7 +133,7 @@ export async function loadGraph(): Promise<Std> {
     if (idx < 0) { idx = kindLabels.length; kindLabels.push(cat) }
     return idx
   }
-  const today = new Date().toISOString().slice(0, 10)
+  const today = koreaToday()
   const ongoing = (p: { start: string | null; end: string | null }) => !!p.start && p.start <= today && (!p.end || p.end >= today)
 
   const nodes: StdNode[] = [], index = new Map<string, number>()

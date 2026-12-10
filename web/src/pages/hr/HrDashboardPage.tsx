@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getReviews } from '../../services/reviews'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
@@ -23,6 +23,8 @@ export function HrDashboardPage() {
   const [pageSize, setPageSize] = useState(MAX_PAGE_SIZE)
   const [offset, setOffset] = useState(0)
   const tableArea = useRef<HTMLDivElement>(null)
+  const activeMenu = useRef<HTMLDivElement>(null)
+  const activeTrigger = useRef<HTMLButtonElement>(null)
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const directoryQuery = useServiceQuery(getUsers)
   const reviewsQuery = useServiceQuery(getReviews)
@@ -48,6 +50,19 @@ export function HrDashboardPage() {
     setOffset((value - 1) * pageSize)
     setMenuFor(null)
   }
+
+  useEffect(() => {
+    if (menuFor === null) return
+    activeMenu.current?.querySelector('button')?.focus()
+    function closeOutside(event: PointerEvent) {
+      const target = event.target
+      if (target instanceof Node && !activeMenu.current?.contains(target) && !activeTrigger.current?.contains(target)) {
+        setMenuFor(null)
+      }
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    return () => document.removeEventListener('pointerdown', closeOutside)
+  }, [menuFor])
 
   useLayoutEffect(() => {
     const region = tableArea.current
@@ -131,10 +146,17 @@ export function HrDashboardPage() {
                     <td>{u.job}</td>
                     <td>{u.title}</td>
                     <td>{ROLE_LABEL[u.role]}</td>
-                    <td className={styles.menuCell}>
-                      <button className={styles.kebab} aria-label={`${u.name} 메뉴`} aria-expanded={menuFor === u.id} onClick={() => setMenuFor(menuFor === u.id ? null : u.id)}><img src={menuIcon} alt="" /></button>
+                    <td className={styles.menuCell}
+                      onKeyDown={event => {
+                        if (menuFor !== u.id || event.key !== 'Escape') return
+                        event.preventDefault()
+                        event.stopPropagation()
+                        setMenuFor(null)
+                        activeTrigger.current?.focus()
+                      }}>
+                      <button ref={menuFor === u.id ? activeTrigger : null} className={styles.kebab} aria-label={`${u.name} 메뉴`} aria-expanded={menuFor === u.id} onClick={() => setMenuFor(menuFor === u.id ? null : u.id)}><img src={menuIcon} alt="" /></button>
                       {menuFor === u.id && (
-                        <div className={styles.menu} onKeyDown={event => { if (event.key === 'Escape') setMenuFor(null) }}>
+                        <div ref={activeMenu} className={styles.menu}>
                           {([
                             ['team', '팀 수정'], ['job', '직무 수정'], ['title', '직책 수정'],
                             ['role', '역할 변경'], ['delete', '사용자 삭제'],
