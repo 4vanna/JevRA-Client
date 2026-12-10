@@ -1,250 +1,237 @@
-# JevRA Client
+<div align="center">
 
-React + TypeScript + Electron 기반의 프론트엔드입니다.
+<img width="160" alt="JevRA 로고" src="web/src/assets/logo.png" />
 
-## 실행 환경
+# JevRA
 
-- Node.js 26
-- npm
-- Docker
+`경력과 기술을 연결해, 조직 안의 인재를 찾다`
 
-## Electron 앱 실행 (개발)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)](https://www.electronjs.org/)
+
+[📂 프론트엔드](https://github.com/4vanna/JevRA-Client) · [📘 개발·검증 기록](docs/development.md)
+
+<!-- 대표 배너, 발표 자료, Figma 링크는 자료 확보 후 추가합니다. -->
+
+</div>
+
+<br />
+
+## 프로젝트 소개
+
+**JevRA**는 구성원의 경력·프로젝트·보유 기술을 연결해 조직 내 인재 탐색과 경력 관리를 돕는 서비스입니다. 구성원은 경력기술서를 작성하고, 팀장과 HR은 제출 내용과 정규화 결과를 검토하며, HR·팀장·PM은 그래프와 자연어 질의로 필요한 인재를 탐색합니다.
+
+| 문제 | 해결 |
+| --- | --- |
+| 구성원별 경력 문서만으로는 기술과 프로젝트 경험의 관계를 파악하기 어려움 | 구성원·프로젝트·기술·고객사·도메인을 **관계 그래프**로 탐색 |
+| 자유 형식의 경력을 일관된 기준으로 관리하기 어려움 | **Markdown 템플릿** 기반 경력 입력과 표준 항목·정규화 검토 제공 |
+| 경력 제출 이후 검토와 반영 상태를 확인하기 어려움 | 경력 작성 → 팀장 검토 → HR 처리·검토 → 반영 현황을 화면으로 연결 |
+
+> 이 저장소는 **React + TypeScript + Electron 기반 프론트엔드**를 담당합니다. AI 질의 해석과 문서 처리, 데이터 저장·그래프 조회는 서버와 연동하며, 이 문서는 프론트엔드의 화면과 데이터 처리 구조를 중심으로 설명합니다.
+
+<br />
+
+## 핵심 기능
+
+> 아래 영상은 목업 제거 전 버전(`a769ab3`)의 개발용 목업 모드에서 실제 화면을 조작해 녹화했습니다. 현재 버전은 서버 API를 사용하며 목업 실행 모드는 제공하지 않습니다. 경력 변경 비교·팀장 승인, HR 검토·재처리, 그래프 탐색을 보여 주며 실제 서버의 정규화·DB·그래프 동기화를 검증하는 영상은 아닙니다. 그래프 영상의 자연어 질문은 입력 화면까지 시연합니다.
+
+### 1. 자연어 인재 검색과 관계 그래프
+
+[![관계 그래프 탐색과 질의 입력 시연 미리보기](docs/media/talent-graph.gif)](docs/media/talent-graph.mp4)
+
+[▶ 전체 시연 영상 (MP4)](docs/media/talent-graph.mp4)
+
+자연어로 조건을 입력하면 서버 응답을 검색 결과와 그래프에 연결합니다. 구성원·프로젝트·기술의 관계를 펼쳐 보고, 응답에 따라 추천 근거·조건별 점수·분포·비교 정보를 확인할 수 있습니다.
+
+관련 구현: [그래프 화면](web/src/pages/hr/GraphPage.tsx) · [질의 응답 변환](web/src/services/chat.ts) · [그래프 데이터 연결](web/src/services/graph.ts)
+
+### 2. 경력기술서 작성과 제출 검토
+
+[![경력 변경 비교와 팀장 승인 시연 미리보기](docs/media/career-review.gif)](docs/media/career-review.mp4)
+
+[▶ 전체 시연 영상 (MP4)](docs/media/career-review.mp4)
+
+구성원은 템플릿 폼에 경력을 입력하거나 Markdown 파일을 불러와 수정하고, 임시 저장·다운로드·제출을 할 수 있습니다. 팀장은 승인된 경력과 제출 내용의 변경 사항을 비교해 보완을 요청하거나 HR로 전송하고, 구성원은 마이페이지에서 진행 상태를 확인합니다.
+
+관련 구현: [경력 입력](web/src/pages/career/CareerUploadPage.tsx) · [제출 변경 비교](web/src/pages/career/SubmissionDiff.tsx) · [팀장 검토](web/src/pages/career/ManagerPages.tsx)
+
+### 3. HR 경력 처리 현황과 정규화 검토
+
+[![HR 처리 현황과 정규화 검토 시연 미리보기](docs/media/hr-processing.gif)](docs/media/hr-processing.mp4)
+
+[▶ 전체 시연 영상 (MP4)](docs/media/hr-processing.mp4)
+
+HR은 파일별 처리 단계와 실패 사유를 확인하고, 재처리 가능한 실패 건을 다시 요청할 수 있습니다. 추출 원문과 정규화 검토를 오가며 표준 후보를 판정하고, 필요한 표준을 등록합니다. 선택한 파일은 URL의 `fileId`로 유지합니다.
+
+**팀장 승인 이후 반영 흐름**
+
+팀장이 승인하면 서버에 정규화를 요청합니다. 원문과 정규화 판정 결과를 먼저 저장하고, 해당 제출 파일의 검토 대기 건수에 따라 확정 경력 반영을 진행합니다.
+
+| 정규화 결과 | 확정 경력 DB·그래프 반영 |
+| --- | --- |
+| HR 검토 필요 항목 0건 | HR의 별도 처리 없이 확정 경력 DB에 반영하고 그래프 동기화 |
+| 자동 확정·HR 검토 필요 항목이 섞인 파일 | 그 파일의 검토 대기가 모두 해소될 때까지 자동 확정 항목도 함께 대기 |
+| 마지막 HR 검토 완료 | 자동 확정·HR 확정 항목을 확정 경력 DB에 반영한 뒤 그래프 동기화. 제외 항목은 반영하지 않음 |
+
+예를 들어 100개 중 98개가 자동 확정이고 2개가 검토 대상이면, 2개를 모두 처리한 뒤 확정된 항목을 함께 반영합니다. 그래프 동기화만 실패한 경우 확정 경력 DB 저장은 유지되고 그래프 반영을 재시도합니다. 이 흐름은 서버 구현 기준이며 영상에 사용한 과거 개발용 목업의 즉시 반영 동작과 구분합니다.
+
+관련 구현: [처리 현황](web/src/pages/hr/CareerProcessingPage.tsx) · [정규화 검토](web/src/pages/hr/ReviewListPage.tsx) · [표준 관리](web/src/pages/hr/StandardsPage.tsx)
+
+### 4. 역할별 데스크톱 작업 환경
+
+HR·팀장·PM·일반 구성원에게 역할에 맞는 메뉴와 화면을 제공합니다. Electron 앱에서 이메일·비밀번호 또는 Slack으로 로그인하며, `jevra://` 딥링크로 로그인 콜백과 알림의 대상 화면을 연결합니다.
+
+라이트·다크·시스템 테마를 선택할 수 있고, 테마와 사이드바 설정은 기기에 저장합니다.
+
+관련 구현: [라우팅과 역할 분기](web/src/App.tsx) · [인증](web/src/contexts/AuthContext.tsx) · [딥링크](web/src/services/deepLink.ts)
+
+<br />
+
+## 기술적으로 신경 쓴 부분
+
+프론트엔드에서 마주친 문제와 해결 방식을 정리했습니다.
+
+<details>
+<summary><b>[아키텍처] 서버 응답·화면 모델·로컬 설정 분리</b></summary>
+<br />
+
+- **문제 상황**: 서버 응답 구조와 화면 표시 구조가 다르고, 경력 초안·화면 설정처럼 기기에 보관할 데이터도 구분해야 했습니다.
+- **해결 방법**: 화면은 `services/`를 통해 데이터를 호출하고, 서비스에서 서버 응답을 화면 모델로 변환합니다. 경력 초안은 `careerDraftStorage.ts`, 테마·사이드바 설정은 `preferences.ts`에서 로컬 저장을 처리하며, 공통 타입·판정 로직은 `domain/`, 폼 정의는 `config/`로 분리했습니다.
+- **결과**: 화면과 데이터 연결을 분리해 API 변경 지점을 서비스에 모으고, 서버 데이터와 기기별 초안·설정의 저장 경계를 구분합니다.
+
+</details>
+
+<details>
+<summary><b>[인증 / 동시성] 토큰 재발급 요청 공유와 세션 경계 처리</b></summary>
+<br />
+
+- **문제 상황**: 여러 API가 동시에 인증 만료를 만나거나, 이전 로그인에서 시작한 요청이 새 세션에 영향을 줄 수 있습니다.
+- **해결 방법**: 공통 API 클라이언트에서 진행 중인 토큰 재발급 Promise를 공유합니다. 로그인·로그아웃마다 세션 식별값을 바꿔 이전 요청의 토큰 반영을 차단하고, Access Token은 메모리, Refresh Token은 `sessionStorage`에 보관합니다.
+- **결과**: 동시 요청의 재발급을 하나로 모으고, 이전 세션의 응답이 새 세션의 토큰을 사용하거나 지우는 상황을 방지합니다.
+
+관련 구현: [API 클라이언트](web/src/services/api.ts) · [토큰 보관](web/src/services/session.ts)
+
+</details>
+
+<details>
+<summary><b>[시각화 / 데이터 처리] 그래프 관계 구성과 점진적 조회</b></summary>
+<br />
+
+- **문제 상황**: 그래프 개요 응답만으로는 화면에서 필요한 모든 관계와 상세 정보를 표현하기 어렵습니다.
+- **해결 방법**: 개요·표준 목록·구성원 검색 결과를 조합해 화면용 노드와 관계로 변환하고, 선택한 노드의 추가 관계는 커서 페이지 단위로 조회합니다. 표준 목록의 진행 중 요청을 공유하고, 그래프는 D3 force와 Canvas로 렌더링합니다.
+- **결과**: 배경 관계와 선택 상세를 나누어 탐색하고, 같은 표준 목록에 대한 중복 요청을 줄입니다.
+
+관련 구현: [그래프 서비스](web/src/services/graph.ts) · [Canvas 그래프](web/public/graph/index.html)
+
+</details>
+
+<details>
+<summary><b>[비동기 UX] 요청 경합 방지와 처리 현황 폴링</b></summary>
+<br />
+
+- **문제 상황**: 화면 전환 전의 응답이 새 조회 결과를 덮어쓰거나, 처리 현황 갱신 때 화면이 깜빡일 수 있습니다.
+- **해결 방법**: `useServiceQuery`에서 정리된 요청의 결과를 반영하지 않고, `keepPrevious` 옵션으로 갱신 중 이전 데이터를 유지합니다. 처리 현황은 진행 중인 파일이 있을 때 요청 완료 후 10초 뒤 다음 조회를 예약해 요청이 겹치지 않게 합니다.
+- **결과**: 이전 요청이 현재 화면을 덮어쓰는 것을 막고, 처리 상태를 기존 목록을 유지하면서 갱신합니다.
+
+관련 구현: [조회 훅](web/src/hooks/useServiceQuery.ts) · [요청 수명 관리](web/src/hooks/queryTask.ts) · [처리 현황](web/src/pages/hr/CareerProcessingPage.tsx)
+
+</details>
+
+<br />
+
+## 기술 스택
+
+| 구분 | 기술 |
+| --- | --- |
+| Core | React 19 · TypeScript 6 · Vite 8 · Electron 45 |
+| Routing / Styling | React Router 7 (Hash Router) · CSS Modules · CSS 변수 |
+| UI / Interaction | D3 force + Canvas · Three.js · Flaticon UIcons |
+| State / Data | React Hooks · Context API · Fetch API · 커스텀 조회 훅 |
+| Build / Quality | electron-builder · ESLint · Node.js Test Runner |
+| Infra / Collaboration | Docker · Nginx · GitHub Actions (Jira 이슈 연동·앱 릴리스) |
+
+<br />
+
+## 폴더 구조
+
+```text
+JevRA-Client/
+├─ web/
+│  ├─ electron/          # Electron 메인 프로세스·앱 실행·딥링크
+│  ├─ public/graph/      # D3·Canvas 그래프와 정적 리소스
+│  ├─ src/
+│  │  ├─ assets/         # 로고·Figma 에셋·3D 모델
+│  │  ├─ components/     # 레이아웃·모달·피드백 등 공통 UI
+│  │  ├─ config/         # API 설정·폼 정의·기술 분류
+│  │  ├─ contexts/       # 인증 Context
+│  │  ├─ domain/         # 도메인 타입·검증·표시·변환 로직
+│  │  ├─ hooks/          # 비동기 조회·스크롤·알림 등 화면 로직
+│  │  ├─ pages/          # HR·경력 입력·팀장 검토·마이페이지
+│  │  ├─ services/       # API 호출·응답 변환·초안·화면 설정
+│  │  └─ types/          # 공통 TypeScript 타입
+│  └─ tests/             # Node.js 기반 테스트
+├─ docs/                 # 개발 기록·데이터 모델·기존 API 협의안
+├─ .github/              # 협업 규칙·이슈 템플릿·Jira 연동
+├─ Dockerfile
+└─ nginx.conf
+```
+
+<br />
+
+## Getting Started
+
+Node.js 26과 npm을 사용합니다.
 
 ```bash
-cd web
+# 1. 저장소 클론 및 의존성 설치
+git clone https://github.com/4vanna/JevRA-Client.git
+cd JevRA-Client/web
 npm ci
+
+# 2. 개발 서버 실행 (Vite + Electron)
 npm run dev
 ```
 
-Electron 창이 자동으로 열립니다.
+개발 시 Electron 창이 자동으로 열리고 브라우저에서도 `http://localhost:5173`으로 접속할 수 있습니다. 일반 모드는 기본 `http://localhost:8080`의 서버 계정으로 로그인합니다.
 
-로그인은 서버 계정(이메일·비밀번호)을 사용하므로 JevRA-Server를 먼저 실행합니다(기본 `http://localhost:8080`).
+### 환경 변수
 
-### 데이터와 요구사항 기준
+필요하면 `web/.env.local`에 서버 주소를 설정합니다. `VITE_` 변수는 빌드할 때 번들에 반영됩니다.
 
-- [요구사항정의서 v3.0](https://jevra.atlassian.net/wiki/spaces/4/pages/5701637)
-- [데이터 정리 v3.0](https://jevra.atlassian.net/wiki/spaces/4/pages/12058626/v+3.0)
-- [두 문서와 현재 코드의 차이·수정 목록](docs/model.md)
+```dotenv
+VITE_API_BASE_URL=http://localhost:8080
+```
 
-2026-11-23 기존 샘플 JSON·가상 사용자·표준 예제 행·기본 제출·고정 추출/검색/추천 결과를 삭제했습니다. 목록과 그래프는 빈 상태이며 새 샘플은 아직 넣지 않았습니다. 역할별 로그인은 화면 확인용으로 유지합니다.
+| 변수 | 기본값 | 용도 |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | 개발: `http://localhost:8080` / 빌드: `https://p3-4.skala-ai.com` | API 서버 주소 |
 
-이전 localStorage의 목업 사용자·검토·제출·사전 입력·표준 추가값(직접 시험 입력한 값 포함)은 앱을 다음 실행할 때 출처별로 1회 삭제됩니다. 이후 새 입력은 유지됩니다.
-
-조회·저장 실패는 인증된 브라우저에서 현재 해시 경로에 아래 `scenario` 값을 추가해 확인합니다. 일부 저장 오류는 한 번 발생한 뒤, 같은 동작을 다시 시도하면 정상 경로로 돌아갑니다.
-
-| 해시 경로 | 확인할 예외 |
-| --- | --- |
-| `#/login?scenario=connection-error` | 로그인 연결 실패 |
-| `#/hr?scenario=directory-error` | 사용자 목록 조회 실패 |
-| `#/hr?scenario=team-save-error` | 팀 수정 중 저장 실패 |
-| `#/hr?scenario=role-save-error` | 역할 변경 중 저장 실패 |
-| `#/career/upload?scenario=draft-error` | 경력 입력 임시 저장 실패 |
-| `#/career/upload?scenario=submit-error` | 유효한 경력 변경 사항을 제출할 때 저장 실패 |
-| `#/me?scenario=history-error` | 경력 제출 현황 조회 실패 |
-| `#/me/submissions/<id>?scenario=detail-error` | 제출 내용 조회 실패 |
-| `#/manager/review?scenario=approval-error` | 대기 중인 제출을 HR 전송할 때 저장 실패 |
-
-제출, 승인, 인재 검색 반영은 현재 기기의 목업 데이터로 동작합니다. 원본 파일 서버 전송, AI 기반 문서 추출 및 마스킹, SSO, 서버 정규화와 그래프 DB 연동은 서버 연결 단계에서 구현합니다.
-
-### HR 경력 처리 현황 (#23)
-
-HR 대시보드의 네 번째 카드에서 `#/hr/processing`으로 들어갑니다. 승인된 제출 건과 일괄 이관 파일을 같은 서비스 목록에서 조회하며, 전체·그래프 반영·HR 검토 대기·처리 중·실패 요약은 이 목록으로 계산합니다. 출처 필터, 최신 접수 순 페이지 이동, 선택 상세의 단계별 결과·실패 사유를 지원합니다.
-
-`fileId`를 주소에 보존해 처리 현황 → 추출 결과 → 정규화 결과·검토 → 처리 현황으로 돌아와도 같은 파일을 봅니다. 신규 표준 등록 후 검토로 돌아올 때도 파일 범위를 유지합니다. 추출 결과는 보존된 md 전체와 원문 표 행을 보여주며, 20개씩 페이지를 이동해 모든 행을 볼 수 있습니다. 원문이 없는 이전 데이터에 원문을 만들어 표시하지 않습니다.
-
-[다시 처리]는 실패했고 자동 재시도가 끝나 재처리 가능한 데이터에만 표시합니다. 파싱·업로드 실패는 파일 수정 후 재업로드를 안내합니다. 승인된 제출의 재처리는 기존 `submission.processing`을 갱신하므로 마이페이지의 반영 중/반영 완료와 같은 상태를 사용하며, 승인 상태·md·자동 재시도 횟수는 바뀌지 않습니다. 수동 재처리 횟수는 별도로 저장합니다. 과거 제출을 다시 처리해도 최신 등록 경력을 덮어쓰지 않습니다.
-
-이번 구현은 **프론트 로컬 구현**입니다. HTTP API·AI·DB·그래프 엔진은 호출하지 않습니다. 기존 HR 전송은 즉시 로컬 반영되는 동작을 유지합니다. 로컬 재처리는 성공 결과 또는 검증용 반복 실패 결과를 반환하며, HR 검토 대상이 남으면 검토 완료를 기다립니다. 마지막 HR 판정이 끝나면 다음 서비스 조회에서 로컬 처리를 완료합니다. 실제 비동기 작업·폴링은 백엔드 구현 후 연결합니다. 일괄 이관의 사전 검증·파일 전송 시작은 후속 이슈이며, 현재 빈 표·0건 요약을 유지합니다.
-
-| 확인 경로 | 예외 |
-| --- | --- |
-| `#/hr/processing?scenario=files-error` | 목록 조회 실패·다시 시도 |
-| `#/hr/processing?scenario=file-detail-error` | 선택 상세 조회 실패·다시 시도 |
-| `#/hr/processing?source=bulk&fileId=sample-import-ai-error&scenario=retry-error` | 다시 처리 요청 실패·같은 대상에서 재시도 |
-
-### 경력 템플릿 입력
-
-`#/career/upload`는 하나의 템플릿 폼을 사용합니다. 들어가면 입력창이 최신 경력 md로 채워져 있습니다. 승인된 md가 기본이고, 승인 대기·보완 요청 중이면 제출한 md로 채웁니다. 입력창에서 바로 고치고 추가·삭제하거나, [내 경력 md로 내려받기]로 지금 입력 내용을 md로 받아 고친 뒤 업로드할 수 있습니다. [템플릿 내려받기]는 빈 양식입니다.
-
-md 업로드는 템플릿 구조를 정해진 규칙대로 읽는 로컬 파서로 동작하며 AI나 네트워크를 사용하지 않습니다. 업로드는 입력창을 채우기만 하고(E-02 "{파일명} 반영 완료 · n개 항목을 채웠어요", 형식이 다르면 E-03, md가 아니면 E-06 안내), 표준값 비교는 하지 않습니다. 표준과 맞추는 일은 HR 전송 뒤 정규화가 하고, 필수 항목·날짜 검사는 제출할 때 합니다(E-05: 비어 있는 필수 항목 수와 위치, 입력칸 아래 안내). 신규 업로드는 비어 있지 않은 10MB 이하 `.md`만 받습니다. 기존 DOCX·PDF·XLSX 제출 내역은 계속 조회할 수 있습니다.
-
-제출하면 입력창 전체를 md 하나로 보냅니다. 한 번에 한 건만 제출할 수 있어 승인 대기 중에는 템플릿 바가 '승인 대기 중 · 제출일' 잠금 바로 바뀌고 [내 경력 md로 내려받기]만 남기며, 모든 입력칸과 추가·삭제·업로드·임시 저장·제출이 잠깁니다(E-08). 보완 요청 중이면 같은 제출 ID로 다시 냅니다. 승인된 md와 내용이 같으면 '제출하지 않았어요' 토스트로 막습니다(E-09). [내 경력 md로 내려받기] 파일 이름은 `{이름}_경력기술서.md`입니다. HR 전송(최종 승인)되면 등록 경력은 그 md 내용으로 통째로 바뀝니다.
-
-임시 저장은 사용자별 한 건이며 재진입 시 복원됩니다. 보완 대상이 일치할 때 해당 초안을 복원하고, 승인 대기 중에는 복원하지 않습니다. 제출 큐는 아니며 제출 성공 시 초안을 지웁니다. 조회·임시 저장·md 읽기·제출은 모두 `services/career.ts`를 거칩니다.
-
-마이페이지 경력 제출 현황(07-1)은 상태 배지(승인 대기 회색 · 보완 요청 노랑 · 승인 완료 초록)와 '{이름} 제출 · 팀장 검토 대기/반영 중/반영 완료', 보완 요청이면 사유를 보여 줍니다. 추가·삭제 줄 수는 표시하지 않습니다. 내 프로필 이름 아래에 '소속 팀 · 역할'을 표시합니다(서버 `users/me`에 `team`이 오기 전까지는 HR 사용자 목록의 팀).
-
-고객 커버 범위·수행업무 및 조직 맥락은 현재 로컬 초안과 제출 스냅샷용 입력입니다. 이 화면 변경으로 새로운 서버 저장 계약을 확정하지 않습니다.
-
-## 브라우저에서 개발 서버 접속
+### 빌드·검증·패키징
 
 ```bash
-cd web
-npm ci
-npm run dev -- --host 0.0.0.0
-```
-
-접속 주소: http://localhost:5173
-
-현재 Vite 설정은 위 명령에서도 Electron을 함께 실행합니다. `--host`는 개발 서버의 접근 주소를 바꾸는 옵션입니다.
-
-## 프로젝트 구조
-
-```
-web/
-├── electron/           # Electron 메인 프로세스
-├── src/
-│   ├── types/          # 공통 TypeScript 타입 정의
-│   ├── services/       # 화면이 호출하는 비동기 조회·저장 함수
-│   ├── domain/         # 화면·서비스가 함께 쓰는 타입과 순수 함수
-│   ├── config/         # 폼·표준 목록의 화면 정의
-│   ├── hooks/          # 비동기 조회 수명 관리
-│   ├── contexts/       # React Context (인증 등)
-│   ├── assets/         # 로고
-│   ├── components/     # 공통 컴포넌트 (레이아웃, 아이콘, 예외 표시, 로그인 모션)
-│   └── pages/          # 페이지 컴포넌트
-│       ├── hr/         # HR 화면 (대시보드, 정규화 검토, 그래프)
-│       └── career/     # 역할 공통 경력 입력·팀장 검토
-docs/                   # 프로젝트 문서
-└── model.md            # 데이터 모델 정의
-```
-
-### 새 페이지 추가 방법
-
-1. `web/src/pages/<role>/NewPage.tsx` 생성
-2. `web/src/App.tsx`의 `<Routes>` 에 경로 추가
-3. `web/src/components/Layout.tsx`의 nav 배열에 메뉴 항목 추가
-
-### 데이터 호출 구조
-
-화면은 `services/`를 통해 서버 API를 사용합니다. 경력 초안과 사이드바 접힘 설정은 브라우저 저장소에 보관합니다. 테스트는 `web/tests/`의 서버 응답 예시를 사용합니다.
-
-| 서비스 | 담당 기능 |
-|---|---|
-| `services/api.ts` | 서버 API 공통 호출 (주소, 토큰, 재발급, 오류 처리) |
-| `services/session.ts` | 토큰 보관 (Access: 메모리, Refresh: sessionStorage) |
-| `services/auth.ts` | 로그인·로그아웃·내 정보 (서버 연결) |
-| `services/users.ts` | HR 사용자 조회·수정·삭제 |
-| `services/career.ts` | 경력 조회·템플릿·md 읽기·임시 저장·제출·보완, 보완 요청·HR 전송(사유 분리), 보완 요청 알림, 팀원 제출 목록(비교 기준인 승인된 md 포함) |
-| `services/standards.ts` | 표준 목록 조회·신규 등록 |
-| `services/reviews.ts` | 정규화 검토 목록·상세·저장 |
-| `services/files.ts` | 처리 파일 목록·구성원 추출 결과 |
-
-조회 화면은 `hooks/useServiceQuery.ts`로 응답을 기다리고, 화면 전환이나 조회 조건 변경 전의 결과가 현재 화면을 덮어쓰지 않도록 합니다. 저장 화면은 서비스 완료를 기다린 뒤 이동·성공 표시를 하며, 처리 중 제출 버튼을 비활성화합니다.
-
-`domain/`의 상태 라벨·표시 함수와 `config/`의 폼/열 정의는 서버 호출과 분리되어 있습니다. 신규 기능에서도 화면에서 localStorage를 직접 읽지 않습니다.
-
-### 디자인 기준
-
-- Figma「최종시안」의 레이아웃 · 예외 처리 페이지 기준. 색상·글꼴 토큰은 `web/src/index.css`의 `:root`
-- 아이콘: [Flaticon UIcons](https://www.flaticon.com/uicons) Regular Rounded (`@flaticon/flaticon-uicons`). `<Icon name="home" />`처럼 `fi-rr-` 뒤 이름을 넘깁니다. 무료 라이선스라 출처 표기(로그인 화면 하단)가 필요합니다.
-- 로그인 모션: `motion_template`의 점 군집 연출 + three.js 예제 말 모델(`assets/models/Horse.glb`)을 `components/HorseCanvas.tsx`에서 점으로 그려 원 궤도를 달리게 함
-
-### 타입 정의 위치
-
-`web/src/types/index.ts` — 기존 화면용 타입. 새 구조와의 차이 및 반영 항목은 `docs/model.md` 참고
-
-## 빌드 확인
-
-```bash
-cd web
+# web/에서 실행
 npm run build
 npm run lint
 npm test
+npm run dist
 ```
 
-빌드 결과는 `web/dist`에 생성됩니다.
+웹 번들은 `web/dist`, Electron 메인 프로세스 빌드는 `web/dist-electron`, 설치 파일은 `web/release`에 생성됩니다. `dist`는 기본 macOS DMG 패키징 설정을 사용하며, macOS 서명은 현재 ad-hoc 설정입니다.
 
-## 배포 앱 패키징
+배포 빌드는 **Electron 앱에서 실행**합니다. Docker는 Nginx로 웹 번들만 제공하므로, 컨테이너의 배포 화면을 일반 브라우저에서 열면 데스크톱 앱 이용 안내가 표시됩니다.
 
-JevRA는 Electron 앱으로만 배포합니다. 배포 빌드(`web/dist`)를 브라우저로 열면 앱 대신 "JevRA 데스크톱 앱에서 이용해 주세요" 안내만 보입니다(`npm run dev`는 브라우저에서도 열립니다).
+<br />
 
-```bash
-cd web
-npm run dist   # 빌드 후 web/release에 macOS dmg(현재 PC 아키텍처) 생성
-```
+## Team JevRA
 
-### 릴리스
+프론트엔드는 경력 작성·제출 검토, HR 처리·정규화 검토, 인재 검색·그래프 시각화, Electron 앱과 인증 흐름을 담당합니다.
 
-`main`에 머지되면 GitHub Actions(`.github/workflows/release.yml`)가 `web/package.json`의 버전으로 `vX.Y.Z` 태그와 GitHub Release를 만들고 설치 파일을 첨부합니다.
+<!-- 팀원 이름·역할·개발 기간은 확인된 정보로 추가합니다. -->
 
-| 파일 | 대상 |
-| --- | --- |
-| `JevRA-X.Y.Z-mac-arm64.dmg` | Apple Silicon Mac |
-| `JevRA-X.Y.Z-mac-x64.dmg` | Intel Mac |
-| `JevRA-X.Y.Z-win-x64.exe` | Windows 설치 파일 |
+- [기존 개발·검증 기록](docs/development.md)
+- [요구사항·데이터 모델 점검 기록](docs/model.md)
+- [기존 API 협의안](docs/JevRA-API-Spec.md)
 
-1. 작업 이슈의 PR에서 `web/package.json`의 `version`을 올려 `develop`에 머지합니다 (기능 추가 `0.Y.0`, 수정만 `0.Y.Z`).
-2. `develop` → `main` PR을 머지합니다.
-3. 워크플로가 lint·test 후 macOS·Windows에서 패키징하고 Release를 만듭니다. 릴리스 노트는 머지된 PR로 자동 생성됩니다.
-
-버전을 올리지 않은 `main` 머지(이미 있는 태그)나 `0.0.0`은 릴리스하지 않습니다. 실패했을 때는 원인을 고친 뒤 Actions에서 `Release desktop app`을 `main`으로 다시 실행합니다. 긴급 수정은 `main`에서 `hotfix/JEV-…` 브랜치를 만들어 패치 버전을 올리고 `main`·`develop`에 모두 머지합니다.
-
-변조·디버깅 방지 설정은 `web/package.json`의 `build`에 있습니다.
-
-- 앱 코드는 `app.asar` 하나로 묶고, 실행할 때 해시를 검사해 파일이 바뀌면 실행되지 않습니다.
-- Electron Fuses: `ELECTRON_RUN_AS_NODE`·`NODE_OPTIONS`·`--inspect`를 무시하고 asar 밖의 코드는 읽지 않습니다. 쿠키 암호화(`enableCookieEncryption`)는 현재 앱이 쿠키를 쓰지 않고 macOS ad-hoc 서명에서 키체인 비밀번호 팝업이 반복되는 문제 때문에 꺼 두었으며, Apple Developer ID 서명 적용 시 다시 켭니다.
-- `--remote-debugging-port`·`--remote-debugging-pipe`로 실행하면 바로 종료합니다(`web/electron/main.ts`).
-- 소스맵은 만들지 않습니다.
-
-앱 아이콘은 `web/build/icon.png`(512×512 이상)를 macOS·Windows 공통으로 씁니다. 로고를 바꿀 때는 이 파일만 교체합니다.
-
-현재 macOS는 ad-hoc 서명(`identity: "-"`)이라 내려받은 앱을 처음 열면 "악성 코드가 없음을 확인할 수 없습니다" 경고가 뜹니다. **시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기**로 한 번 허용하면 됩니다. 정식 배포 전에 Apple Developer ID 서명·공증과 Windows 코드 서명 인증서를 넣어야 합니다.
-
-### 딥링크 (`jevra://`)
-
-배포 앱은 `jevra://` 주소를 OS에 등록합니다(electron-builder `protocols`, 첫 실행 때 `setAsDefaultProtocolClient`). 앱은 하나만 실행되고, 이미 떠 있으면 그 앱이 주소를 받아 앞으로 나옵니다.
-
-| 주소 | 동작 |
-| --- | --- |
-| `jevra://auth/slack/callback?code=…&state=…` | Slack 로그인 마무리. Slack 버튼은 기본 브라우저로 인가 화면을 열고, 로그인 후 서버 중계 페이지(`/auth/slack/callback`, JevRA-Server #179)가 이 주소로 넘깁니다 |
-| `jevra://open/{화면 경로}` | 해당 화면 열기 (예: `jevra://open/hr/review` → `#/hr/review`). Slack 알림 버튼이 서버 `/open/{화면 경로}`를 거쳐 씁니다. 로그인 전이면 로그인한 뒤 엽니다 |
-
-주소 검증은 `src/services/deepLink.ts` 한 곳에서 합니다. 그 외 주소는 무시합니다.
-
-딥링크는 설치(패키징)된 앱에 연결되므로 `npm run dev`에서는 OS가 주소를 넘겨주지 않습니다. 개발 모드는 사용자 데이터 폴더를 `JevRA-dev`로 따로 써서, 배포 앱을 켜 둔 채로 `npm run dev`를 실행할 수 있습니다.
-
-딥링크를 확인하려면 패키징한 앱을 **`/Applications` 또는 `~/Applications`에 두고** 실행하세요. macOS는 임시 폴더(`/private/tmp` 등)나 빌드 폴더에 있는 앱에는 `jevra://` 주소를 넘기지 않습니다 (`open jevra://…` → `kLSApplicationNotFoundErr`).
-
-```bash
-cd web && npm run build && npx electron-builder --mac --dir   # release/mac-arm64/JevRA.app
-ditto release/mac-arm64/JevRA.app ~/Applications/JevRA.app && open ~/Applications/JevRA.app
-open "jevra://open/me"   # 앱이 앞으로 나오면 연결된 것
-```
-
-같은 주소를 받겠다는 JevRA 빌드가 여러 개 등록돼 있으면 macOS가 다른 쪽을 열 수 있습니다. 확인용 빌드는 지우거나 `lsregister -u <앱 경로>`로 등록에서 빼 주세요.
-
-## Docker 이미지 빌드
-
-저장소 최상위 폴더에서 실행합니다.
-
-```bash
-docker build -t jevra-client:local .
-```
-
-## Docker 컨테이너 실행
-
-```bash
-docker run -d \
-  --name jevra-client-local \
-  -p 3000:80 \
-  jevra-client:local
-```
-
-접속 주소: http://localhost:3000
-
-컨테이너 내부에서는 Nginx가 80 포트로 빌드된 화면을 제공합니다.
-
-## Docker 호환성 참고
-
-Docker 빌드는 Nginx로 웹 번들(`dist/`)만 서빙합니다. Electron 바이너리는 불필요하므로 Dockerfile에서 `ELECTRON_SKIP_BINARY_DOWNLOAD=1`을 설정합니다.
-
-라우팅은 HashRouter(`#/hr` 형식)를 사용하므로 별도의 Nginx rewrite 설정 없이 정상 동작합니다.
-
-## 환경변수
-
-| 변수 | 기본값 | 용도 |
-|---|---|---|
-| VITE_API_BASE_URL | 개발 `http://localhost:8080`, 빌드 `https://p3-4.skala-ai.com` | 서버 주소 (빌드할 때 정해짐) |
-
-서버는 허용한 출처(`app://jevra`, `http://localhost:5173`)의 호출만 받습니다. 다른 주소로 화면을 띄우면 서버의 `CORS_ALLOWED_ORIGINS`에 추가해야 합니다.
+위 문서에는 과거 목업 개발 단계의 내용이 포함되어 있습니다. 현재 서버 연결과 데이터 변환은 `web/src/services/` 구현을 기준으로 확인합니다.
