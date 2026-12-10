@@ -16,13 +16,23 @@ export const markdownLines = (markdown: string) =>
 
 const cells = (line: string) => line.trim().replace(/^\||\|$/g, '').split('|').map(cell => cell.trim())
 const isDivider = (line: string) => /^\|?\s*:?-{3,}/.test(line.trim())
+// Profile Markdown accepts consecutive pipe-prefixed lines, including rows without a trailing pipe.
+export function readMarkdownTable(lines: string[], start: number) {
+  const rows: { cells: string[]; line: number }[] = []
+  let next = start
+  for (; next < lines.length && lines[next].trim().startsWith('|'); next++) {
+    if (!isDivider(lines[next])) rows.push({ cells: cells(lines[next]), line: next + 1 })
+  }
+  return { rows, next }
+}
 const isTableRow = (line: string) => line.trim().startsWith('|') && !isDivider(line)
-const cleanCell = (value: string) => value
-  .replace(/<br\s*\/?>/gi, ' · ')
+export const decodeProfileEntities = (value: string) => value
   .replace(/&#124;/g, '|')
   .replace(/&lt;/g, '<')
   .replace(/&gt;/g, '>')
   .replace(/&amp;/g, '&')
+
+const cleanCell = (value: string) => decodeProfileEntities(value.replace(/<br\s*\/?>/gi, ' · '))
   .replace(/\*\*([^*]+)\*\*/g, '$1')
   .replace(/(?<!\w)_([^_]+)_(?!\w)/g, '$1')
   .replace(/\s+/g, ' ')
@@ -113,10 +123,8 @@ export function extractCompareEvidence(
       continue
     }
     if (trimmed.startsWith('|')) {
-      const tableRows: { cells: string[]; line: number }[] = []
-      for (; i < lines.length && lines[i].trim().startsWith('|'); i++) {
-        if (!isDivider(lines[i])) tableRows.push({ cells: cells(lines[i]), line: i + 1 })
-      }
+      const { rows: tableRows, next } = readMarkdownTable(lines, i)
+      i = next
       if (tableRows.length < 2) continue
       const headers = tableRows[0].cells.map(cleanCell)
       const body = tableRows.slice(1)
@@ -179,10 +187,8 @@ export function extractCompareEvidence(
       const heading = /^#{1,6}\s+(.*)$/.exec(trimmed)
       if (heading) { section = cleanCell(heading[1].replace(/\s*\[[^\]]+\]\s*$/, '')); i++; continue }
       if (trimmed.startsWith('|')) {
-        const tableRows: { cells: string[]; line: number }[] = []
-        for (; i < lines.length && lines[i].trim().startsWith('|'); i++) {
-          if (!isDivider(lines[i])) tableRows.push({ cells: cells(lines[i]), line: i + 1 })
-        }
+        const { rows: tableRows, next } = readMarkdownTable(lines, i)
+        i = next
         if (tableRows.length >= 2 && (isJobSec(section) || tableRows[0].cells.some(h => /스킬셋|직무/i.test(h)))) {
           const headers = tableRows[0].cells.map(cleanCell)
           for (const row of tableRows.slice(1)) {

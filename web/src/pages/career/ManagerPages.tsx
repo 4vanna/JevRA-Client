@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { formatCareerDay } from '../../domain/careerDates'
 import { EmptyState, FieldError, RetryState, Toast } from '../../components/Feedback'
 import { Modal } from '../../components/Modal'
 import { getManagerQueue, getManagerReview, requestRevision, ReviewConflictError, sendToHr, type QueueItem } from '../../services/career'
@@ -8,8 +9,6 @@ import { CareerSubmitError } from '../../domain/careerValidation'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 import { SubmissionDiff } from './SubmissionDiff'
 import styles from './Workflow.module.css'
-
-const formatDay = (value: string) => new Intl.DateTimeFormat('ko-KR', { month: '2-digit', day: '2-digit' }).format(new Date(value)).replace(/\.$/, '').replace(/\. /g, '.')
 
 // Figma 08 · 13 평가 · 제출 검토
 export function ManagerReviewPage() {
@@ -55,7 +54,7 @@ export function ManagerReviewPage() {
               }}>
               <strong>{person.name}</strong><span className="badge">{careerStatusLabels[statusOf(submission)]}</span>
               <small>{statusOf(submission) === 'revision'
-                ? `${submission.revisionAt ? `${formatDay(submission.revisionAt)} ` : ''}보완 요청 · 재제출 대기`
+                ? `${submission.revisionAt ? `${formatCareerDay(submission.revisionAt)} ` : ''}보완 요청 · 재제출 대기`
                 : submission.kind === 'direct' ? '직접 입력' : '파일 제출'}</small>
             </button>
           ))}

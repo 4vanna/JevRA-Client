@@ -1,3 +1,4 @@
+import { normalizeStandardText } from '../domain/standardText'
 import './resetLegacySamples'
 import catalog from '../config/standards.json'
 import type { RegisterCategory } from '../config/standards'
@@ -24,11 +25,10 @@ export function readRows(type: Category): string[][] {
 
 export function registerStandard(type: RegisterCategory, fields: string[]): string {
   const current = readRows(type)
-  const normalize = (value: string) => value.trim().normalize('NFKC').toLowerCase()
   if (!fields[0]?.trim() || ((type === 'company' || type === 'skillset') && !fields[1]?.trim())) {
     throw new Error('이름과 필수 항목을 입력해 주세요.')
   }
-  if (current.some(row => normalize(row[1]) === normalize(fields[0]))) {
+  if (current.some(row => normalizeStandardText(row[1]) === normalizeStandardText(fields[0]))) {
     throw new Error('같은 이름의 표준이 이미 등록되어 있습니다.')
   }
   const prefix = { company: 'C', skillset: 'SS', project: 'P', skill: 'S', role: 'R', domain: 'D', job: 'J', grade: 'G', team: 'T' }[type]

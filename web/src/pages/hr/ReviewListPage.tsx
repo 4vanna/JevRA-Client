@@ -2,7 +2,9 @@ import { useCallback, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { getReviewList } from '../../services/reviews'
 import { getProfileFiles } from '../../services/files'
+import { pageForIndex, selectPageRow, slicePage } from '../../domain/listPage'
 import { fileSummary } from '../../domain/profileFiles'
+import { onRowClick } from '../../components/onRowClick'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 import { EmptyState, RetryState } from '../../components/Feedback'
 import { ENTITY_LABEL, MAIN_ENTITY_TYPES } from './reviewLabels'
@@ -33,7 +35,6 @@ export function ReviewListPage() {
     && item.originalText.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
     && (status === 'all' || (status === 'pending' ? item.status === 'pending' : item.status !== 'pending')))
     .sort((a, b) => sort === 'confidence' ? a.confidence - b.confidence : sort === 'recent' ? recent(b).localeCompare(recent(a)) : b.occurrenceCount - a.occurrenceCount)
-  const pages = Math.max(1, Math.ceil(items.length / 10))
   const requested = params.get('group') ?? id
   // 페이지는 주소에 남겨 뒤로 가기로 이전 페이지·항목이 함께 돌아오게 한다.
   // [이전]·[다음]은 방문 기록을 남기고 그 페이지 첫 항목부터 본다. 필터를 바꿔 1페이지로 갈 때는 기록을 남기지 않는다.
@@ -43,10 +44,9 @@ export function ReviewListPage() {
     if (paging) { values.delete('group'); values.delete('standard') }
     setParams(values, { replace: !paging })
   }
-  const requestedPage = Math.floor(Math.max(0, items.findIndex(item => item.id === requested)) / 10) + 1
-  const currentPage = Math.min(page ?? requestedPage, pages)
-  const visible = items.slice((currentPage - 1) * 10, currentPage * 10)
-  const selected = visible.find(item => item.id === requested)?.id ?? visible[0]?.id ?? ''
+  const requestedPage = pageForIndex(items.findIndex(item => item.id === requested), 10)
+  const { items: visible, page: currentPage, pages } = slicePage(items, page ?? requestedPage, 10)
+  const selected = selectPageRow(visible, requested)?.id ?? visible[0]?.id ?? ''
   const selectionParams = (group: string) => { const next = new URLSearchParams(params); next.set('group', group); next.set('page', String(currentPage)); next.delete('standard'); return next }
   const files = (result.data?.files ?? []).filter(file => !fileId || file.id === fileId)
   const summary = fileSummary(files)
@@ -66,7 +66,7 @@ export function ReviewListPage() {
           <input type="search" className="input" aria-label="원문 표기 검색" placeholder="원문 표기 검색" value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} /></div>
         <div className={styles.filters}><label>검토 상태 <select value={status} onChange={event => { setStatus(event.target.value); setPage(1) }}><option value="all">전체</option><option value="pending">검토 대기</option><option value="done">검토 완료</option></select></label></div>
         {result.loading ? <p role="status">불러오는 중…</p> : result.error ? <RetryState title="검토 목록을 불러오지 못했습니다." onRetry={result.refresh} /> : !items.length ? <EmptyState>검토 대상이 없습니다.</EmptyState> : <div className={styles.tableWrap}><table className={`table ${styles.table}`}>
-          <thead><tr><th>원문 표기</th><th>유형</th><th>발생</th><th>1순위 후보</th><th>확신도</th></tr></thead><tbody>{visible.map(item => <tr key={item.id} className={`${styles.clickRow} ${selected === item.id ? styles.selected : ''}`} onClick={event => { if (!(event.target as HTMLElement).closest('a, button')) setParams(selectionParams(item.id)) }}>
+          <thead><tr><th>원문 표기</th><th>유형</th><th>발생</th><th>1순위 후보</th><th>확신도</th></tr></thead><tbody>{visible.map(item => <tr key={item.id} className={`${styles.clickRow} ${selected === item.id ? styles.selected : ''}`} onClick={event => onRowClick(event, () => setParams(selectionParams(item.id)))}>
             <td><Link className={styles.rowLink} to={`?${selectionParams(item.id)}`} aria-current={selected === item.id ? 'true' : undefined}>{item.originalText}</Link><small>{REVIEW_STATUS[item.status]}</small></td><td>{ENTITY_LABEL[item.entityType]}</td><td>{item.occurrenceCount}건</td><td>{item.standardId ? `${item.standardId} ${item.standardCandidate}` : '— 신규 후보'}</td><td><span className={`badge ${item.confidence < .6 ? 'badge-human' : 'badge-recheck'}`}>{item.confidence.toFixed(2)}</span></td>
           </tr>)}</tbody></table></div>}
         <footer className={styles.pagination}><label>정렬 <select value={sort} onChange={event => { setSort(event.target.value); setPage(1) }}><option value="count">발생 건수 많은 순</option><option value="confidence">확신도 낮은 순</option><option value="recent">최신순</option></select></label><span>{currentPage} / {pages} 페이지</span><button className="btn" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1, true)}>이전</button><button className="btn" disabled={currentPage >= pages} onClick={() => setPage(currentPage + 1, true)}>다음</button></footer>

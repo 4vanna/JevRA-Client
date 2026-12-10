@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { formatCareerDay } from '../domain/careerDates'
 import { revisionReasonOf, type Submission } from '../domain/career'
 import { Toast } from './Feedback'
 import { Modal } from './Modal'
@@ -7,7 +8,7 @@ import styles from './RevisionNotice.module.css'
 
 // Figma G-05 보완 요청 건의 'MM.DD' 날짜
 const shortDate = (value: string | null) => value
-  ? new Intl.DateTimeFormat('ko-KR', { month: '2-digit', day: '2-digit' }).format(new Date(value)).replace(/\.$/, '').replace(/\. /g, '.')
+  ? formatCareerDay(value)
   : '–'
 
 /**

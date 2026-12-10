@@ -3,21 +3,19 @@
 // 렌더러는 경력 기술서에 쓰는 것만: 제목 · 표 · 목록 · **굵게** · _기울임_ · <br>. HTML은 넣지 않고 React 요소로만 (스크립트 주입 없음)
 // ponytail: 작은 자체 렌더러. 코드 블록·링크·중첩 목록이 필요해지면 markdown 라이브러리로 교체
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { markdownLines, type EvidenceTarget } from '../domain/evidence'
+import { decodeProfileEntities, markdownLines, readMarkdownTable, type EvidenceTarget } from '../domain/evidence'
 import { useScrollNav } from '../hooks/useScrollNav'
 import { useServiceQuery } from '../hooks/useServiceQuery'
 import { getEvidenceResult, getProfileMarkdown } from '../services/profiles'
 import { ScrollMarks } from './ScrollMarks'
 import styles from './ProfileMarkdown.module.css'
 
-const entity = (s: string) => s.replace(/&#124;/g, '|').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
 const emph = (s: string, k: string): ReactNode[] => s.split(/(\*\*[^*]+\*\*|(?<!\w)_[^_]+_(?!\w))/).map((x, i) =>
-  x.startsWith('**') && x.endsWith('**') && x.length > 4 ? <b key={`${k}-${i}`}>{entity(x.slice(2, -2))}</b>
-    : x.startsWith('_') && x.endsWith('_') && x.length > 2 ? <i key={`${k}-${i}`}>{entity(x.slice(1, -1))}</i>
-    : entity(x))
+  x.startsWith('**') && x.endsWith('**') && x.length > 4 ? <b key={`${k}-${i}`}>{decodeProfileEntities(x.slice(2, -2))}</b>
+    : x.startsWith('_') && x.endsWith('_') && x.length > 2 ? <i key={`${k}-${i}`}>{decodeProfileEntities(x.slice(1, -1))}</i>
+    : decodeProfileEntities(x))
 const inline = (s: string, k: string): ReactNode[] =>
   s.split(/<br\s*\/?>/i).flatMap((part, i) => [i ? <br key={`${k}-br${i}`} /> : null, ...emph(part, `${k}-${i}`)])
-const cells = (line: string) => line.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim())
 
 const S: Record<string, CSSProperties> = {
   doc: { fontSize: 12, lineHeight: '18px', overflowWrap: 'break-word', wordBreak: 'keep-all' },
@@ -59,10 +57,8 @@ function renderMarkdown(md: string, marks?: Marks): ReactNode[] {
       out.push(<Tag key={k} style={{ margin: '12px 0 4px', fontSize: [14, 13, 12][level - 4] ?? 12 }}>{inline(h[2], k)}</Tag>); i++; continue
     }
     if (t.startsWith('|')) {   // 표: 연속한 | 줄. 두 번째 줄(---)은 구분선
-      const rows: { cells: string[]; line: number }[] = []
-      for (; i < lines.length && lines[i].trim().startsWith('|'); i++) {
-        if (!/^\|?\s*:?-{3,}/.test(lines[i].trim())) rows.push({ cells: cells(lines[i]), line: i + 1 })
-      }
+      const { rows, next } = readMarkdownTable(lines, i)
+      i = next
       if (!rows.length) continue
       const [head, ...body] = rows
       out.push(<div key={k} style={S.wrap}><table style={S.table}>

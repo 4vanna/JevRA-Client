@@ -1,3 +1,4 @@
+import { slicePage } from '../../domain/listPage'
 import { useCallback, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { checkUpload, getFileExtraction, getProfileFiles, uploadProfileFile } from '../../services/files'
@@ -120,9 +121,7 @@ function ExtractionDetail({ fileId }: { fileId: string }) {
   if (query.error) return <RetryState title="추출 결과를 불러오지 못했습니다." onRetry={query.refresh} />
   if (!query.data) return <EmptyState>경력 파일을 찾을 수 없습니다.</EmptyState>
   const { file, rows, markdown, decisions } = query.data
-  const pages = Math.max(1, Math.ceil(rows.length / 20))
-  const current = Math.min(page, pages)
-  const visible = rows.slice((current - 1) * 20, current * 20)
+  const { items: visible, page: current, pages } = slicePage(rows, page, 20)
   return <div className={`${styles.reviewLayout} ${styles.extractionLayout}`}>
     <section className={`card ${styles.extractionPanel}`}><h2 className="section-title">원문 · {file.name}</h2>
       {markdown ? <pre className={styles.source}>{markdown}</pre> : rows.length ? <div className={styles.source}>{rows.map(row =>

@@ -7,7 +7,7 @@ import { LevelAnswer } from './SkillLevel'
 import { LEVEL, LEVEL_Q, type LevelResult } from './skillLevelData'
 import { askChat, newConversation, type ChatGraph } from '../../services/chat'
 import { ApiError, NetworkError } from '../../services/api'
-import { clientsOfProjects, domainNames, domainsOfProjects, hasRelations, loadClientRelations, loadDomainRelations, loadGraph, loadJobRelations, loadNode, loadPersonRelations, loadProjectRelations, loadRelations, loadTeamRelations, loadTechRelations, localNeighbors, RELATION_KINDS, techCategories, type Relations } from '../../services/graph'
+import { domainNames, hasRelations, loadClientRelations, loadDomainRelations, loadGraph, loadJobRelations, loadNode, loadPersonRelations, loadProjectRelations, loadRelations, loadTeamRelations, loadTechRelations, localNeighbors, projectMetadata, RELATION_KINDS, techCategories, type Relations } from '../../services/graph'
 import { FALLBACK_TECH_CATEGORY } from '../../config/techCategories'
 import { USE_MOCK_AUTH } from '../../config/api'
 import { Icon } from '../../components/Icon'
@@ -32,6 +32,7 @@ const NODE_COLOR: Record<string, string> = {
 }
 const itemsOf = (r: Relations, center: string): Item[] => r.nodes.filter(n => n.id !== center).map(node => ({ node,
   edge: r.edges.find(e => (e.source === center && e.target === node.id) || (e.target === center && e.source === node.id)) ?? { source: center, target: node.id, type: '' } }))
+const cappedKind = (name: string, items: Item[]): Kind => ({ name, total: items.length, items: items.slice(0, LIMIT) })
 const hasInGraph = (g: ChatGraph, id: string) => g.nodes.some(n => n.id === id) || Boolean(g.metrics && Object.hasOwn(g.metrics, id))
 // 기록에서 앞뒤 두 항목이 서로 연결되어 있으면 선으로 잇는다 (산점도 회색·초록 점 클릭, 더블클릭 drill, 같은 대화 재질의 포함)
 const related = (a: Rel, b: Rel) => {
@@ -241,8 +242,7 @@ export function GraphPage() {
   }
   // 이웃 묶기 (묶음 노드를 누르면 그 묶음의 이웃만 펼침)
   // tech: 기술 분류 10개(+ '기타') · domain: 프로젝트 도메인 10개(다중 도메인 포함) · client: 고객사 (많은 TOP_GROUPS 곳 + '그 외')
-  const projectClients = useMemo(() => graph.data ? clientsOfProjects(graph.data) : new Map<string, { id: string; label: string }>(), [graph.data])
-  const projectDomains = useMemo(() => graph.data ? domainsOfProjects(graph.data) : new Map<string, string[]>(), [graph.data])
+  const { projectClients, projectDomains } = useMemo(() => projectMetadata(graph.data), [graph.data])
   type GroupMaps = { catMap?: Map<string, string>; domainMap?: Map<string, string> }
   function groupBy(center: Item['node'], list: Item[], how: 'tech' | 'domain' | 'client' | 'skillset' | 'role', { catMap, domainMap }: GroupMaps = {}): Kind {
     const keysOf = (it: Item): string[] => {
@@ -314,7 +314,7 @@ export function GraphPage() {
         const projItems = itemsOf(projects, id)
         if (projItems.length) list.push(groupBy(center, projItems, 'client'))
         const peopleItems = itemsOf(people, id)
-        if (peopleItems.length) list.push({ name: '참여 구성원', total: peopleItems.length, items: peopleItems.slice(0, LIMIT) })
+        if (peopleItems.length) list.push(cappedKind('참여 구성원', peopleItems))
       } else if (type === 'job') {
         const { people } = await loadJobRelations(id)
         const peopleItems = itemsOf(people, id)
@@ -322,7 +322,7 @@ export function GraphPage() {
       } else if (type === 'team') {
         const { people } = await loadTeamRelations(id)
         const peopleItems = itemsOf(people, id)
-        if (peopleItems.length) list.push({ name: '소속 구성원', total: peopleItems.length, items: peopleItems.slice(0, LIMIT) })
+        if (peopleItems.length) list.push(cappedKind('소속 구성원', peopleItems))
       } else if (type === 'person') {
         // 직원 상세 API 1회 호출로 참여 프로젝트(다중 도메인·고객사), 통합 보유 기술(standardSkillId 우선), 직무, 소속 팀을 받는다.
         const [{ projects, skills, jobs, team }, catMap, domainMap] = await Promise.all([loadPersonRelations(id), techCategories(), domainNames()])
@@ -334,26 +334,21 @@ export function GraphPage() {
         if (jobItems.length) list.push({ name: '직무', total: jobItems.length, items: jobItems })
         const teamItems = itemsOf(team, id)
         if (teamItems.length) list.push({ name: '소속 팀', total: teamItems.length, items: teamItems })
-      } else if (type === 'tech') {
-        const [{ projects, people }, domainMap] = await Promise.all([loadTechRelations(id), domainNames()])
+      } else if (type === 'tech' || type === 'client') {
+        const [{ projects, people }, domainMap] = await Promise.all([
+          type === 'tech' ? loadTechRelations(id) : loadClientRelations(id),
+          domainNames(),
+        ])
         const localProjs = graph.data ? itemsOf(localNeighbors(graph.data, id, 'proj'), id) : []
         const projItems = mergeItems(itemsOf(projects, id), localProjs)
         if (projItems.length) {
           const hasDomains = projItems.some(it => it.node.domainIds?.length || projectDomains.has(it.node.id))
-          list.push(groupBy(center, projItems, hasDomains ? 'domain' : 'client', { domainMap }))
+          if (hasDomains) list.push(groupBy(center, projItems, 'domain', { domainMap }))
+          else if (type === 'tech') list.push(groupBy(center, projItems, 'client', { domainMap }))
+          else list.push(cappedKind('프로젝트', projItems))
         }
         const peopleItems = itemsOf(people, id)
-        if (peopleItems.length) list.push({ name: '보유·경험 구성원', total: peopleItems.length, items: peopleItems.slice(0, LIMIT) })
-      } else if (type === 'client') {
-        const [{ projects, people }, domainMap] = await Promise.all([loadClientRelations(id), domainNames()])
-        const localProjs = graph.data ? itemsOf(localNeighbors(graph.data, id, 'proj'), id) : []
-        const projItems = mergeItems(itemsOf(projects, id), localProjs)
-        if (projItems.length) {
-          const hasDomains = projItems.some(it => it.node.domainIds?.length || projectDomains.has(it.node.id))
-          list.push(hasDomains ? groupBy(center, projItems, 'domain', { domainMap }) : { name: '프로젝트', total: projItems.length, items: projItems.slice(0, LIMIT) })
-        }
-        const peopleItems = itemsOf(people, id)
-        if (peopleItems.length) list.push({ name: '참여 구성원', total: peopleItems.length, items: peopleItems.slice(0, LIMIT) })
+        if (peopleItems.length) list.push(cappedKind(type === 'tech' ? '보유·경험 구성원' : '참여 구성원', peopleItems))
       } else if (type === 'proj') {
         const [{ people, skills, clients, domains }, catMap, domainMap] = await Promise.all([loadProjectRelations(id), techCategories(), domainNames()])
         const localTechs = graph.data ? itemsOf(localNeighbors(graph.data, id, 'tech'), id) : []
@@ -362,7 +357,7 @@ export function GraphPage() {
         const peopleItems = itemsOf(people, id)
         if (peopleItems.length) {
           const hasRoles = peopleItems.some(it => it.node.roleNames?.length)
-          list.push(hasRoles ? groupBy(center, peopleItems, 'role') : { name: '참여자', total: peopleItems.length, items: peopleItems.slice(0, LIMIT) })
+          list.push(hasRoles ? groupBy(center, peopleItems, 'role') : cappedKind('참여자', peopleItems))
         }
         const clientItems = itemsOf(clients, id)
         if (clientItems.length) list.push({ name: '고객사', total: clientItems.length, items: clientItems })
