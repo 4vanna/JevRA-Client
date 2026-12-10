@@ -1,3 +1,4 @@
+import { koreaToday } from '../../domain/koreaDate'
 import { useRef } from 'react'
 import type { Section } from '../../config/careerFields'
 import type { DiffRow, SubmissionDiff as Diff } from '../../domain/career'
@@ -10,11 +11,10 @@ type Column = { label: string; width: number; value?: (values: Values) => string
 /** 표 줄(table) 또는 이름·값 쌍 줄(pairs)로 보여 주는 하위 항목 (Figma 08-1) */
 type Part = { group: Section; title?: string; table?: Column[]; pairs?: Column[][] }
 
-const today = new Date().toISOString().slice(0, 10)
 const period = (values: Values, planned = false) => {
   const [start, end] = [values['시작일']?.trim(), values['종료일']?.trim()]
   if (!start && !end) return values['발령 기간'] ?? ''
-  return `${start ?? ''} ~ ${end ?? ''}${planned && end && end > today ? ' (예정)' : ''}`
+  return `${start ?? ''} ~ ${end ?? ''}${planned && end && end > koreaToday() ? ' (예정)' : ''}`
 }
 const col = (label: string, width: number, value?: Column['value']): Column => ({ label, width, value })
 

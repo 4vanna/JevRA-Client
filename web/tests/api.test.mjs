@@ -387,7 +387,7 @@ function app(server, store = new Map()) {
     [path.resolve(root, 'mock.ts'), {}],   // '../mock' (목업 폴더 index) — 테스트 로더는 .ts 를 붙여 찾는다
     [path.resolve(root, 'mock/profileFiles.ts'), {}],
   ])
-  const context = vm.createContext({ sessionStorage, localStorage, crypto, fetch: server.fetch, AbortSignal, URL, URLSearchParams, structuredClone, console, Error, SyntaxError, FormData, File })
+  const context = vm.createContext({ sessionStorage, localStorage, crypto, fetch: server.fetch, AbortSignal, URL, URLSearchParams, structuredClone, console, Error, SyntaxError, FormData, File, Date })
   function load(filename) {
     if (cache.has(filename)) return cache.get(filename)
     const exports = {}
@@ -464,6 +464,15 @@ test('background graph: overview nodes without prefixes, links from participatio
   const { projectDomains } = graph.projectMetadata(std)
   assert.deepEqual([...projectDomains.get('P0079')].sort(), ['D05', 'D07'])
   assert.equal(projectDomains.has('P0080'), false)
+})
+
+test('graph projects remain ongoing through their Korea end date', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2023-11-12T14:59:59.999Z') })
+  const { graph } = await loggedIn()
+  const projectStatus = async () => (await graph.loadGraph()).nodes.find(node => node.id === 'P0079').s
+  assert.equal(await projectStatus(), 1)
+  t.mock.timers.setTime(Date.parse('2023-11-12T15:00:00.000Z'))
+  assert.equal(await projectStatus(), undefined)
 })
 
 test('packed project links retain the last client and the first occurrence of each domain', () => {
@@ -1237,7 +1246,7 @@ test('a chosen submission is compared with the approved md; a first submission h
 })
 
 test('revision and HR send go to the server with their reasons; an already handled submission is reported as such', async () => {
-  const { server, career, domain } = await loggedIn()
+  const { server, career, reviews, domain } = await loggedIn()
   const { CareerSubmitError } = domain('careerValidation')
   const items = [leadItem('sub-1', 'SUBMITTED'), leadItem('sub-2', 'SUBMITTED')]
   leadServer(server, () => '', items)
@@ -1245,7 +1254,9 @@ test('revision and HR send go to the server with their reasons; an already handl
   assert.deepEqual(server.calls.at(-1).data, { reason: '기간 확인' })
   assert.equal((await career.sendToHr('V010', 'sub-2', ' 레벨 인정 ')).status, 'approved')
   assert.deepEqual(server.calls.at(-1).data, { levelGrantReason: '레벨 인정' })
-  await assert.rejects(career.sendToHr('V010', 'sub-1', '사유'), { name: 'ReviewConflictError' })
+  assert.equal(career.ReviewConflictError, reviews.ReviewConflictError)
+  await assert.rejects(career.sendToHr('V010', 'sub-1', '사유'), error =>
+    error instanceof reviews.ReviewConflictError && error.message === '이미 처리됐거나 없는 제출이에요. 목록을 새로 불러왔어요.')
   items.push(leadItem('sub-3', 'SUBMITTED'))
   server.lead = () => json(409, { status: 409, detail: '동일한 내용의 경력 파일이 이미 등록되어 있습니다.', code: 'CLIENT_DUPLICATE_FILE' })
   await assert.rejects(career.sendToHr('V010', 'sub-3', '사유'), error => error instanceof CareerSubmitError && /같은 내용/.test(error.message))

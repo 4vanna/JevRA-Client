@@ -1,3 +1,4 @@
+import { markdownUploadProblem } from '../domain/markdownUpload'
 import { sourceRowCells } from './sourceRowCells'
 import { loadMember } from '../mock'
 import type { FileItem, MemberResult, SourceRow } from '../types'
@@ -9,8 +10,6 @@ import { ApiError, apiFetch, apiFetchAll } from './api'
 
 // 경력 파일 처리 현황 (#64, JEV-213). 서버: ProfileFileController (API-017, API-019~024). dev:mock 은 브라우저 저장소 목업
 const FILES = '/api/v1/profile-files'
-/** 서버 업로드 한도 (spring.servlet.multipart.max-file-size=1MB) */
-export const MAX_UPLOAD_BYTES = 1024 * 1024
 
 export async function getFiles(): Promise<FileItem[]> {
   const profiles = await getProfileFiles()
@@ -81,18 +80,21 @@ export async function getFileExtraction(fileId: string): Promise<{ file: Profile
 
 /** 올리기 전 검사: md 확장자, 빈 파일, 서버 한도(1MiB), 경력 템플릿 형식 (팀원 md 업로드와 같은 검사). 통과하면 null */
 export function checkUpload(name: string, size: number, text: string): string | null {
-  if (!name.toLowerCase().endsWith('.md')) return 'md 파일만 올릴 수 있어요.'
-  if (!size || !text.trim()) return '빈 파일이에요.'
-  if (size > MAX_UPLOAD_BYTES) return '1MB보다 큰 파일은 올릴 수 없어요.'
+  const problem = markdownUploadProblem(name, size)
+  if (problem) return problem
+  if (!text.trim()) return '빈 파일이에요.'
   try { parseCareerTemplate(text) } catch { return '템플릿이 맞지 않아요. JevRA 경력 템플릿으로 작성한 md를 올려 주세요.' }
   return null
 }
 
 /** HR 경력 업로드 (API-017, HR 전용). 서버가 바로 경력 파일로 만들고 정규화를 시작한다. 실패하면 서버 메시지를 그대로 던진다. */
 export async function uploadProfileFile(file: File, employeeId: string): Promise<{ fileId: string }> {
-  const problem = checkUpload(file.name, file.size, await file.text())
+  const metadataProblem = markdownUploadProblem(file.name, file.size)
+  if (metadataProblem) throw new Error(metadataProblem)
+  const text = await file.text()
+  const problem = checkUpload(file.name, file.size, text)
   if (problem) throw new Error(problem)
-  if (USE_MOCK_AUTH) return addUploadedFile(file.name, employeeId, await file.text())
+  if (USE_MOCK_AUTH) return addUploadedFile(file.name, employeeId, text)
   const form = new FormData()
   form.append('file', file)
   const { fileId } = await apiFetch<{ fileId: string }>(FILES, { method: 'POST', body: form, query: { employeeId } })

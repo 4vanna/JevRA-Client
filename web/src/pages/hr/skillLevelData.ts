@@ -1,3 +1,4 @@
+import { koreaToday } from '../../domain/koreaDate.ts'
 /* 직무별 경력에 따른 스킬셋 수준 비교 (발표 시연용 목업): 질문 내용과 상관없이 김도윤 · Software Architect 결과를 보여줌
    모집단: 그래프 데이터(public/graph/graph-data.js) 구성원 중 SS10 Software Architect 직무 이력 43건 + 김도윤
    ponytail: 실제로는 (구성원, 스킬셋) 해석 + 스킬셋별 (직무별 경력, 스킬셋 수준) 조회 API 로 LEVEL 교체 */
@@ -68,7 +69,7 @@ export function techMetrics(p: Person, skillIds: string[], memberSkillIds: strin
 /** local: 질문 기준으로 사람별 지표.
     스킬셋 기준(skillsetIds): 그 스킬셋 중 가장 높은 수준(같으면 직무별 경력이 긴 것)이 level·years. 없는 사람은 level·years 빠짐 (축·추천에서 제외)
     기술 기준(skillIds): techYears·techProjects·techProf 를 더함. 기준이 없으면 주력 스킬셋 값(m) 그대로 */
-export function metricsFor(people: Person[], basis: Basis | null | undefined, today = new Date().toISOString().slice(0, 10)): Record<string, Metrics> {
+export function metricsFor(people: Person[], basis: Basis | null | undefined, today = koreaToday()): Record<string, Metrics> {
   const ssIds = basis?.skillsetIds ?? [], skillIds = basis?.skillIds ?? []
   return Object.fromEntries(people.filter(p => p.m).map(p => {
     let m: Metrics = p.m!

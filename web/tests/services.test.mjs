@@ -908,3 +908,26 @@ test('malformed profile file data rejects the service read and remains untouched
     assert.equal(a.store.get(key), raw)
   }
 })
+
+test('employee and HR Markdown entry points accept exactly 1 MiB and reject invalid files before reading', async () => {
+  const { career, files, load } = app()
+  const { careerTemplate } = load('domain/careerTemplate.ts')
+  const template = careerTemplate(project)
+  const limit = 1024 * 1024
+  const text = template + '\n'.repeat(limit - Buffer.byteLength(template))
+  const exact = new File([text], 'career.MD')
+  assert.equal(exact.size, limit)
+  assert.equal((await career.importCareerMarkdown(exact)).entries.projects[0].values.프로젝트명, '테스트 프로젝트')
+  assert.ok((await files.uploadProfileFile(exact, 'employee')).fileId)
+
+  for (const [name, size, message] of [
+    ['career.md', limit + 1, '1MB보다 큰 파일은 올릴 수 없어요.'],
+    ['career.md.txt', limit, 'md 파일만 올릴 수 있어요.'],
+    ['empty.md', 0, '빈 파일이에요.'],
+  ]) {
+    const file = { name, size, text: async () => assert.fail('Invalid file was read') }
+    await assert.rejects(career.importCareerMarkdown(file), { name: 'CareerFileError', message })
+    await assert.rejects(files.uploadProfileFile(file, 'employee'), { message })
+    assert.equal(files.checkUpload(name, size, text), message)
+  }
+})

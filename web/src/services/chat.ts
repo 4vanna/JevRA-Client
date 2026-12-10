@@ -1,3 +1,4 @@
+import { koreaToday } from '../domain/koreaDate'
 // 챗봇 질문 → 서버 POST /api/v1/chat (공개 응답: answer · clarify · notice)
 // → 안쪽 모양(Answer: ai · details · names · score · evidence · compare · distribution)으로 옮긴 뒤
 //   그래프 화면의 응답 모양(Reply)과 iframe 그래프(조건·결과·펼친 정보 노드·산점도)로 바꿈
@@ -599,7 +600,7 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
   }
   if (!review) details = details.slice(0, TOP)   // 추천은 상위 10명만 (카드·관계 그래프). 나머지 후보는 산점도 회색 점 (metrics 에 축 값은 있음)
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = koreaToday()
   const thisMonth = today.slice(0, 7)
   // 집계 범위(레거시 project_review 폴백): 질문의 프로젝트·고객사·도메인 조건에 맞는 참여
   const f = a.ai.filters ?? {}, asked = (k: string) => (f[k] as string[] | undefined) ?? []
