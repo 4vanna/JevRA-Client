@@ -9,6 +9,7 @@ import { EmptyState, RetryState, Toast, ToastStack } from '../../components/Feed
 import { Modal } from '../../components/Modal'
 import { getStandards } from '../../services/standards'
 import { CareerFileError, getCareer, getCareerDraft, saveCareerDraft, getCareerTemplate, submitCareerTemplate, sameMarkdownMessage, type CareerDraft } from '../../services/career'
+import { markdownUploadProblem } from '../../domain/markdownUpload'
 import { approvedMarkdown, currentSubmission, hasCareerRows, latestCareerEntries, revisionReasonOf, statusOf, submissionEntries } from '../../domain/career'
 import { populatedEntries, submissionMarkdown } from '../../domain/careerTemplate'
 import { CareerSubmitError, CareerValidationError, SameCareerError, countMissingRequired, type CareerFieldError } from '../../domain/careerValidation'
@@ -188,8 +189,9 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
     const file = event.target.files?.[0]
     if (!file) return
     event.target.value = ''
-    if (!file.name.toLowerCase().endsWith('.md')) {
-      notify({ text: `md 파일만 올릴 수 있어요 · 받은 파일: ${file.name} — 템플릿을 내려받아 작성한 뒤 다시 올리거나, 아래 입력창에 바로 입력해 주세요`, kind: 'error' })
+    const problem = markdownUploadProblem(file.name, file.size)
+    if (problem) {
+      notify({ text: `${problem} · 받은 파일: ${file.name} — 템플릿을 내려받아 작성한 뒤 다시 올리거나, 아래 입력창에 바로 입력해 주세요`, kind: 'error' })
       return
     }
     if (dirty) setPendingFile(file)
