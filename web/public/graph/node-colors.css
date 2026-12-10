@@ -1,0 +1,16 @@
+:root {
+  --graph-node-job: #0d9488;
+  --graph-node-tech: #2f6fed;
+  --graph-node-client: #7c3aed;
+  --graph-node-proj: #3f3f3f;
+  --graph-node-proj-active: #f59e0b;
+  --graph-node-person: #16a34a;
+  --graph-node-person-active: #ea580c;
+  --graph-node-domain: #db2777;
+  --graph-node-cgroup: #4c1d95;
+  --graph-node-tkind: #1e3a8a;
+  --graph-node-career: #64748b;
+  --graph-node-role: #b45309;
+  --graph-node-time: #0891b2;
+  --graph-node-team: #475569;
+}

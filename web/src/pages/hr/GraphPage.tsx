@@ -1,4 +1,6 @@
+import { LoadingState, RetryState } from '../../components/Feedback'
 import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from 'react'
+import { graphNodeColor } from '../../domain/graphNodeColor'
 import styles from './GraphPage.module.css'
 import { RecCard, type Card } from './GraphResultCard'
 import { ReplyCard, type Option, type Reply } from './GraphView'
@@ -18,8 +20,8 @@ type Rel = { id: string; type: string; label: string; kinds: Kind[]; loading: bo
 type Group = { center: Item['node']; name: string; type: string; items: Item[]; subgroups?: Item[]; unit: string }
 const LIMIT = 20, GROUP_MAX = 30, TOP_GROUPS = 8, HISTORY_MAX = 20, TRAIL = 5   // LIMIT: 종류당 보여 줄 이웃, GROUP_MAX: 대분류 하나에 펼칠 기술, TRAIL: 왼쪽에 보여 줄 최근 기록 수
 const NODE_COLOR: Record<string, string> = {
-  person: '#16a34a', proj: '#3f3f3f', tech: '#2f6fed', client: '#7c3aed',
-  domain: '#db2777', job: '#0d9488', team: '#475569', role: '#b45309', tkind: '#1e3a8a', chat: '#0891b2',
+  person: graphNodeColor('person'), proj: graphNodeColor('proj'), tech: graphNodeColor('tech'), client: graphNodeColor('client'),
+  domain: graphNodeColor('domain'), job: graphNodeColor('job'), team: graphNodeColor('team'), role: graphNodeColor('role'), tkind: graphNodeColor('tkind'), chat: graphNodeColor('time'),
 }
 const itemsOf = (r: Relations, center: string): Item[] => r.nodes.filter(n => n.id !== center).map(node => ({ node,
   edge: r.edges.find(e => (e.source === center && e.target === node.id) || (e.target === center && e.source === node.id)) ?? { source: center, target: node.id, type: '' } }))
@@ -421,8 +423,10 @@ export function GraphPage() {
   return (
     <div ref={page} className={styles.page}>
       {graph.data && !graph.loading && !graph.error ? <iframe ref={frame} className={styles.graph} src="./graph/index.html" title="인재 관계 그래프" onLoad={() => frame.current?.contentWindow?.postMessage({ type: 'init', graph: graph.data }, '*')} />
-        : <p className={styles.graph} role="status" style={{ display: 'grid', placeItems: 'center' }}>
-          {graph.error ? '그래프를 불러오지 못했어요. 서버 연결을 확인해 주세요.' : '그래프를 불러오는 중…'}</p>}
+        : <div className={`${styles.graph} ${styles.graphFeedback}`}>
+          {graph.error ? <RetryState role="status" title="그래프를 불러오지 못했어요. 서버 연결을 확인해 주세요." onRetry={graph.refresh} />
+            : <LoadingState>그래프를 불러오는 중…</LoadingState>}
+        </div>}
       {viewMode !== 'scatter' && nav.list.length > 0 && (() => {
         // 최근 기록: 지금 보는 항목이 가운데쯤 오도록 TRAIL 개만 (위가 먼저 본 것)
         const from = Math.min(Math.max(0, nav.at - Math.floor(TRAIL / 2)), Math.max(0, nav.list.length - TRAIL))
@@ -450,16 +454,16 @@ export function GraphPage() {
         )
       })()}
       <button className={`${styles.fab} ${open ? styles.fabHide : ''}`} onClick={() => setOpen(true)} aria-label="챗봇 열기" title="JevRA 어시스턴트">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12Z" /></svg>
+        <Icon name="comment" size={24} />
       </button>
       <aside className={`${styles.chat} ${open ? styles.chatOpen : ''}`} style={{ width }} aria-label="인재 그래프 챗봇" aria-hidden={!open} inert={!open}>
         <div className={styles.handle} onPointerDown={drag} role="separator" aria-orientation="vertical" aria-label="채팅창 너비 조절" title="끌어서 너비 조절" />
         <header className={styles.chatHead}>
           <button className={styles.icon} onClick={reset} aria-label="새 대화" title="새 대화">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+            <Icon name="edit" size={17} />
           </button>
           <button className={styles.icon} onClick={() => setOpen(false)} aria-label="챗봇 닫기" title="닫기">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            <Icon name="cross" size={17} />
           </button>
         </header>
         <div className={styles.log} ref={log} aria-live="polite">
@@ -480,7 +484,7 @@ export function GraphPage() {
         {full && (
           <div className={styles.fullView}>
             <button className={`${styles.icon} ${styles.shrink}`} onClick={closeFull} aria-label="작게 보기" title="작게 보기">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" /></svg>
+              <Icon name="compress" size={17} />
             </button>
             <RecCard key={full.id} c={full} on={sel === full.id} onSelect={select} full />
           </div>
@@ -496,7 +500,7 @@ export function GraphPage() {
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(input) } }} />
           <button className={styles.send} type="submit" disabled={!input.trim() || waiting} aria-label="전송" title="전송">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z" /></svg>
+            <Icon name="paper-plane" size={17} />
           </button>
         </form>
       </aside>

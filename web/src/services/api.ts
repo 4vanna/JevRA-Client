@@ -80,10 +80,12 @@ interface Options {
   query?: Query
   /** 요청 제한 시간(ms). 지정하지 않으면 기본 15초를 쓴다. */
   timeoutMs?: number
+  signal?: AbortSignal
 }
 
 // 로그인·로그아웃할 때마다 바뀐다. 이전 로그인에서 보낸 요청이 새 로그인의 토큰을 쓰거나 지우지 않게 한다.
 let login = 0
+export const getSessionRevision = () => login
 type RefreshTask = {
   access: Promise<string>
   /** 재발급이 서버에서 새 Refresh 토큰을 받았으면 그 토큰(세션이 이미 끝나 저장하지 못한 경우에도 이전 토큰만 폐기하기 위해) */
@@ -121,6 +123,7 @@ export async function endSession(): Promise<string | null> {
 }
 
 export async function apiFetch<T>(path: string, options: Options = {}): Promise<T> {
+  options.signal?.throwIfAborted()
   if (options.auth === false) return parse<T>(await send(path, options, null))
 
   const startedAt = login
@@ -131,6 +134,7 @@ export async function apiFetch<T>(path: string, options: Options = {}): Promise<
   const token = stillCurrent(getAccessToken() ?? await refresh())
   let response = await send(path, options, token)
   if (response.status === 401) {
+    options.signal?.throwIfAborted()
     stillCurrent(token)
     // 기다리는 동안 다른 요청이 이미 재발급했으면 그 토큰을 쓴다.
     const current = getAccessToken()
@@ -144,11 +148,30 @@ const ALL_PAGE_SIZE = 100
 
 /** 목록을 마지막 페이지까지 모두 받는다. 서버의 한 페이지 최대 크기는 100이다. */
 export async function apiFetchAll<T>(path: string, query: Query = {}): Promise<T[]> {
-  const items: T[] = []
-  for (let page = 0; ; page++) {
-    const result = await apiFetch<Page<T>>(path, { query: { ...query, page, size: ALL_PAGE_SIZE } })
-    items.push(...result.items)
-    if (!result.items.length || items.length >= result.totalElements) return items
+  const startedAt = login
+  const fetchPage = async (page: number) => {
+    if (startedAt !== login) throw new ApiError(401, defaultMessage(401))
+    return apiFetch<Page<T>>(path, { query: { ...query, page, size: ALL_PAGE_SIZE } })
+  }
+  const first = await fetchPage(0)
+  if (!first.items.length || first.items.length >= first.totalElements) return first.items
+  const size = first.size > 0 ? first.size : ALL_PAGE_SIZE
+  const remaining = Math.ceil(first.totalElements / size) - 1
+  const pages = Array.from({ length: remaining }, (_, index) => fetchPage(index + 1).then(
+    value => ({ value }),
+    (error: unknown) => ({ error }),
+  ))
+
+  // 요청은 동시에 시작하고 결과는 페이지 순서대로 처리한다. 앞 페이지의 오류를 먼저 알린다.
+  const items = [...first.items]
+  for (let page = 1; ; page++) {
+    const pending = pages[page - 1]
+    // 조회 중 전체 건수가 늘어나면 미리 요청한 범위를 넘어 계속 읽는다.
+    const result = pending ? await pending : { value: await fetchPage(page) }
+    if ('error' in result) throw result.error
+    const { items: next, totalElements } = result.value
+    items.push(...next)
+    if (!next.length || items.length >= totalElements) return items
   }
 }
 
@@ -204,18 +227,19 @@ function withQuery(path: string, query: Query = {}): string {
   return search ? `${path}?${search}` : path
 }
 
-async function send(path: string, { method = 'GET', body, query, timeoutMs }: Options, token: string | null): Promise<Response> {
+async function send(path: string, { method = 'GET', body, query, timeoutMs, signal }: Options, token: string | null): Promise<Response> {
   // 파일(FormData)은 그대로 보낸다. Content-Type 은 브라우저가 경계(boundary)까지 넣어 정한다.
   const form = typeof FormData !== 'undefined' && body instanceof FormData
   const headers: Record<string, string> = {}
   if (body !== undefined && !form) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
+  const timeout = AbortSignal.timeout(timeoutMs ?? TIMEOUT)
   try {
     return await fetch(API_BASE_URL + withQuery(path, query), {
       method,
       headers,
       body: body === undefined ? undefined : form ? body as FormData : JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs ?? TIMEOUT),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     })
   } catch (error) {
     throw new NetworkError(error)

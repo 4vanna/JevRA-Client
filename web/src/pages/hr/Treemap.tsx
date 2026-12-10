@@ -1,3 +1,4 @@
+import { graphNodeColor } from '../../domain/graphNodeColor'
 // local: 분포 집계 → 트리맵 (면적 = 사람 수). 같은 분류(기술 종류)끼리 한 색으로 묶고, 분류 안에서 다시 나눔
 // 좌표는 W×H 기준 % 로 그려 채팅창 너비를 따라감 (배치: treemapLayout.ts)
 // 호버·포커스: 그 타일을 띄우고 나머지는 흐리게 + 말풍선(이름·분류·인원·비율). 범례에 올리면 그 분류만 강조
@@ -7,7 +8,7 @@ import { H, squarify, W, type Rect } from './treemapLayout'
 
 // 색 = 그래프 노드 색들 (public/graph/index.html --n-*, 칩 색). 분류(없으면 타일)마다 한 색, 첫 색은 그 분포 종류의 노드 색
 // 글자가 읽히게 흰색에 섞어 연하게. 이웃 색끼리 색상이 멀어지게 순서를 섞음
-const NODE = ['#2f6fed', '#db2777', '#0d9488', '#f59e0b', '#7c3aed', '#16a34a', '#ea580c', '#0891b2', '#b45309', '#1e3a8a', '#4c1d95', '#475569']
+const NODE = [graphNodeColor('tech'), graphNodeColor('domain'), graphNodeColor('job'), graphNodeColor('proj-active'), graphNodeColor('client'), graphNodeColor('person'), graphNodeColor('person-active'), graphNodeColor('time'), graphNodeColor('role'), graphNodeColor('tkind'), graphNodeColor('cgroup'), graphNodeColor('team')]
 const tint = (c: string) => `color-mix(in srgb, ${c} 38%, white)`
 
 export type TreeItem = { id: string; label: string; n: number; group?: string; pct?: number }   // pct = 집계 대상 사람 중 비율

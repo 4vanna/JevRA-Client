@@ -3,6 +3,9 @@ import { reviewAction, type ReviewInput } from '../domain/reviews'
 import type { EntityType, ReviewDetail, ReviewHistory, ReviewItem, SourceRef, SourceRow, StandardCandidate } from '../types'
 import { ApiError, apiFetch, apiFetchAll } from './api'
 import { getProfileFile } from './files'
+import { ReviewConflictError } from './reviewConflict'
+
+export { ReviewConflictError }
 
 // 정규화 검토 (#65, JEV-212). 서버: HrReviewController (API-027~033).
 // 기술·역할 등은 같은 표기를 '묶음(review cluster)'으로 한 번에 판정하고, 고객사·프로젝트·팀은 서버가 묶지 않아 한 건씩 판정한다.
@@ -36,10 +39,6 @@ interface ServerDecision {
   sourceRow?: { sourceRowId: string; line: number; cells: Record<string, unknown> | null } | null
 }
 
-/** 다른 HR이 먼저 판정해 지금 판정을 저장하지 못했다. 목록을 새로 불러와야 한다. */
-export class ReviewConflictError extends Error {
-  name = 'ReviewConflictError'
-}
 const CONFLICTS = ['REVIEW_CLUSTER_VERSION_CONFLICT', 'REVIEW_CLUSTER_ALREADY_RESOLVED', 'REVIEW_CLUSTER_EMPTY', 'DECISION_ALREADY_SUPERSEDED']
 
 // 묶음 상세에서 받은 출처별 원문 행. 원문 문맥을 만들 때 묶음을 다시 읽지 않도록 상세와 함께 둔다.

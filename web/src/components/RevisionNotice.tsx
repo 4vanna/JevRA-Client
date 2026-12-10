@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { formatCareerDay } from '../domain/careerDates'
 import { revisionReasonOf, type Submission } from '../domain/career'
 import { Toast } from './Feedback'
-import { Modal } from './Modal'
+import { Modal, ModalActions } from './Modal'
 import styles from './RevisionNotice.module.css'
 
 // Figma G-05 보완 요청 건의 'MM.DD' 날짜
@@ -38,10 +38,10 @@ export function RevisionNotice({ initial, arrived, onCloseArrived }: { initial: 
               </li>
             ))}
           </ul>
-          <div className={styles.actions}>
+          <ModalActions>
             <button type="button" className="btn" onClick={() => close(false)}>나중에</button>
             <button type="button" className="btn btn-primary" onClick={() => close(true)}>보완하기</button>
-          </div>
+          </ModalActions>
         </Modal>
       )}
       {arrived.length > 0 && (

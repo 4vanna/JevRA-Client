@@ -1,15 +1,14 @@
 /* 추천 근거가 있는 원문 (Figma V3-17-1): 요약 줄 + 스크롤 영역 + 스크롤바 옆 근거 위치 */
-.evidence { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line, #e5e5e0); }
+.evidence { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); }
 .evidence > p { margin: 0; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
 .bar strong { font-size: 13px; }
-.legend { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; color: #4d4d4d; }
+.legend { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; color: var(--detail-ink); }
 .legend i { width: 10px; height: 10px; border: 1px solid; border-radius: 2px; }
-.nav { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 .area { position: relative; display: flex; min-height: 0; }
 /* 세로 스크롤바는 팀장 경력 검토 diff와 같은 공통 스크롤바 (그 자리에 근거 위치를 그림) */
 .scroll {
   composes: scroller from './ScrollMarks.module.css';
   flex: 1; min-height: 240px; max-height: max(240px, calc(100vh - 330px));
-  padding: 4px 16px 8px 10px; border: 1px solid var(--line, #e5e5e0); border-radius: 8px; background: var(--card, #fff);
+  padding: 4px 16px 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card);
 }

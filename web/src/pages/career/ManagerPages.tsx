@@ -1,24 +1,26 @@
 import { useCallback, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParamPatch } from '../../hooks/useSearchParamPatch'
 import { formatCareerDay } from '../../domain/careerDates'
-import { EmptyState, FieldError, RetryState, Toast } from '../../components/Feedback'
-import { Modal } from '../../components/Modal'
+import { EmptyState, FieldError, RetryState, Toast, LoadingState } from '../../components/Feedback'
+import { Modal, ModalActions } from '../../components/Modal'
 import { getManagerQueue, getManagerReview, requestRevision, ReviewConflictError, sendToHr, type QueueItem } from '../../services/career'
 import { careerStatusLabels, revisionReasonOf, statusOf, submissionDiff, type Submission } from '../../domain/career'
 import { CareerSubmitError } from '../../domain/careerValidation'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 import { SubmissionDiff } from './SubmissionDiff'
+import { PageHeader } from '../../components/PageHeader'
+import { Chip } from '../../components/Chip'
 import styles from './Workflow.module.css'
 
 // Figma 08 · 13 평가 · 제출 검토
 export function ManagerReviewPage() {
-  const [params, setParams] = useSearchParams()
+  const [params, patch] = useSearchParamPatch()
   const [notice, setNotice] = useState<'revision' | 'sent' | null>(null)
   const [conflict, setConflict] = useState('')
   const query = useServiceQuery(getManagerQueue)
   const closeNotice = useCallback(() => setNotice(null), [])
   const closeConflict = useCallback(() => setConflict(''), [])
-  if (query.loading) return <p role="status">불러오는 중…</p>
+  if (query.loading) return <LoadingState />
   if (!query.data) return <RetryState title="팀원 제출 목록을 불러오지 못했습니다." onRetry={query.refresh} />
   const queue = query.data
   const chosen = queue.find(({ submission }) => submission.id === params.get('id')) ?? queue[0]
@@ -35,24 +37,15 @@ export function ManagerReviewPage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.row}>
-        <div>
-          <h1 className="page-title">평가 · 제출 검토</h1>
-          <p className="page-sub">팀원이 입력한 경력과 스킬셋 레벨을 확인하고, HR로 전송하거나 보완 요청합니다.</p>
-        </div>
-      </header>
+      <PageHeader title="평가 · 제출 검토" description="팀원이 입력한 경력과 스킬셋 레벨을 확인하고, HR로 전송하거나 보완 요청합니다." />
       <div className={styles.reviewLayout}>
         <section className={`card ${styles.queue}`}>
           <h2 className="section-title">팀원 제출 목록</h2>
           {queue.length === 0 && <EmptyState>검토할 제출이 없습니다.</EmptyState>}
           {queue.map(({ person, submission }) => (
             <button type="button" key={submission.id} aria-pressed={chosen?.submission.id === submission.id}
-              onClick={() => {
-                const next = new URLSearchParams(params)
-                next.set('id', submission.id)
-                setParams(next, { replace: true })
-              }}>
-              <strong>{person.name}</strong><span className="badge">{careerStatusLabels[statusOf(submission)]}</span>
+              onClick={() => patch({ id: submission.id }, 'replace')}>
+              <strong>{person.name}</strong><Chip>{careerStatusLabels[statusOf(submission)]}</Chip>
               <small>{statusOf(submission) === 'revision'
                 ? `${submission.revisionAt ? `${formatCareerDay(submission.revisionAt)} ` : ''}보완 요청 · 재제출 대기`
                 : submission.kind === 'direct' ? '직접 입력' : '파일 제출'}</small>
@@ -74,7 +67,7 @@ type ReviewEvents = { onDone: (submission: Submission) => void; onStale: (messag
 /** 목록에서 고른 제출의 내용과 비교 기준을 읽어 검토 화면을 보여 준다. */
 function Review({ id, ...events }: { id: string } & ReviewEvents) {
   const query = useServiceQuery(useCallback(() => getManagerReview(id), [id]))
-  if (query.loading) return <section className={`card ${styles.review}`}><p role="status">제출 내용을 불러오는 중…</p></section>
+  if (query.loading) return <section className={`card ${styles.review}`}><LoadingState>제출 내용을 불러오는 중…</LoadingState></section>
   if (query.error) return <section className={`card ${styles.review}`}><RetryState title="제출 내용을 불러오지 못했습니다." onRetry={query.refresh} /></section>
   if (!query.data) return <section className={`card ${styles.review}`}><EmptyState>제출을 찾을 수 없습니다. 이미 처리됐을 수 있어요.</EmptyState></section>
   return <ReviewPanel {...query.data} {...events} />
@@ -125,7 +118,7 @@ function ReviewPanel({ person, submission, registered, approved, onDone, onStale
 
   return (
     <section className={`card ${styles.review}`}>
-      <div className={styles.row}><h2 className="section-title">{person.name} · 제출 내용</h2><span className="badge">{careerStatusLabels[status]}</span></div>
+      <div className={styles.row}><h2 className="section-title">{person.name} · 제출 내용</h2><Chip>{careerStatusLabels[status]}</Chip></div>
       {!diff.first && <p className={styles.reviewDesc}>팀원이 제출한 경력 전체(md)를 입력 순서대로 보여 주고, 승인된 최신 경력과 달라진 줄을 표시해요 (입력한 내용 그대로 · 정규화는 HR 전송 후 진행)</p>}
       {status === 'revision' && <p className={styles.reasonNote}>보완 요청 사유 · {revisionReasonOf(submission) || '–'}</p>}
       {diff.groups.length ? <SubmissionDiff key={submission.id} diff={diff} /> : <EmptyState>{submission.kind === 'file'
@@ -161,12 +154,12 @@ function ReviewPanel({ person, submission, registered, approved, onDone, onStale
             </label>
             <FieldError>{error}</FieldError>
             <p className="small muted">{action === 'send' ? '레벨 부여 사유를 입력하면 전송할 수 있어요.' : '보내면 팀원에게 보완 요청 알림이 가요. 레벨 부여 사유는 입력하지 않아요.'}</p>
-            <div className={styles.actions}>
+            <ModalActions>
               <button className="btn" type="button" disabled={saving} onClick={close}>취소</button>
               <button className="btn btn-primary" type="submit" disabled={saving || (action === 'send' && !reason.trim())}>
                 {action === 'send' ? 'HR 전송' : '보완 요청 보내기'}
               </button>
-            </div>
+            </ModalActions>
           </form>
           {/* 모달이 열려 있으면 바깥은 누를 수 없어서 실패 토스트를 모달 안에 둔다 (Figma 08-E2: 모달 위 오른쪽 아래). */}
           {failure && <Toast title={failure.title} detail={failure.detail} onClose={() => setFailure(null)}

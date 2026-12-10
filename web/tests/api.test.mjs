@@ -367,6 +367,10 @@ function fakeServer() {
   return server
 }
 
+const nodeColorCss = fs.readFileSync(new URL('../public/graph/node-colors.css', import.meta.url), 'utf8')
+const nodeColors = new Map([...nodeColorCss.matchAll(/(--graph-node-[\w-]+):\s*(#[0-9a-f]+);/g)]
+  .map(([, name, color]) => [name, color]))
+
 function app(server, store = new Map()) {
   const sessionStorage = {
     getItem: key => store.get(key) ?? null,
@@ -376,7 +380,10 @@ function app(server, store = new Map()) {
   const local = new Map()
   const localStorage = { getItem: key => local.get(key) ?? null, setItem: (key, value) => local.set(key, value) }
   const cache = new Map([[path.resolve(root, 'config/api.ts'), { API_BASE_URL: 'http://api.test' }]])
-  const context = vm.createContext({ sessionStorage, localStorage, crypto, fetch: server.fetch, AbortSignal, URL, URLSearchParams, structuredClone, console, Error, SyntaxError, FormData, File })
+  const context = vm.createContext({
+    document: { documentElement: {} },
+    getComputedStyle: () => ({ getPropertyValue: key => nodeColors.get(key) ?? '' }),
+    sessionStorage, localStorage, crypto, fetch: server.fetch, AbortSignal, URL, URLSearchParams, structuredClone, console, Error, SyntaxError, FormData, File, Date })
   function load(filename) {
     if (cache.has(filename)) return cache.get(filename)
     const exports = {}
@@ -453,6 +460,15 @@ test('background graph: overview nodes without prefixes, links from participatio
   const { projectDomains } = graph.projectMetadata(std)
   assert.deepEqual([...projectDomains.get('P0079')].sort(), ['D05', 'D07'])
   assert.equal(projectDomains.has('P0080'), false)
+})
+
+test('graph projects remain ongoing through their Korea end date', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2023-11-12T14:59:59.999Z') })
+  const { graph } = await loggedIn()
+  const projectStatus = async () => (await graph.loadGraph()).nodes.find(node => node.id === 'P0079').s
+  assert.equal(await projectStatus(), 1)
+  t.mock.timers.setTime(Date.parse('2023-11-12T15:00:00.000Z'))
+  assert.equal(await projectStatus(), undefined)
 })
 
 test('packed project links retain the last client and the first occurrence of each domain', () => {
@@ -546,7 +562,7 @@ test('node relations: counts and properties from the node, up to the limit of on
   assert.deepEqual(Array.from(personRel.team.nodes, n => [n.id, n.label]), [['T001', '플랫폼팀']])
 })
 
-test('standard cache does not keep failed fetches, refreshes on loadGraph, and maps unknown tech kinds to 기타', async () => {
+test('standard cache retries failed fetches, reuses lists on loadGraph, and maps unknown tech kinds to 기타', async () => {
   const { server, graph } = await loggedIn()
   let failDomain = true
   let domainItems = [{ standardId: 'D05', name: '제조', attributes: {} }]
@@ -565,10 +581,11 @@ test('standard cache does not keep failed fetches, refreshes on loadGraph, and m
   failDomain = false
   assert.equal((await graph.domainNames()).get('D05'), '제조')
 
-  // 2) 새 표준이 추가되면 loadGraph 시 캐시를 갱신해 반영하고, 미분류 기술은 배경 그래프에서도 '기타'로 묶음
+  // 2) 그래프 재진입은 캐시를 사용하고, 미분류 기술은 배경 그래프에서도 '기타'로 묶음
   domainItems = [...domainItems, { standardId: 'D11', name: '신규 도메인', attributes: {} }]
   const std = await graph.loadGraph()
-  assert.ok(std.nodes.some(n => n.id === 'D11' && n.t === 'domain' && n.l === '신규 도메인'))
+  assert.ok(std.nodes.some(n => n.id === 'D05' && n.t === 'domain' && n.l === '제조'))
+  assert.ok(!std.nodes.some(n => n.id === 'D11'))
   assert.ok(std.groups[1].labels.includes('기타'))
   const s270 = std.nodes.find(n => n.id === 'S270')
   assert.equal(std.groups[1].labels[s270.g[1]], '기타')
@@ -1231,7 +1248,7 @@ test('a chosen submission is compared with the approved md; a first submission h
 })
 
 test('revision and HR send go to the server with their reasons; an already handled submission is reported as such', async () => {
-  const { server, career, domain } = await loggedIn()
+  const { server, career, reviews, domain } = await loggedIn()
   const { CareerSubmitError } = domain('careerValidation')
   const items = [leadItem('sub-1', 'SUBMITTED'), leadItem('sub-2', 'SUBMITTED')]
   leadServer(server, () => '', items)
@@ -1239,7 +1256,9 @@ test('revision and HR send go to the server with their reasons; an already handl
   assert.deepEqual(server.calls.at(-1).data, { reason: '기간 확인' })
   assert.equal((await career.sendToHr('V010', 'sub-2', ' 레벨 인정 ')).status, 'approved')
   assert.deepEqual(server.calls.at(-1).data, { levelGrantReason: '레벨 인정' })
-  await assert.rejects(career.sendToHr('V010', 'sub-1', '사유'), { name: 'ReviewConflictError' })
+  assert.equal(career.ReviewConflictError, reviews.ReviewConflictError)
+  await assert.rejects(career.sendToHr('V010', 'sub-1', '사유'), error =>
+    error instanceof reviews.ReviewConflictError && error.message === '이미 처리됐거나 없는 제출이에요. 목록을 새로 불러왔어요.')
   items.push(leadItem('sub-3', 'SUBMITTED'))
   server.lead = () => json(409, { status: 409, detail: '동일한 내용의 경력 파일이 이미 등록되어 있습니다.', code: 'CLIENT_DUPLICATE_FILE' })
   await assert.rejects(career.sendToHr('V010', 'sub-3', '사유'), error => error instanceof CareerSubmitError && /같은 내용/.test(error.message))
@@ -1479,20 +1498,21 @@ function profileFileRoutes(server, files = structuredClone(serverFiles)) {
   }
 }
 
-test('career files come from the server: stages from file and graph status, details only for files under review or failed, newest first', async () => {
+test('career file summaries are sorted and return before any detail requests', async () => {
   const { server, files, domain } = await loggedIn()
   profileFileRoutes(server)
   const list = await files.getProfileFiles()
   const { fileState, fileStateDescription, canRetryFile } = domain('profileFiles')
   assert.deepEqual(plain(list.map(f => f.id)), ['file-2', 'file-3', 'file-1'])   // 승인 시각·업로드 시각 최신 순
   assert.deepEqual(plain(list.map(f => fileState(f))), ['hrReview', 'failed', 'applied'])
-  assert.deepEqual(plain(list.map(f => fileStateDescription(f))), ['HR 검토 대기 4개', '정규화 실패 · 자동 재시도 3회', '반영 완료'])
+  assert.deepEqual(plain(list.map(f => fileStateDescription(f))), ['HR 검토 대기', '정규화 실패 · 자동 재시도 3회', '반영 완료'])
   assert.deepEqual(plain(list.map(f => f.source)), ['submission', 'bulk', 'bulk'])
-  assert.equal(canRetryFile(list[1]), true)
-  assert.equal(list[1].failure.reason, 'AI 응답이 늦어 정규화하지 못했어요.')
-  // 목록에 없는 판정 요약·실패 사유를 읽으려고 검토 대기·실패 파일만 상세를 부른다
-  assert.deepEqual(plain(server.calls.filter(c => /^\/api\/v1\/profile-files\/file-/.test(c.pathname)).map(c => c.pathname).sort()),
-    ['/api/v1/profile-files/file-2', '/api/v1/profile-files/file-3'])
+  assert.deepEqual(server.calls.filter(c => /^\/api\/v1\/profile-files\//.test(c.pathname)), [])
+  const reviewed = await files.getProfileFile('file-2')
+  assert.equal(fileStateDescription(reviewed), 'HR 검토 대기 4개')
+  const failed = await files.getProfileFile('file-3')
+  assert.equal(canRetryFile(failed), true)
+  assert.equal(failed.failure.reason, 'AI 응답이 늦어 정규화하지 못했어요.')
   assert.equal(await files.getProfileFile('nope'), null)
 })
 
@@ -1543,6 +1563,29 @@ test('HR upload sends the md as a file with the employee ID; non-template md is 
   await assert.rejects(files.uploadProfileFile(new File([md], 'V026.txt'), 'V026'), /md 파일만/)
   assert.equal(server.calls.length, before)
   await assert.rejects(files.uploadProfileFile(new File([md], 'V999.md'), 'V999'), /등록되지 않은 직원/)
+})
+
+test('employee and HR Markdown entry points accept exactly 1 MiB and reject invalid files before reading', async () => {
+  const { server, career, files, domain } = await loggedIn()
+  profileFileRoutes(server)
+  const template = domain('careerTemplate').careerTemplate({ projects: [{ id: 'entry', values: { 프로젝트명: '테스트 프로젝트' } }] })
+  const limit = 1024 * 1024
+  const text = template + '\n'.repeat(limit - Buffer.byteLength(template))
+  const exact = new File([text], 'career.MD')
+  assert.equal(exact.size, limit)
+  assert.equal((await career.importCareerMarkdown(exact)).entries.projects[0].values.프로젝트명, '테스트 프로젝트')
+  assert.ok((await files.uploadProfileFile(exact, 'V026')).fileId)
+
+  for (const [name, size, message] of [
+    ['career.md', limit + 1, '1MB보다 큰 파일은 올릴 수 없어요.'],
+    ['career.md.txt', limit, 'md 파일만 올릴 수 있어요.'],
+    ['empty.md', 0, '빈 파일이에요.'],
+  ]) {
+    const file = { name, size, text: async () => assert.fail('Invalid file was read') }
+    await assert.rejects(career.importCareerMarkdown(file), { name: 'CareerFileError', message })
+    await assert.rejects(files.uploadProfileFile(file, 'V026'), { message })
+    assert.equal(files.checkUpload(name, size, text), message)
+  }
 })
 
 test('retrying a failed file asks the server to process it again (graph-only failures retry the graph) and returns the new status; rows and decisions come from the file', async () => {
@@ -1860,4 +1903,144 @@ test('issue #120 QA fixes: table last-row highlight, detail-fetch fallback, stan
   assert.ok(isolated.graph.nodes.length > 1)
   assert.ok(isolated.graph.edges.some(e => e.source === 'V026'))
   assert.ok(isolated.graph.nodes.some(n => n.id === 'P0079' && n.role === 'expand'))
+})
+
+test('apiFetchAll starts only page zero first, then launches the remaining pages and preserves item order', { timeout: 2000 }, async () => {
+  const { server, api } = await loggedIn()
+  const path = '/api/v1/paged-fixture'
+  const items = Array.from({ length: 305 }, (_, id) => id)
+  const waiting = new Map()
+  const firstStarted = Promise.withResolvers()
+  const allStarted = Promise.withResolvers()
+  server.route = ({ query }) => {
+    const pending = Promise.withResolvers()
+    waiting.set(query.page, () => pending.resolve(pageOf(items, query)))
+    if (waiting.size === 1) firstStarted.resolve()
+    if (waiting.size === 4) allStarted.resolve()
+    assert.equal(query.kind, 'fixture')
+    assert.equal(query.size, '100')
+    return pending.promise
+  }
+  const result = api.apiFetchAll(path, { kind: 'fixture', page: 20, size: 1 })
+  await firstStarted.promise
+  assert.deepEqual([...waiting.keys()], ['0'])
+  waiting.get('0')()
+  await allStarted.promise
+  assert.deepEqual([...waiting.keys()], ['0', '1', '2', '3'])
+  for (const page of ['3', '2', '1']) waiting.get(page)()
+  assert.deepEqual(plain(await result), items)
+})
+
+test('apiFetchAll handles empty, exact-size and server-capped pages', async () => {
+  const { server, api } = await loggedIn()
+  const path = '/api/v1/paged-fixture'
+  for (const [itemCount, size, expectedPages] of [[0, 100, 1], [100, 100, 1], [200, 100, 2], [60, 25, 3]]) {
+    const items = Array.from({ length: itemCount }, (_, id) => id)
+    server.calls.length = 0
+    server.route = ({ query }) => pageOf(items, { ...query, size })
+    assert.deepEqual(plain(await api.apiFetchAll(path)), items)
+    assert.equal(server.callsTo(path), expectedPages)
+  }
+})
+
+test('apiFetchAll keeps fetching when later pages advertise more items', async () => {
+  const { server, api } = await loggedIn()
+  const path = '/api/v1/paged-fixture'
+  for (const totals of [[150, 201, 201], [150, 201, 301, 301]]) {
+    const items = Array.from({ length: totals.at(-1) }, (_, id) => id)
+    server.calls.length = 0
+    server.route = ({ query }) => pageOf(items.slice(0, totals[Number(query.page)]), query)
+
+    const result = plain(await api.apiFetchAll(path))
+    assert.equal(result.length, items.length)
+    assert.deepEqual(result, items)
+    assert.deepEqual(server.calls.filter(call => call.pathname === path).map(call => Number(call.query.page)),
+      totals.map((_, page) => page))
+  }
+})
+
+test('apiFetchAll does not request a newly discovered page under a different login', { timeout: 2000 }, async () => {
+  const { server, api, auth } = await loggedIn()
+  const path = '/api/v1/paged-fixture'
+  const items = Array.from({ length: 201 }, (_, id) => id)
+  const secondStarted = Promise.withResolvers()
+  const releaseSecondPage = Promise.withResolvers()
+  server.route = ({ pathname, query }) => {
+    if (pathname !== path) return
+    if (query.page === '0') return pageOf(items.slice(0, 150), query)
+    if (query.page === '1') {
+      secondStarted.resolve()
+      return releaseSecondPage.promise.then(() => pageOf(items, query))
+    }
+    return pageOf(items, query)
+  }
+
+  const rejected = assert.rejects(api.apiFetchAll(path), { status: 401 })
+  await secondStarted.promise
+  await auth.login('other@sk.com', 'right')
+  releaseSecondPage.resolve()
+  await rejected
+  assert.equal(server.callsTo(path), 2)
+  await auth.getMe()
+  assert.equal(server.calls.at(-1).headers.Authorization, 'Bearer access-2')
+})
+
+test('apiFetchAll reports the earliest failing page without waiting for later pages and stops at an empty page', { timeout: 5000 }, async () => {
+  const { server, api } = await loggedIn()
+  const path = '/api/v1/paged-fixture'
+  const items = Array.from({ length: 305 }, (_, id) => id)
+  const later = Promise.withResolvers()
+  server.route = async ({ query }) => {
+    if (query.page === '1') {
+      await new Promise(resolve => setTimeout(resolve, 20))
+      return problem(503, 'page one')
+    }
+    if (query.page === '2') return problem(500, 'page two')
+    if (query.page === '3') return later.promise
+    return pageOf(items, query)
+  }
+  try {
+    await assert.rejects(api.apiFetchAll(path), { status: 503, message: 'page one' })
+  } finally {
+    later.resolve(problem(500, 'page three'))
+  }
+  server.route = ({ query }) => query.page === '1'
+    ? json(200, { items: [], size: 100, page: 1, totalElements: items.length })
+    : query.page === '2' ? problem(500, 'page two') : pageOf(items, query)
+  assert.deepEqual(plain(await api.apiFetchAll(path)), items.slice(0, 100))
+  server.calls.length = 0
+  server.route = () => problem(403, 'first page')
+  await assert.rejects(api.apiFetchAll(path), { status: 403, message: 'first page' })
+  assert.equal(server.callsTo(path), 1)
+})
+
+test('graph and standards share in-flight lists, preserve caller failures, and retry or invalidate as needed', async () => {
+  const { server, standards, graph, auth } = await loggedIn()
+  const path = '/api/v1/standard-entities'
+  const countDomains = () => server.calls.filter(call => call.pathname === path && call.query.type === 'DOMAIN').length
+  let fail = true
+  let name = 'fixture domain'
+  server.route = ({ pathname, method, query }) => {
+    if (pathname !== path) return null
+    if (method === 'POST') return json(201, { standardId: 'D05', name: 'created domain' })
+    if (query.type !== 'DOMAIN') return null
+    return fail ? problem(503, 'fixture failure') : json(200, { items: [{ standardId: 'D05', name }], page: 0, size: 100, totalElements: 1 })
+  }
+  const screen = standards.getStandards('domain')
+  const graphResult = graph.domainNames()
+  await assert.rejects(screen, { status: 503 })
+  assert.equal((await graphResult).size, 0)
+  assert.equal(countDomains(), 1)
+  fail = false
+  assert.equal((await graph.domainNames()).get('D05'), name)
+  await graph.loadGraph()
+  assert.deepEqual(plain(await standards.getStandards('domain')), [['D05', name, '']])
+  assert.equal(countDomains(), 2)
+  await standards.createStandard('domain', ['created domain'])
+  name = 'invalidated domain'
+  assert.equal((await graph.domainNames()).get('D05'), name)
+  assert.equal(countDomains(), 3)
+  await auth.login('pm@sk.com', 'right')
+  assert.equal((await graph.domainNames()).get('D05'), name)
+  assert.equal(countDomains(), 4)
 })

@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon'
 import { useState, type ReactNode } from 'react'
 import { sections, type CareerEntries, type Section } from '../../config/careerFields'
 import { templateGroups } from '../../domain/careerTemplate'
@@ -49,7 +50,7 @@ export function RecCard({ c, on, onSelect, onExpand, full }: { c: Card; on: bool
       onClick={e => { if (!(e.target as HTMLElement).closest('details, [data-expand]')) onSelect(c.id) }}>
       {open && onExpand && (
         <button type="button" data-expand className={styles.expand} onClick={() => onExpand(c)} aria-label={`${c.name} 이력 크게 보기`} title="크게 보기">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+          <Icon name="expand" size={15} />
         </button>
       )}
       <button type="button" className={styles.recHead} aria-pressed={on}>

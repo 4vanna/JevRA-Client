@@ -1,3 +1,4 @@
+import { koreaToday } from '../../domain/koreaDate.ts'
 export type Holder = { id: string; name?: string; years: number; level: number; grade: string; anonymous?: boolean }
 export type CompareBasis = 'SKILLSET' | 'MEMBER_SKILL'
 export type CompareAverage = { level: number | null; years: number | null }
@@ -46,7 +47,7 @@ export function techMetrics(p: Person, skillIds: string[], memberSkillIds: strin
 /** local: 질문 기준으로 사람별 지표.
     스킬셋 기준(skillsetIds): 그 스킬셋 중 가장 높은 수준(같으면 직무별 경력이 긴 것)이 level·years. 없는 사람은 level·years 빠짐 (축·추천에서 제외)
     기술 기준(skillIds): techYears·techProjects·techProf 를 더함. 기준이 없으면 주력 스킬셋 값(m) 그대로 */
-export function metricsFor(people: Person[], basis: Basis | null | undefined, today = new Date().toISOString().slice(0, 10)): Record<string, Metrics> {
+export function metricsFor(people: Person[], basis: Basis | null | undefined, today = koreaToday()): Record<string, Metrics> {
   const ssIds = basis?.skillsetIds ?? [], skillIds = basis?.skillIds ?? []
   return Object.fromEntries(people.filter(p => p.m).map(p => {
     let m: Metrics = p.m!
