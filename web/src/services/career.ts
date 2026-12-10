@@ -1,3 +1,4 @@
+import { markdownUploadProblem } from '../domain/markdownUpload'
 import * as local from './careerDraftStorage'
 import { ApiError, apiFetch, apiFetchAll } from './api'
 import type { User } from '../types'
@@ -5,6 +6,9 @@ import type { CareerEntries } from '../config/careerFields'
 import { careerTemplate, parseCareerTemplate, populatedEntries, submissionMarkdown } from '../domain/careerTemplate'
 import { CareerSubmitError, CareerValidationError, SameCareerError, trimDateFields, validateCareerEntries } from '../domain/careerValidation'
 import { hasCareerRows, statusOf, type CareerRecord, type CareerStatus, type DeletionTarget, type Processing, type StageStatus, type Submission, type CareerDraft, type CareerImportResult } from '../domain/career'
+import { ReviewConflictError } from './reviewConflict'
+
+export { ReviewConflictError }
 
 /** 서버 제출 상태. RESUBMITTED는 보완 요청 뒤 다시 내서 닫힌 건이다. */
 type ServerSubmissionStatus = 'SUBMITTED' | 'REVISION_REQUESTED' | 'RESUBMITTED' | 'APPROVED_TO_HR'
@@ -177,11 +181,6 @@ function requiredReason(reason: string, message: string) {
   return trimmed
 }
 
-/** 다른 창이나 다른 팀장이 먼저 처리해 지금은 보완 요청·HR 전송을 할 수 없다. 목록을 다시 불러와야 한다. */
-export class ReviewConflictError extends Error {
-  name = 'ReviewConflictError'
-}
-
 /** 팀장 처리 결과. 화면은 상태만 쓰므로 나머지는 비워 둔다. */
 const reviewed = (id: string, status: CareerStatus): Submission => ({ id, kind: 'direct', createdAt: null, status, entries: {} })
 
@@ -308,10 +307,11 @@ export class CareerFileError extends Error {
 
 /** md 업로드는 입력창을 채우기만 한다. 표준값 대조는 HR 전송 뒤 정규화가, 필수 항목·날짜 검사는 제출할 때 한다. */
 export async function importCareerMarkdown(file: { name: string; size: number; text(): Promise<string> }): Promise<CareerImportResult> {
-  if (!file.name.toLowerCase().endsWith('.md') || file.size <= 0 || file.size > 10 * 1024 * 1024) {
-    throw new CareerFileError('10MB 이하의 비어 있지 않은 .md 파일을 선택해 주세요.')
-  }
-  return { entries: populatedEntries(parseCareerTemplate(await file.text())), importInfo: { name: file.name, size: file.size } }
+  const problem = markdownUploadProblem(file.name, file.size)
+  if (problem) throw new CareerFileError(problem)
+  const text = await file.text()
+  if (!text.trim()) throw new CareerFileError('빈 파일이에요.')
+  return { entries: populatedEntries(parseCareerTemplate(text)), importInfo: { name: file.name, size: file.size } }
 }
 
 export const sameMarkdownMessage = '승인된 경력과 내용이 같아요. 바뀐 내용이 있을 때 제출해 주세요.'
