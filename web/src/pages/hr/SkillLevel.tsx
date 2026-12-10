@@ -1,4 +1,6 @@
 import { useCallback, useMemo } from 'react'
+import { graphNodeColor } from '../../domain/graphNodeColor'
+import { directionParticle } from '../../domain/koreanParticles'
 import { extractCompareEvidence, type EvidenceTarget } from '../../domain/evidence'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 import { getProfileMarkdown } from '../../services/profiles'
@@ -12,7 +14,7 @@ const SKILL_LABELS = ['없음', '하', '중', '상']
 const fmtLevel = (lv: number, isSkill: boolean) => isSkill ? (SKILL_LABELS[Math.max(0, Math.min(3, Math.round(lv)))] ?? `${lv}`) : `Lv.${lv}`
 const levelWithRo = (lv: number, isSkill: boolean) => {
   const text = fmtLevel(lv, isSkill)
-  const particle = isSkill && text !== '하' ? '으로' : '로'
+  const particle = directionParticle(text, isSkill ? '으로' : '로')
   return { text, particle }
 }
 const fmtMean = (lv: number, isSkill: boolean) => isSkill ? `${f1(lv)}점 (${fmtLevel(lv, true)})` : `Lv.${f1(lv)}`
@@ -36,7 +38,7 @@ function SourceBasis({ r, onExpand }: { r: LevelResult; onExpand?: (c: Card) => 
   const evidenceTargets = useMemo<EvidenceTarget[]>(() => [{
     kind: isSkill ? '보유기술' : '스킬셋',
     label: cleanName || s.name,
-    color: isSkill ? '#2f6fed' : '#0d9488',
+    color: isSkill ? graphNodeColor('tech') : graphNodeColor('job'),
     projectIds: [],
     names: [...new Set([cleanName, s.name, ...r.evidenceNames].map(x => x.trim()).filter(Boolean))],
   }], [isSkill, cleanName, s.name, r.evidenceNames])
@@ -49,7 +51,7 @@ function SourceBasis({ r, onExpand }: { r: LevelResult; onExpand?: (c: Card) => 
       name: who,
       rank: '-',
       meta: [t.grade, `${isSkill ? '총 경력' : '직무별 경력'} ${f1(t.years)}년`, `${s.name} ${fmtLevel(t.level, isSkill)}`].filter(Boolean).join(' · '),
-      chips: [{ t: `${s.name} ${fmtLevel(t.level, isSkill)}`, kind: isSkill ? '보유기술' : '스킬셋', color: isSkill ? '#2f6fed' : '#0d9488', hit: true }],
+      chips: [{ t: `${s.name} ${fmtLevel(t.level, isSkill)}`, kind: isSkill ? '보유기술' : '스킬셋', color: isSkill ? graphNodeColor('tech') : graphNodeColor('job'), hit: true }],
       basis: {
         title: '산정 근거 · 경력 원문',
         rows: items.length

@@ -1,3 +1,4 @@
+import { graphNodeColor } from '../domain/graphNodeColor'
 // 챗봇 질문 → 서버 POST /api/v1/chat (공개 응답: answer · clarify · notice)
 // → 안쪽 모양(Answer: ai · details · names · score · evidence · compare · distribution)으로 옮긴 뒤
 //   그래프 화면의 응답 모양(Reply)과 iframe 그래프(조건·결과·펼친 정보 노드·산점도)로 바꿈
@@ -260,9 +261,9 @@ const FIELD_NAME: Record<string, string> = {
 }
 // 칩 색 = 그래프 노드·범례 색 (public/graph/index.html --n-*, REL). 칩은 제목 없이 색으로만 종류를 구분
 const CHIP_COLOR: Record<string, string> = {
-  clientIds: '#7c3aed', skillIds: '#2f6fed', domainIds: '#db2777', projectIds: '#3f3f3f', similarToProjectId: '#3f3f3f',
-  roleIds: '#b45309', jobIds: '#0d9488', skillsetIds: '#0d9488', certificationIds: '#2f6fed', teamIds: '#475569',
-  period: '#0891b2', availability: '#0891b2', minCareerYears: '#0891b2', maxCareerYears: '#0891b2', projectStatus: '#475569',
+  clientIds: graphNodeColor('client'), skillIds: graphNodeColor('tech'), domainIds: graphNodeColor('domain'), projectIds: graphNodeColor('proj'), similarToProjectId: graphNodeColor('proj'),
+  roleIds: graphNodeColor('role'), jobIds: graphNodeColor('job'), skillsetIds: graphNodeColor('job'), certificationIds: graphNodeColor('tech'), teamIds: graphNodeColor('team'),
+  period: graphNodeColor('time'), availability: graphNodeColor('time'), minCareerYears: graphNodeColor('time'), maxCareerYears: graphNodeColor('time'), projectStatus: graphNodeColor('team'),
 }
 const EXPAND: Record<string, string> = { skill: 'tech', project: 'proj', role: 'role', domain: 'domain', client: 'client', job: 'job' }   // AI → 화면
 const VIEW: Record<string, string> = { graph: 'graph', average: 'compare', aggregate: 'aggregate' }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from 'react'
+import { graphNodeColor } from '../../domain/graphNodeColor'
 import styles from './GraphPage.module.css'
 import { RecCard, ScenarioAnswer, type Card } from './GraphScenario'
 import { ReplyCard, type Option, type Reply } from './GraphView'
@@ -27,8 +28,8 @@ type Rel = { id: string; type: string; label: string; kinds: Kind[]; loading: bo
 type Group = { center: Item['node']; name: string; type: string; items: Item[]; subgroups?: Item[]; unit: string }
 const LIMIT = 20, GROUP_MAX = 30, TOP_GROUPS = 8, HISTORY_MAX = 20, TRAIL = 5   // LIMIT: 종류당 보여 줄 이웃, GROUP_MAX: 대분류 하나에 펼칠 기술, TRAIL: 왼쪽에 보여 줄 최근 기록 수
 const NODE_COLOR: Record<string, string> = {
-  person: '#16a34a', proj: '#3f3f3f', tech: '#2f6fed', client: '#7c3aed',
-  domain: '#db2777', job: '#0d9488', team: '#475569', role: '#b45309', tkind: '#1e3a8a', chat: '#0891b2',
+  person: graphNodeColor('person'), proj: graphNodeColor('proj'), tech: graphNodeColor('tech'), client: graphNodeColor('client'),
+  domain: graphNodeColor('domain'), job: graphNodeColor('job'), team: graphNodeColor('team'), role: graphNodeColor('role'), tkind: graphNodeColor('tkind'), chat: graphNodeColor('time'),
 }
 const itemsOf = (r: Relations, center: string): Item[] => r.nodes.filter(n => n.id !== center).map(node => ({ node,
   edge: r.edges.find(e => (e.source === center && e.target === node.id) || (e.target === center && e.source === node.id)) ?? { source: center, target: node.id, type: '' } }))

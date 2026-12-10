@@ -1,3 +1,4 @@
+import { startPolling } from '../domain/polling'
 import * as local from '../mock/career'
 import { managerReports } from '../mock/accounts'
 import { USE_MOCK_AUTH } from '../config/api'
@@ -260,9 +261,9 @@ const REVISION_CHECK_MS = 30_000
  * 서버에 실시간 알림이 생기면 이 함수만 바꾼다.
  */
 export function watchRevisionNotices(userId: string, onCheck: () => void): () => void {
-  const timer = setInterval(onCheck, REVISION_CHECK_MS)
+  const stopPolling = startPolling(onCheck, REVISION_CHECK_MS, 'interval')
   const stop = USE_MOCK_AUTH ? local.onCareerChange(userId, onCheck) : () => {}
-  return () => { clearInterval(timer); stop() }
+  return () => { stopPolling(); stop() }
 }
 
 type Person = Pick<User, 'id' | 'name'>

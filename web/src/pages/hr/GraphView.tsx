@@ -1,3 +1,4 @@
+import { graphNodeColor } from '../../domain/graphNodeColor'
 import type { CareerEntries } from '../../config/careerFields'
 import styles from './GraphPage.module.css'
 import { RecCard, type Card } from './GraphScenario'
@@ -99,7 +100,7 @@ const NOTICE: Record<string, string> = {
   CLIENT_ERROR: '응답 데이터를 화면에 표시하는 중 오류가 발생했어요.',
 }
 // 트리맵 색 = 그래프 노드·칩 색 (public/graph/index.html --n-*, services/chat.ts CHIP_COLOR)
-const KIND_COLOR: Record<string, string> = { tech: '#2f6fed', role: '#b45309', domain: '#db2777', client: '#7c3aed', proj: '#3f3f3f', job: '#0d9488' }
+const KIND_COLOR: Record<string, string> = { tech: graphNodeColor('tech'), role: graphNodeColor('role'), domain: graphNodeColor('domain'), client: graphNodeColor('client'), proj: graphNodeColor('proj'), job: graphNodeColor('job') }
 const EXPAND: Record<string, string> = { tech: '보유 기술', role: '역할', domain: '도메인', client: '고객사', proj: '프로젝트', job: '직무' }
 
 export function ReplyCard({ r, sel, onSelect, onExpand, onOption }: {
@@ -148,7 +149,7 @@ export function ReplyCard({ r, sel, onSelect, onExpand, onOption }: {
         <section key={ag.kind} className={styles.block}>
           <h4>{r.total}명의 {ag.name} 분포{ag.field && ` · 막대를 누르면 그 ${ag.name}를 가진 사람`}</h4>
           {/* 분포 = 트리맵 (면적 = 사람 수, 기술·고객사는 분류별 색) */}
-          <Treemap items={ag.items} color={KIND_COLOR[ag.kind] ?? '#2f6fed'} onPick={ag.field
+          <Treemap items={ag.items} color={KIND_COLOR[ag.kind] ?? graphNodeColor('tech')} onPick={ag.field
             ? c => onOption({ label: c.label, searchType: 'employee_search', view: 'graph', expand: [], where: { [ag.field]: [c.id] } }, q) : undefined} />
         </section>
       ))}

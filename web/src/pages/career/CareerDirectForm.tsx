@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Link, useBlocker, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useBlocker, useNavigate } from 'react-router-dom'
+import { withObject } from '../../domain/koreanParticles'
+import { useSingleFlight } from '../../hooks/useSingleFlight'
+import { useSearchParamPatch } from '../../hooks/useSearchParamPatch'
 import { formatCareerDay } from '../../domain/careerDates'
 import { sections, type Section } from '../../config/careerFields'
 import { type Category } from '../../config/standards'
@@ -12,7 +15,7 @@ import { CareerFileError, getCareer, getCareerDraft, saveCareerDraft, getCareerT
 import { approvedMarkdown, currentSubmission, hasCareerRows, latestCareerEntries, revisionReasonOf, statusOf, submissionEntries } from '../../domain/career'
 import { populatedEntries, submissionMarkdown } from '../../domain/careerTemplate'
 import { CareerSubmitError, CareerValidationError, SameCareerError, countMissingRequired, type CareerFieldError } from '../../domain/careerValidation'
-import { checkDraft, countRows, fieldInputId, formMessageId, removedRow, shownKey, withEmptyRows, withObject, type RemovedRow } from './careerDraft'
+import { checkDraft, countRows, fieldInputId, formMessageId, removedRow, shownKey, withEmptyRows, type RemovedRow } from './careerDraft'
 import { useCareerDraft, useCareerImport } from './useCareerDraft'
 import { AutoTag, CareerFieldInput, ProjectGroup, RemoveButton, RepeatGroup, type CareerEditor, type Catalog } from './CareerFormFields'
 import styles from './CareerDirectForm.module.css'
@@ -71,8 +74,7 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
   const importCareer = useCareerImport()
   // 기존 경력으로 채워졌거나 md를 올린 뒤에는 업로드 버튼이 '다시 업로드'가 된다.
   const uploaded = hadCareer || Boolean(state.importInfo)
-  const [busy, setBusy] = useState<'import' | 'save' | 'submit' | 'download' | null>(null)
-  const busyRef = useRef(false)
+  const { busy, run } = useSingleFlight<'import' | 'save' | 'submit' | 'download'>()
   const [sameToast, setSameToast] = useState(false)
   const [submitFailed, setSubmitFailed] = useState(false)
   // 지운 행마다 되돌리기 토스트를 하나씩 쌓는다(최대 3개, 넘치면 오래된 것부터 닫음).
@@ -90,7 +92,7 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
   const formRef = useRef<HTMLFormElement>(null)
   const navigate = useNavigate()
   const { user } = useAuth()
-  const [params, setParams] = useSearchParams()
+  const [params, patch] = useSearchParamPatch()
   /** 행을 지우고 되돌리기 토스트를 띄운다. 입력이 없는 빈 행은 바로 지운다. */
   function removeRow(group: Section, id: string) {
     const rows = state.entries[group] ?? []
@@ -154,24 +156,18 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
       ? `필수 항목 ${countMissingRequired(populatedEntries(state.entries))}개가 비어 있어서 제출하지 못했어요 · ${fieldPath(state.entries, error)}`
       : error.message, kind: 'error' })
   }
-  async function download() {
-    if (busyRef.current) return
-    busyRef.current = true; setBusy('download')
+  const download = () => run('download', async () => {
     try { downloadFile(await getCareerTemplate(), 'JevRA_경력_템플릿.md') }
     catch { notify({ text: '템플릿을 내려받지 못했어요. 다시 시도해 주세요.', kind: 'error' }) }
-    finally { busyRef.current = false; setBusy(null) }
-  }
+  })
   /** 지금 입력창 내용을 그대로 md로 내려받는다. 저장하지 않은 수정도 포함한다. */
   function downloadMine() {
     downloadFile(submissionMarkdown(state.entries), `${user?.name ?? userId}_경력기술서.md`)
   }
-  async function importFile(file: File) {
-    if (busyRef.current) return
-    busyRef.current = true; setBusy('import')
+  const importFile = (file: File) => run('import', async () => {
     const outcome = await importCareer(file)
     if (fileInput.current) fileInput.current.value = ''
     if (outcome.status === 'stale') return
-    busyRef.current = false; setBusy(null)
     if (outcome.status === 'failed') {
       const { error } = outcome
       notify({ text: error instanceof CareerFileError ? error.message
@@ -184,7 +180,7 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
     setInvalid(null); setCollapsed([]); setRemoved([])
     notify({ text: `${file.name} 반영 완료 · ${countRows(result.entries)}개 항목을 채웠어요. 내용을 확인하고 제출해 주세요.`, kind: 'filled' })
     jump('profile')
-  }
+  })
   function pickFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
@@ -203,12 +199,10 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
     else if (problem?.kind === 'same') { notify(null); setSameToast(true) }
     return !problem
   }
-  async function save(submit: boolean) {
-    if (busyRef.current || locked || (submit && !validate())) return
-    busyRef.current = true; setBusy(submit ? 'submit' : 'save')
+  const save = (submit: boolean) => run(submit ? 'submit' : 'save', async () => {
     try {
       if (params.get('scenario') === (submit ? 'submit-error' : 'draft-error')) {
-        const next = new URLSearchParams(params); next.delete('scenario'); setParams(next, { replace: true })
+        patch({ scenario: null }, 'replace')
         throw new Error('저장 연결 실패')
       }
       if (submit) {
@@ -229,8 +223,8 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
         try { await saveCareerDraft(userId, state); markSaved(); notify(null); setSubmitFailed(true) }
         catch { notify({ text: '제출과 임시 저장에 실패했어요. 입력창의 내용은 유지돼요. 다시 시도해 주세요.', kind: 'error' }) }
       } else notify({ text: '임시 저장하지 못했어요. 입력창의 내용은 유지돼요. 다시 시도해 주세요.', kind: 'error' })
-    } finally { busyRef.current = false; setBusy(null) }
-  }
+    }
+  }, () => !locked && (!submit || validate()))
 
   if (revisionId && revisionId !== revision?.id) return <><RetryState title="보완할 제출을 찾을 수 없거나 이미 처리됐어요." onRetry={() => navigate('/me')} /><Link to="/me">마이페이지로 돌아가기</Link></>
   return <form ref={formRef} className={styles.page} onSubmit={(event: FormEvent) => { event.preventDefault(); void save(true) }}>

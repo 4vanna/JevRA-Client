@@ -367,6 +367,10 @@ function fakeServer() {
   return server
 }
 
+const nodeColorCss = fs.readFileSync(new URL('../public/graph/node-colors.css', import.meta.url), 'utf8')
+const nodeColors = new Map([...nodeColorCss.matchAll(/(--graph-node-[\w-]+):\s*(#[0-9a-f]+);/g)]
+  .map(([, name, color]) => [name, color]))
+
 function app(server, store = new Map()) {
   const sessionStorage = {
     getItem: key => store.get(key) ?? null,
@@ -387,7 +391,10 @@ function app(server, store = new Map()) {
     [path.resolve(root, 'mock.ts'), {}],   // '../mock' (목업 폴더 index) — 테스트 로더는 .ts 를 붙여 찾는다
     [path.resolve(root, 'mock/profileFiles.ts'), {}],
   ])
-  const context = vm.createContext({ sessionStorage, localStorage, crypto, fetch: server.fetch, AbortSignal, URL, URLSearchParams, structuredClone, console, Error, SyntaxError, FormData, File })
+  const context = vm.createContext({
+    document: { documentElement: {} },
+    getComputedStyle: () => ({ getPropertyValue: key => nodeColors.get(key) ?? '' }),
+    sessionStorage, localStorage, crypto, fetch: server.fetch, AbortSignal, URL, URLSearchParams, structuredClone, console, Error, SyntaxError, FormData, File })
   function load(filename) {
     if (cache.has(filename)) return cache.get(filename)
     const exports = {}

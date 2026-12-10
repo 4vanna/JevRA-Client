@@ -10,12 +10,6 @@ export const fieldInputId = (group: Section, id: string, field: string) => `${gr
 /** [+ 항목]으로 꺼낸 칸을 기억하는 키 */
 export const shownKey = (id: string, field: string) => `${id}:${field}`
 
-/** 받침에 맞춰 '을/를'을 붙인다. */
-export const withObject = (word: string) => {
-  const code = word.charCodeAt(word.length - 1) - 0xac00
-  return `${word}${code >= 0 && code <= 11171 && code % 28 ? '을' : '를'}`
-}
-
 /** 지운 행과 지울 때 그 앞·뒤에 있던 행 id */
 export type RemovedRow = { row: Entry; preceding: string[]; following: string[] }
 

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParamPatch } from '../../hooks/useSearchParamPatch'
 import { formatCareerDay } from '../../domain/careerDates'
 import { EmptyState, FieldError, RetryState, Toast } from '../../components/Feedback'
 import { Modal } from '../../components/Modal'
@@ -12,7 +12,7 @@ import styles from './Workflow.module.css'
 
 // Figma 08 · 13 평가 · 제출 검토
 export function ManagerReviewPage() {
-  const [params, setParams] = useSearchParams()
+  const [params, patch] = useSearchParamPatch()
   const [notice, setNotice] = useState<'revision' | 'sent' | null>(null)
   const [conflict, setConflict] = useState('')
   const query = useServiceQuery(getManagerQueue)
@@ -47,11 +47,7 @@ export function ManagerReviewPage() {
           {queue.length === 0 && <EmptyState>검토할 제출이 없습니다.</EmptyState>}
           {queue.map(({ person, submission }) => (
             <button type="button" key={submission.id} aria-pressed={chosen?.submission.id === submission.id}
-              onClick={() => {
-                const next = new URLSearchParams(params)
-                next.set('id', submission.id)
-                setParams(next, { replace: true })
-              }}>
+              onClick={() => patch({ id: submission.id }, 'replace')}>
               <strong>{person.name}</strong><span className="badge">{careerStatusLabels[statusOf(submission)]}</span>
               <small>{statusOf(submission) === 'revision'
                 ? `${submission.revisionAt ? `${formatCareerDay(submission.revisionAt)} ` : ''}보완 요청 · 재제출 대기`
@@ -81,7 +77,7 @@ function Review({ id, ...events }: { id: string } & ReviewEvents) {
 }
 
 function ReviewPanel({ person, submission, registered, approved, onDone, onStale }: QueueItem & ReviewEvents) {
-  const [params, setParams] = useSearchParams()
+  const [params, patch] = useSearchParamPatch()
   const [action, setAction] = useState<Action | null>(null)
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
@@ -113,9 +109,7 @@ function ReviewPanel({ person, submission, registered, approved, onDone, onStale
     setSaving(true)
     try {
       if (action === 'send' && params.get('scenario') === 'approval-error') {
-        const next = new URLSearchParams(params)
-        next.delete('scenario')
-        setParams(next, { replace: true })
+        patch({ scenario: null }, 'replace')
         throw new Error('Demo approval failure')
       }
       const next = action === 'send' ? await sendToHr(person.id, submission.id, trimmed) : await requestRevision(person.id, submission.id, trimmed)

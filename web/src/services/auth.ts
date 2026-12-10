@@ -1,3 +1,4 @@
+import { isElectron } from '../domain/desktop'
 import { API_BASE_URL, USE_MOCK_AUTH } from '../config/api'
 import { login as mockLogin } from '../mock/auth'
 import type { User } from '../types'
@@ -33,7 +34,6 @@ const SLACK_PENDING = 'jevra.slack.pending'   // 인가 화면을 연 요청의 
 export const SLACK_CALLBACK = '/auth/slack/callback'
 
 /** Electron 앱은 Slack 인가 화면을 기본 브라우저로 열고 jevra:// 딥링크로 돌아온다 (electron/main.ts, services/deepLink.ts) */
-export const isElectron = () => typeof navigator !== 'undefined' && navigator.userAgent.includes('Electron')
 
 /** 서버에 Slack 로그인이 켜져 있으면 설정, 아니면(꺼짐·목업·연결 실패) null → 버튼을 숨긴다 */
 export async function getSlackConfig(): Promise<SlackConfig | null> {

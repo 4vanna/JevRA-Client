@@ -1,3 +1,4 @@
+import { graphNodeColor } from '../domain/graphNodeColor'
 // local: 경력 기술서 MD 전체 보기 (서버 GET /api/v1/employees/{id}/profile). 없거나 실패하면 fallback(구조화 이력)
 // 추천 근거가 있으면 근거 줄 하이라이트 + 스크롤바 옆 위치 표시 (#94)
 // 렌더러는 경력 기술서에 쓰는 것만: 제목 · 표 · 목록 · **굵게** · _기울임_ · <br>. HTML은 넣지 않고 React 요소로만 (스크립트 주입 없음)
@@ -27,9 +28,10 @@ const S: Record<string, CSSProperties> = {
 }
 
 // 근거 줄: 조건 색으로 옅게 칠하고, 왼쪽에 조건 색 막대 (조건이 여럿이면 색을 위아래로 나눔). 지금 보는 근거는 테두리
-const tint = (targets: EvidenceTarget[]) => `${targets[0].color ?? '#2f6fed'}1a`
+const evidenceColor = graphNodeColor('tech')
+const tint = (targets: EvidenceTarget[]) => `${targets[0].color ?? evidenceColor}1a`
 const strip = (targets: EvidenceTarget[]) => {
-  const colors = targets.map(target => target.color ?? '#2f6fed')
+  const colors = targets.map(target => target.color ?? evidenceColor)
   const stops = colors.map((color, i) => `${color} ${(i / colors.length) * 100}% ${((i + 1) / colors.length) * 100}%`).join(', ')
   return `linear-gradient(to bottom, ${stops}) left top / 3px 100% no-repeat`
 }
@@ -41,7 +43,7 @@ function marked(line: number, marks?: Marks): { props: Record<string, unknown>; 
   return {
     targets,
     props: { 'data-evidence': index, title: `추천 근거: ${targets.map(target => `${target.kind} ${target.label}`).join(' · ')}` },
-    style: { background: tint(targets), outline: index === marks.current ? `1px solid ${targets[0].color ?? '#2f6fed'}` : undefined, outlineOffset: -1 },
+    style: { background: tint(targets), outline: index === marks.current ? `1px solid ${targets[0].color ?? evidenceColor}` : undefined, outlineOffset: -1 },
   }
 }
 
@@ -138,7 +140,7 @@ export function ProfileMarkdown({ id, fallback, evidence }: { id: string; fallba
         <strong>경력 기술서 원문</strong>
         {legend.map(({ target, count }) => (
           <span key={`${target.kind}:${target.label}`} className={styles.legend} title={`${target.kind} ${target.label}`}>
-            <i style={{ background: `${target.color ?? '#2f6fed'}59`, borderColor: target.color ?? '#2f6fed' }} />{target.kind} {count}줄
+            <i style={{ background: `${target.color ?? evidenceColor}59`, borderColor: target.color ?? evidenceColor }} />{target.kind} {count}줄
           </span>
         ))}
         {lines.length > 0 && <span className={styles.nav}>
@@ -154,7 +156,7 @@ export function ProfileMarkdown({ id, fallback, evidence }: { id: string; fallba
       <div className={styles.area}>
         <div ref={box} className={styles.scroll} style={{ ...S.doc, maxHeight: fit }} tabIndex={0} aria-label="경력 기술서 원문">{doc}</div>
         <ScrollMarks scroll={box} selector="[data-evidence]" label="추천 근거 위치" markLabel={index => `근거 ${index + 1}로 이동`}
-          markStyle={row => ({ colors: (lines[Number(row.dataset.evidence)]?.targets ?? []).map(target => target.color ?? '#2f6fed') })} onGo={go} />
+          markStyle={row => ({ colors: (lines[Number(row.dataset.evidence)]?.targets ?? []).map(target => target.color ?? evidenceColor) })} onGo={go} />
       </div>
     </section>
   )
