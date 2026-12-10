@@ -142,8 +142,8 @@ try { if (parent !== window && parent.__JEVRA_GRAPH__) { window.STD = parent.__J
   .ctrls { align-items:center; gap:8px; }
   .ctrls button { cursor:pointer; }
   .ctrls button, .ctrls b { height:16px; line-height:16px; align-items:center; }  /* 아이콘·숫자 같은 줄 높이로 가운데 맞춤 */
-  .ctrls svg { width:12px; height:12px; stroke-width:2.4; }
-  .ctrls button:hover { color:var(--ink); }
+  #spin { display:grid; place-items:center; width:16px; }
+  #spin svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
   /* local: 산점도 축 바꾸기 (오른쪽 위, 챗봇에 가리지 않게 right 를 inset 만큼) */
   /* local: 오른쪽 위 도구 (챗봇에 가리지 않게 right 를 inset 만큼). 축 바꾸기(산점도일 때만) + 그래프·산점도 스위치 */
   #tools { position:fixed; z-index:5; top:12px; right:16px; display:flex; gap:8px; align-items:center; transition:right .35s cubic-bezier(.2,.8,.2,1); }
