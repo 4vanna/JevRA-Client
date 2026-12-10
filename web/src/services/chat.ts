@@ -99,7 +99,8 @@ type ServerReply =
 export type Conversation = { id: string; history: { role: 'user' | 'assistant'; text: string; query?: unknown }[] }
 export const newConversation = (): Conversation => ({ id: crypto.randomUUID(), history: [] })
 const HISTORY_MAX = 50, TEXT_MAX = 2000, QUESTION_MAX = 500   // 서버 제한 (ChatRequest)
-const CHAT_TIMEOUT_MS = 90_000   // AI 에이전트(검색·평가·근거·재시도, BE read-timeout 40s) 여유 시간
+// AI 에이전트(검색·평가·근거·재시도) 대기 시간. 서버보다 앱이 먼저 끊지 않도록 앱 > Ingress(120s) > BE ai.chat.read-timeout(90s) 순서로 둔다 (#157)
+const CHAT_TIMEOUT_MS = 125_000
 
 function numericScore(v: unknown): number | null {
   if (typeof v === 'number' && Number.isFinite(v)) return v
