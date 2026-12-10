@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { formatCareerDateTime } from '../domain/careerDates'
 import { EmptyState, RetryState, Toast } from '../components/Feedback'
 import { useAuth } from '../contexts/AuthContext'
 import { ROLE_LABEL } from '../domain/profile'
@@ -9,9 +10,6 @@ import { careerStatusLabels, type CareerStatus, hasCareerRows, isApplied, regist
 import { DeletionRequests, SubmissionContent } from './career/SubmissionContent'
 import styles from './MyProfilePage.module.css'
 
-const formatDate = (value: string | null) => value
-  ? new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
-  : '저장 일시 없음'
 // 승인 대기 회색 · 보완 요청 노랑 · 승인 완료 초록
 const statusBadge: Record<CareerStatus, string> = { pending: 'badge', revision: 'badge badge-recheck', approved: 'badge badge-auto' }
 
@@ -137,7 +135,7 @@ function SubmissionDetail({ submission: item, deletions, saved }: SubmissionView
         <h1 className="page-title">{compare ? '저장된 경력 보기' : '제출 내용 보기'}</h1>
         {!compare && <p className="page-sub">내가 제출한 경력 내용을 확인합니다.</p>}
       </header>
-      <div className={styles.summary}>{user?.name} 제출 · {compare ? '반영 완료' : formatDate(item.createdAt)}</div>
+      <div className={styles.summary}>{user?.name} 제출 · {compare ? '반영 완료' : formatCareerDateTime(item.createdAt, 'medium', '저장 일시 없음')}</div>
       {compare ? (
         <div className={`${styles.columns} ${styles.comparison}`}>
           <section className={`card ${styles.detail}`}>
