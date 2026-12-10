@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { getReviews } from '../../services/reviews'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 import { EmptyState, RetryState } from '../../components/Feedback'
@@ -19,7 +19,6 @@ const MAX_PAGE_SIZE = 9
 // Figma 01 HR 대시보드
 export function HrDashboardPage() {
   const navigate = useNavigate()
-  const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
   const [pageSize, setPageSize] = useState(MAX_PAGE_SIZE)
   const [offset, setOffset] = useState(0)
@@ -32,15 +31,15 @@ export function HrDashboardPage() {
   const directory = directoryQuery.data ?? null
   const [editing, setEditing] = useState<{ id: string; action: UserAction } | null>(null)
   const [changed, setChanged] = useState(false)
-  const canRead = directory !== null && params.get('scenario') !== 'directory-error'
-  const mockUsers = canRead ? directory : []
+  const canRead = directory !== null
+  const readableUsers = canRead ? directory : []
   const editedUser = directory?.find(user => user.id === editing?.id)
 
   const pendingReviews = (reviewsQuery.data ?? []).filter(r => r.status === 'pending')
   const pending = pendingReviews.length
   const pendingOccurrences = pendingReviews.reduce((sum, r) => sum + r.occurrenceCount, 0)
   const q = query.trim()
-  const users = q ? mockUsers.filter(u => [u.name, u.team, u.job].some(v => v.includes(q))) : mockUsers
+  const users = q ? readableUsers.filter(u => [u.name, u.team, u.job].some(v => v.includes(q))) : readableUsers
   const pages = Math.max(1, Math.ceil(users.length / pageSize))
   const page = Math.min(pages, Math.floor(offset / pageSize) + 1)
   const first = (page - 1) * pageSize
@@ -68,7 +67,6 @@ export function HrDashboardPage() {
   }, [])
   function retry() {
     directoryQuery.refresh()
-    setParams({}, { replace: true })
   }
 
   return (
@@ -174,11 +172,6 @@ export function HrDashboardPage() {
       {editing && editedUser && directory && (
         <UserActionModal key={editing.action} action={editing.action} user={editedUser} choices={directory}
           onClose={() => setEditing(null)} onSave={async value => {
-            if ((params.get('scenario') === 'team-save-error' && editing.action === 'team')
-              || (params.get('scenario') === 'role-save-error' && editing.action === 'role')) {
-              setParams({}, { replace: true })
-              throw new Error('Demo directory failure')
-            }
             await updateUser(editedUser, value)
             directoryQuery.refresh()
             setEditing(null)

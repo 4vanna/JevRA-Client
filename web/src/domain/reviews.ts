@@ -8,19 +8,6 @@ export interface ReviewInput {
   actor: string
 }
 
-/** Older rejected entries represented a changed standard, not exclusion. */
-export function normalizeReview<T extends ReviewItem>(item: T): T {
-  const copy = structuredClone(item)
-  if (copy.status === 'rejected') copy.status = copy.correctedStandardId ? 'modified' : 'excluded'
-  if ('history' in copy) {
-    (copy as T & { history: ReviewHistory[] }).history = (copy as unknown as ReviewDetail).history.map(entry => ({
-      ...entry,
-      action: entry.action === 'rejected' ? (entry.toStandardId ? 'modified' : 'excluded') : entry.action,
-    }))
-  }
-  return copy
-}
-
 /** 현재 연결된 표준 ID. ‘만들지 않음’ 판정이면 없음 */
 export function currentStandardId(item: Pick<ReviewItem, 'status' | 'correctedStandardId' | 'standardId'>) {
   return item.status === 'excluded' ? null : item.correctedStandardId ?? item.standardId

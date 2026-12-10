@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { ApiError } from '../services/api'
 import { getSlackConfig, isElectron, SLACK_CALLBACK, slackAuthorizeUrl, slackRedirectUri, type SlackConfig } from '../services/auth'
@@ -25,7 +25,6 @@ type ToastState = { title: string; detail?: string; ok?: boolean }
 export function LoginPage() {
   const { login, loginWithSlack, autoLogout } = useAuth()
   const navigate = useNavigate()
-  const [params, setParams] = useSearchParams()
   const horse = useRef<HorseHandle>(null)
   const [id, setId] = useState('')
   const [pw, setPw] = useState('')
@@ -88,10 +87,6 @@ export function LoginPage() {
     if (saving) return
     setSaving(true)
     try {
-      if (params.get('scenario') === 'connection-error') {
-        setParams({}, { replace: true })
-        throw new Error('Demo connection failure')
-      }
       const user = await login(id, pw)
       navigate(takePendingPath() ?? HOME[user.role])
     } catch (error) { fail(error, 'auth') } finally { setSaving(false) }

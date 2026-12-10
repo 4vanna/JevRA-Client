@@ -41,13 +41,13 @@ export function CareerProcessingPage() {
   const rawPage = Number(params.get('page') ?? selectionPage)
   const result = selectFilePage(files, source, Number.isFinite(rawPage) ? rawPage : 1, selectedId)
   const summary = fileSummary(files)
-  const listError = Boolean(query.error) || params.get('scenario') === 'files-error'
+  const listError = Boolean(query.error)
   function change(values: Record<string, string | null>) {
     setParams(previous => { const next = new URLSearchParams(previous); for (const [key, value] of Object.entries(values)) {
       if (value === null) next.delete(key); else next.set(key, value)
     } return next })
   }
-  function refresh() { query.refresh(); change({ scenario: null }) }
+  const refresh = query.refresh
   return <div className={styles.page}>
     <header className={`page-head ${styles.header}`}><div><div className="crumb"><Link to="/hr">HR 대시보드</Link> / 경력 처리 현황</div><h1 className="page-title">경력 처리 현황</h1>
       <p className="page-sub">팀장이 승인한 제출 건과 HR 일괄 이관 파일이 어디까지 처리됐는지 확인해요. 자동 재시도로 해결되지 않은 건은 [다시 처리]해요.</p></div>
@@ -86,8 +86,7 @@ export function CareerProcessingPage() {
       </section>
       <section className={styles.panel} aria-label="선택한 경력 처리 상세">
         {!query.loading && !listError && result.selected ? <ProcessingDetail key={result.selected.id} fileId={result.selected.id}
-          detailError={params.get('scenario') === 'file-detail-error'} failRetry={params.get('scenario') === 'retry-error'}
-          onRetryErrorConsumed={() => change({ scenario: null })} onRefresh={refresh}
+          onRefresh={refresh}
           onResult={setFeedback} retryError={retryErrors[result.selected.id] ?? ''}
           onRetryError={(fileId, message) => setRetryErrors(current => ({ ...current, [fileId]: message }))} />
           : <EmptyState>목록에서 확인할 대상을 선택해 주세요.</EmptyState>}
@@ -97,8 +96,8 @@ export function CareerProcessingPage() {
   </div>
 }
 
-function ProcessingDetail({ fileId, detailError, failRetry, onRetryErrorConsumed, onRefresh, onResult, retryError: error, onRetryError }: {
-  fileId: string; detailError: boolean; failRetry: boolean; onRetryErrorConsumed: () => void; onRefresh: () => void
+function ProcessingDetail({ fileId, onRefresh, onResult, retryError: error, onRetryError }: {
+  fileId: string; onRefresh: () => void
   /** 응답이 오기 전에 다른 행을 골라도 결과·실패 안내는 요청한 파일에 붙인다. */
   onResult: (feedback: { fileId: string; message: string; ok: boolean }) => void
   retryError: string; onRetryError: (fileId: string, message: string) => void
@@ -111,7 +110,6 @@ function ProcessingDetail({ fileId, detailError, failRetry, onRetryErrorConsumed
     if (lock.current) return
     lock.current = true; setSaving(true); onRetryError(fileId, '')
     try {
-      if (failRetry) { onRetryErrorConsumed(); throw new Error('다시 처리 요청을 보내지 못했어요. 잠시 후 다시 시도해 주세요.') }
       const result = await retryFileProcessing(fileId)
       const failed = fileState(result) === 'failed'
       onResult({ fileId, message: failed ? '다시 처리했지만 해결되지 않았어요. 실패 사유를 확인해 주세요.' : '다시 처리했어요', ok: !failed })
@@ -120,7 +118,7 @@ function ProcessingDetail({ fileId, detailError, failRetry, onRetryErrorConsumed
     finally { lock.current = false; setSaving(false) }
   }
   if (query.loading) return <p role="status">불러오는 중…</p>
-  if (query.error || detailError) return <RetryState title="처리 상세를 불러오지 못했습니다." onRetry={() => { query.refresh(); onRefresh() }} />
+  if (query.error) return <RetryState title="처리 상세를 불러오지 못했습니다." onRetry={() => { query.refresh(); onRefresh() }} />
   const file = query.data
   if (!file) return <EmptyState>경력 파일을 찾을 수 없습니다.</EmptyState>
   const state = fileState(file)

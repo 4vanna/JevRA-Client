@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Link, useBlocker, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useBlocker, useNavigate } from 'react-router-dom'
 import { formatCareerDay } from '../../domain/careerDates'
 import { sections, type Section } from '../../config/careerFields'
 import { type Category } from '../../config/standards'
@@ -32,7 +32,7 @@ type InitialData = { record: Awaited<ReturnType<typeof getCareer>>; draft: Caree
 export function CareerDirectForm({ userId, revisionId }: { userId: string; revisionId?: string }) {
   const query = useServiceQuery(useCallback(async () => {
     const [record, draft, catalog] = await Promise.all([
-      getCareer(userId), getCareerDraft(userId),
+      getCareer(), getCareerDraft(userId),
       Promise.all(categories.map(async category => [category, await getStandards(category)] as const)),
     ])
     return { record, draft, catalog: Object.fromEntries(catalog) }
@@ -90,7 +90,6 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
   const formRef = useRef<HTMLFormElement>(null)
   const navigate = useNavigate()
   const { user } = useAuth()
-  const [params, setParams] = useSearchParams()
   /** 행을 지우고 되돌리기 토스트를 띄운다. 입력이 없는 빈 행은 바로 지운다. */
   function removeRow(group: Section, id: string) {
     const rows = state.entries[group] ?? []
@@ -207,10 +206,6 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
     if (busyRef.current || locked || (submit && !validate())) return
     busyRef.current = true; setBusy(submit ? 'submit' : 'save')
     try {
-      if (params.get('scenario') === (submit ? 'submit-error' : 'draft-error')) {
-        const next = new URLSearchParams(params); next.delete('scenario'); setParams(next, { replace: true })
-        throw new Error('저장 연결 실패')
-      }
       if (submit) {
         await submitCareerTemplate(userId, state)
         markSaved()
