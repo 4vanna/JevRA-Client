@@ -374,19 +374,8 @@ function app(server, store = new Map()) {
     removeItem: key => store.delete(key),
   }
   const local = new Map()
-  // 서버 모드에서도 임시 저장은 브라우저에 둔다. 지운 초안만 기록한다.
-  const localCareer = { clearedDrafts: [], clearCareerDraft: userId => localCareer.clearedDrafts.push(userId) }
-  const localStorage = { getItem: key => local.get(key) ?? null, setItem: (key, value) => local.set(key, value), removeItem: key => local.delete(key) }
-  const cache = new Map([
-    [path.resolve(root, 'config/api.ts'), { API_BASE_URL: 'http://api.test', USE_MOCK_AUTH: false }],
-    [path.resolve(root, 'mock/career.ts'), localCareer],
-    [path.resolve(root, 'mock/auth.ts'), {}],
-    [path.resolve(root, 'mock/directory.ts'), {}],
-    [path.resolve(root, 'mock/accounts.ts'), {}],
-    [path.resolve(root, 'mock/standards.ts'), {}],
-    [path.resolve(root, 'mock.ts'), {}],   // '../mock' (목업 폴더 index) — 테스트 로더는 .ts 를 붙여 찾는다
-    [path.resolve(root, 'mock/profileFiles.ts'), {}],
-  ])
+  const localStorage = { getItem: key => local.get(key) ?? null, setItem: (key, value) => local.set(key, value) }
+  const cache = new Map([[path.resolve(root, 'config/api.ts'), { API_BASE_URL: 'http://api.test' }]])
   const context = vm.createContext({ sessionStorage, localStorage, crypto, fetch: server.fetch, AbortSignal, URL, URLSearchParams, structuredClone, console, Error, SyntaxError, FormData, File })
   function load(filename) {
     if (cache.has(filename)) return cache.get(filename)
@@ -405,7 +394,7 @@ function app(server, store = new Map()) {
   }
   const service = name => load(path.resolve(root, `services/${name}.ts`))
   return { auth: service('auth'), api: service('api'), users: service('users'), standards: service('standards'), career: service('career'), reviews: service('reviews'),
-    graph: service('graph'), chat: service('chat'), files: service('files'), profiles: service('profiles'), domain: name => load(path.resolve(root, `domain/${name}.ts`)), localCareer, store }
+    graph: service('graph'), chat: service('chat'), files: service('files'), profiles: service('profiles'), domain: name => load(path.resolve(root, `domain/${name}.ts`)), localStorage, store }
 }
 
 async function loggedIn() {
@@ -1093,7 +1082,7 @@ test('my career comes from the server: the open submission fills the form, the a
     latest: { source: 'SUBMISSION', submissionId: 'sub-3', submissionStatus: 'SUBMITTED', markdown: careerTemplate(projectEntries('제출 중')) },
     approved: careerTemplate(projectEntries('승인됨')),
   })
-  const record = await career.getCareer('V072')
+  const record = await career.getCareer()
   // 보완 요청 뒤 다시 내서 닫힌 건(RESUBMITTED)은 새 제출로 바뀌었으므로 보여 주지 않는다.
   assert.deepEqual(plain(record.submissions.slice(0, 2).map(item => [item.id, item.status, item.createdAt])),
     [['sub-3', 'pending', '2026-12-05T01:00:00Z'], ['sub-1', 'approved', '2026-12-01T01:00:00Z']])
@@ -1112,11 +1101,11 @@ test('without an open submission the latest md is the approved one and is read o
   const { server, career, domain } = await loggedIn()
   const { careerTemplate } = domain('careerTemplate')
   careerServer(server, careerTemplate, { latest: { source: 'APPROVED', markdown: careerTemplate(projectEntries('승인됨')) } })
-  const record = await career.getCareer('V072')
+  const record = await career.getCareer()
   assert.equal(record.registered.projects[0].values.프로젝트명, '승인됨')
   assert.equal(server.callsTo('/api/v1/employees/V072/profile'), 0)
   careerServer(server, careerTemplate)
-  assert.deepEqual({ ...(await career.getCareer('V072')).registered }, {})
+  assert.deepEqual({ ...(await career.getCareer()).registered }, {})
 })
 
 test('a submission detail shows the submitted md and how far it has been applied', async () => {
@@ -1132,14 +1121,16 @@ test('a submission detail shows the submitted md and how far it has been applied
 })
 
 test('submitting sends the whole md; the server decides when it is blocked', async () => {
-  const { server, career, domain, localCareer } = await loggedIn()
+  const { server, career, domain } = await loggedIn()
   const { careerTemplate, submissionMarkdown } = domain('careerTemplate')
   const { CareerSubmitError, SameCareerError } = domain('careerValidation')
   careerServer(server, careerTemplate, { submissions: [submissionItem('sub-1', 'REVISION_REQUESTED')] })
   const draft = { entries: projectEntries('새 프로젝트'), revisionId: 'sub-1' }
+  await career.saveCareerDraft('V072', draft)
   await career.submitCareerTemplate('V072', draft)
   assert.deepEqual(server.calls.at(-1).data, { markdown: submissionMarkdown(projectEntries('새 프로젝트')) })
-  assert.deepEqual(plain(localCareer.clearedDrafts), ['V072'])
+  assert.equal(await career.getCareerDraft('V072'), null)
+  await career.saveCareerDraft('V072', draft)
 
   const reply = (status, code) => { server.submit = () => json(status, { status, detail: '서버 문구', code }) }
   reply(409, 'SUBMISSION_IDENTICAL_TO_APPROVED')
@@ -1150,7 +1141,7 @@ test('submitting sends the whole md; the server decides when it is blocked', asy
   await assert.rejects(career.submitCareerTemplate('V072', draft), error => error instanceof CareerSubmitError && /1MB/.test(error.message))
   reply(500)
   await assert.rejects(career.submitCareerTemplate('V072', draft), { name: 'ApiError', status: 500 })
-  assert.equal(localCareer.clearedDrafts.length, 1)
+  assert.deepEqual(plain(await career.getCareerDraft('V072')), draft)
 })
 
 test('revision notices are the submissions the server still has as revision requested', async () => {
@@ -1158,31 +1149,34 @@ test('revision notices are the submissions the server still has as revision requ
   const { careerTemplate } = domain('careerTemplate')
   const submissions = [submissionItem('sub-2', 'REVISION_REQUESTED', { revisionReason: '기간 확인' }), submissionItem('sub-1', 'APPROVED_TO_HR')]
   careerServer(server, careerTemplate, { submissions })
-  const notices = await career.getRevisionNotices('V072')
+  const notices = await career.getRevisionNotices()
   assert.deepEqual(plain(notices.map(item => [item.id, item.revisionReason])), [['sub-2', '기간 확인']])
   assert.deepEqual(server.calls.at(-1).query, { status: 'REVISION_REQUESTED', page: '0', size: '100' })
-  assert.equal((await career.getRevisionNotices('V072')).length, 1)
+  assert.equal((await career.getRevisionNotices()).length, 1)
   submissions[0] = submissionItem('sub-2', 'RESUBMITTED')
-  assert.equal((await career.getRevisionNotices('V072')).length, 0)
+  assert.equal((await career.getRevisionNotices()).length, 0)
 })
 
 test('an account without an employee link has no career instead of an error, and revision checks stop', async () => {
   const { server, career } = await loggedIn()
   server.route = ({ pathname }) => pathname.startsWith('/api/v1/profile')
     ? json(400, { status: 400, detail: '계정에 연결된 구성원 ID(employeeId)가 없습니다.', code: 'USER_EMPLOYEE_NOT_LINKED' }) : undefined
-  const record = await career.getCareer('1')
+  const record = await career.getCareer()
   assert.equal(record.unlinked, true)
   assert.equal(record.submissions.length, 0)
-  await assert.rejects(career.getRevisionNotices('1'), { name: 'CareerNotLinkedError' })
+  await assert.rejects(career.getRevisionNotices(), { name: 'CareerNotLinkedError' })
 })
 
 test('a submission the server accepted stays submitted even if the local draft cannot be cleared', async () => {
-  const { server, career, domain, localCareer } = await loggedIn()
+  const { server, career, domain, localStorage } = await loggedIn()
   const { careerTemplate } = domain('careerTemplate')
   careerServer(server, careerTemplate)
-  localCareer.clearCareerDraft = () => { throw new Error('Storage unavailable') }
+  const draft = { entries: projectEntries('새 프로젝트') }
+  await career.saveCareerDraft('V072', draft)
+  localStorage.setItem = () => { throw new Error('Storage unavailable') }
   await career.submitCareerTemplate('V072', { entries: projectEntries('새 프로젝트') })
   assert.equal(server.callsTo('/api/v1/profile-submissions'), 1)
+  assert.deepEqual(plain(await career.getCareerDraft('V072')), draft)
 })
 
 // 서버 팀장 검토 응답. 목록에는 md가 없고 상세에 제출 md와 승인된 md가 있다.
@@ -1364,7 +1358,7 @@ test('a submission status the screen does not know yet is left out instead of sh
   const { server, career, domain } = await loggedIn()
   const { careerTemplate } = domain('careerTemplate')
   careerServer(server, careerTemplate, { submissions: [submissionItem('sub-2', 'WITHDRAWN'), submissionItem('sub-1', 'APPROVED_TO_HR')] })
-  assert.deepEqual(plain((await career.getCareer('V072')).submissions.map(item => item.id)), ['sub-1'])
+  assert.deepEqual(plain((await career.getCareer()).submissions.map(item => item.id)), ['sub-1'])
 })
 
 // 서버 직원 통합 프로필(API-035): 원본 경력 파일을 정규화해 저장한 경력
@@ -1389,7 +1383,7 @@ test('an existing member without an approved template md starts from the normali
     if (pathname === '/api/v1/profiles/me/latest-markdown') return json(200, { employeeId: 'V072', source: 'APPROVED', markdown: '# 구성원 V072\n## 프로필\n' })
     if (pathname === '/api/v1/employees/V072') return json(200, normalizedProfile)
   }
-  const { registered } = await career.getCareer('V072')
+  const { registered } = await career.getCareer()
   const values = group => plain(registered[group].map(row => row.values))
   assert.deepEqual(values('profile'), [{ '전체 경력': '9년 5개월', 근속연수: '7년 0개월' }])
   assert.deepEqual(values('jobs'), [{ 직무: 'Software Development', 직무등급: 'Pro', 스킬셋: 'Back-end Development', '스킬셋 수준': 'Lv.3', '직무별 경력': '7년 0개월', '스킬셋 부여일': '2024-03-01', 설명: '백엔드 설계' }])
@@ -1410,7 +1404,7 @@ test('missing numbers in the normalized career leave blanks instead of NaN, and 
   server.route = ({ pathname }) => pathname === '/api/v1/profile-submissions/me' ? pageOf([], {})
     : pathname === '/api/v1/profiles/me/latest-markdown' ? json(200, { employeeId: 'V072', source: 'NONE', markdown: null })
     : pathname === '/api/v1/employees/V072' ? json(200, partial) : undefined
-  const { registered } = await career.getCareer('V072')
+  const { registered } = await career.getCareer()
   assert.equal(registered.profile, undefined)
   assert.deepEqual(plain(registered.jobs[0].values), { 직무: 'Software Development', 직무등급: '', 스킬셋: 'Back-end Development', '스킬셋 수준': '', '직무별 경력': '', '스킬셋 부여일': '', 설명: '' })
   assert.equal(registered.activities[0].values['구분 · 유형'], '대외')
@@ -1420,13 +1414,13 @@ test('an approved template md still wins over the normalized career, and a membe
   const { server, career, domain } = await loggedIn()
   const { careerTemplate } = domain('careerTemplate')
   careerServer(server, careerTemplate, { latest: { source: 'APPROVED', markdown: careerTemplate(projectEntries('앱으로 승인됨')) } })
-  assert.equal((await career.getCareer('V072')).registered.projects[0].values.프로젝트명, '앱으로 승인됨')
+  assert.equal((await career.getCareer()).registered.projects[0].values.프로젝트명, '앱으로 승인됨')
   assert.equal(server.callsTo('/api/v1/employees/V072'), 0)
   const empty = { ...normalizedProfile, career: null, jobSkillsets: [], currentSkills: [], participations: [], coreCompetencies: [], certifications: [], expertActivities: [], awards: [] }
   server.route = ({ pathname }) => pathname === '/api/v1/profile-submissions/me' ? pageOf([], {})
     : pathname === '/api/v1/profiles/me/latest-markdown' ? json(200, { employeeId: 'V072', source: 'NONE', markdown: null })
     : pathname === '/api/v1/employees/V072' ? json(200, empty) : undefined
-  assert.equal(domain('career').hasCareerRows((await career.getCareer('V072')).registered), false)
+  assert.equal(domain('career').hasCareerRows((await career.getCareer()).registered), false)
 })
 
 test('the team lead compares a first app submission with the normalized career', async () => {

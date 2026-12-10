@@ -23,7 +23,7 @@ export function useRevisionNotices(userId: string | undefined) {
     check.current = () => {
       if (pending) return
       pending = true
-      getRevisionNotices(userId).then(list => {
+      getRevisionNotices().then(list => {
         if (!active) return
         if (known === null) {
           known = list.map(item => item.id)
@@ -39,7 +39,7 @@ export function useRevisionNotices(userId: string | undefined) {
         if (error instanceof CareerNotLinkedError) stopChecking()
       }).finally(() => { pending = false })
     }
-    const stop = watchRevisionNotices(userId, () => check.current())
+    const stop = watchRevisionNotices(() => check.current())
     const visible = () => { if (document.visibilityState === 'visible') check.current() }
     document.addEventListener('visibilitychange', visible)
     function stopChecking() {

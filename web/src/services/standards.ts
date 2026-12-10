@@ -1,5 +1,3 @@
-import { readRows, registerStandard } from '../mock/standards'
-import { USE_MOCK_AUTH } from '../config/api'
 import { isCategory, type Category, type RegisterCategory } from '../config/standards'
 import type { EntityType } from '../types'
 import { ApiError, apiFetch, apiFetchAll } from './api'
@@ -50,8 +48,7 @@ async function serverRows(type: Category): Promise<string[][]> {
 }
 
 export async function getStandards(type: Category): Promise<string[][]> {
-  if (!USE_MOCK_AUTH) return serverRows(type)
-  return structuredClone(readRows(type))
+  return serverRows(type)
 }
 
 /**
@@ -59,24 +56,21 @@ export async function getStandards(type: Category): Promise<string[][]> {
  */
 export async function getReviewStandards(type: EntityType): Promise<string[][]> {
   if (isCategory(type)) return getStandards(type)
-  if (USE_MOCK_AUTH) return []
   return (await serverList(type === 'memberSkill' ? 'MEMBER_SKILL' : 'CERTIFICATION')).map(item => [item.standardId, item.name])
 }
 
 // 이름과 화면에 있는 칸만으로 서버에 등록할 수 있는 종류. 프로젝트(계약 시작월 등 필수)·보유기술·자격증은 칸이 없어 막는다.
 // 직무등급은 서버가 G1~G5만 허용하고 이미 다 있어 새로 등록할 수 없다.
 const SERVER_REGISTRABLE: RegisterCategory[] = ['company', 'skillset', 'skill', 'role', 'domain', 'job', 'team']
-const MOCK_REGISTRABLE: RegisterCategory[] = ['company', 'skillset', 'project', 'skill', 'role']
 
 /** 정규화 검토에서 '신규 표준으로 등록'을 보여 줄 종류인지 */
 export const canRegisterStandard = (type: EntityType): type is RegisterCategory =>
-  (USE_MOCK_AUTH ? MOCK_REGISTRABLE : SERVER_REGISTRABLE).some(item => item === type)
+  SERVER_REGISTRABLE.some(item => item === type)
 
 export interface StandardOption { id: string; name: string }
 
 /** ID가 필요한 선택 목록(팀·직무). 목록 행은 [ID, 이름, …] 순서다. */
 export async function getStandardOptions(type: 'team' | 'job'): Promise<StandardOption[]> {
-  if (USE_MOCK_AUTH) return readRows(type).map(([id, name]) => ({ id, name }))
   return (await serverList(SERVER_TYPES[type])).map(({ standardId, name }) => ({ id: standardId, name }))
 }
 
@@ -116,11 +110,6 @@ function subjectParticle(name: string): '이' | '가' {
 }
 
 export async function createStandard(type: RegisterCategory, fields: string[]): Promise<string> {
-  if (USE_MOCK_AUTH) {
-    const id = registerStandard(type, fields)
-    clearStandardCache()
-    return id
-  }
   const name = fields[0]?.trim() ?? ''
   try {
     const created = await apiFetch<StandardEntity>('/api/v1/standard-entities', { method: 'POST',

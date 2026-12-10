@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react'
 import { extractCompareEvidence, type EvidenceTarget } from '../../domain/evidence'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 import { getProfileMarkdown } from '../../services/profiles'
-import type { Card } from './GraphScenario'
+import type { Card } from './GraphResultCard'
 import styles from './GraphPage.module.css'
 import type { Holder, LevelResult } from './skillLevelData'
 

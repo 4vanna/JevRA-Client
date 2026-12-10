@@ -1,7 +1,6 @@
 // 챗봇 질문 → 서버 POST /api/v1/chat (공개 응답: answer · clarify · notice)
 // → 안쪽 모양(Answer: ai · details · names · score · evidence · compare · distribution)으로 옮긴 뒤
 //   그래프 화면의 응답 모양(Reply)과 iframe 그래프(조건·결과·펼친 정보 노드·산점도)로 바꿈
-import { USE_MOCK_AUTH } from '../config/api'
 import { apiFetch } from './api'
 import { loadPersonRelations, memberSkillStandards } from './graph'
 import { getStandards } from './standards'
@@ -625,7 +624,7 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
   const unappliedFields = new Set((a.unapplied ?? []).map(u => u.field))
   // 보유기술(MS…)만으로 검색된 구성원이 있을 때만 MEMBER_SKILL → standardSkillId 매핑을 지연 조회한다
   const skillCondItems = conds.filter(c => c.field === 'skillIds')
-  const needMemberSkillMap = !USE_MOCK_AUTH && skillCondItems.some(c =>
+  const needMemberSkillMap = skillCondItems.some(c =>
     details.some(d => d.skills.length > 0 && !c.standardIds.some(id => basis(d, 'skillIds', id).length) && !d.skills.some(s => c.standardIds.includes(s.skillId))),
   )
   const memberSkillToStd = needMemberSkillMap ? await memberSkillStandards().catch(() => new Map<string, string>()) : new Map<string, string>()
@@ -844,7 +843,7 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
       if (added >= PER * 2) break
     }
   }
-  if (details.length === 1 && !hasEdge(details[0].employeeId) && !USE_MOCK_AUTH) {
+  if (details.length === 1 && !hasEdge(details[0].employeeId)) {
     const pid = details[0].employeeId
     const rel = await loadPersonRelations(pid).catch(() => null)
     if (rel) {

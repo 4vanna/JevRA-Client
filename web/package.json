@@ -7,7 +7,6 @@
   "scripts": {
     "icons": "node scripts/build-brand-icons.mjs",
     "dev": "vite",
-    "dev:mock": "vite --mode mock",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",

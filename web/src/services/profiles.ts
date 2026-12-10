@@ -1,13 +1,11 @@
-import { USE_MOCK_AUTH } from '../config/api'
 import { mergeLines, nameLines, type EvidenceLine, type EvidenceTarget } from '../domain/evidence'
 import { apiFetch } from './api'
 
 /** 승인된 경력 기술서. fileId는 원문 행(source-rows)이 이 파일의 것인지 맞춰 보는 데 쓴다. */
 export interface ProfileMarkdown { markdown: string; fileId: string | null }
 
-/** 구성원의 승인된 경력 기술서(Markdown). 목업 모드(dev:mock)는 서버가 없어 null */
+/** 구성원의 승인된 경력 기술서(Markdown) */
 export async function getProfileMarkdown(employeeId: string): Promise<ProfileMarkdown | null> {
-  if (USE_MOCK_AUTH) return null
   const { markdown, fileId } = await apiFetch<{ markdown: string | null; fileId: string | null }>(`/api/v1/employees/${encodeURIComponent(employeeId)}/profile`)
   return markdown ? { markdown, fileId } : null
 }
