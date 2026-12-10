@@ -1,0 +1,162 @@
+name: Release desktop app
+
+# main에 머지되면 web/package.json 버전으로 vX.Y.Z 태그와 GitHub Release를 만들고
+# macOS(arm64·x64) dmg와 Windows 설치 파일을 첨부한다.
+# 이미 있는 버전(태그)이거나 0.0.0이면 아무것도 만들지 않는다 → 버전을 올린 PR이 머지될 때만 릴리스된다.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: web
+
+env:
+  NODE_VERSION: '26'
+
+jobs:
+  prepare:
+    name: Check version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - name: Require main branch
+        if: github.ref != 'refs/heads/main'
+        working-directory: .
+        run: |
+          echo "::error::릴리스는 main에서만 실행합니다 (현재: ${GITHUB_REF})."
+          exit 1
+
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Read version and existing tag
+        id: version
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::web/package.json 버전 형식이 X.Y.Z가 아닙니다: $VERSION"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [ "$VERSION" = "0.0.0" ]; then
+            echo "::notice::버전이 0.0.0이라 릴리스하지 않습니다."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          elif git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "::notice::v$VERSION 태그가 이미 있어 릴리스하지 않습니다. 새로 내려면 web/package.json 버전을 올리세요."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  verify:
+    name: Lint and test
+    needs: prepare
+    if: needs.prepare.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+  build:
+    name: Build ${{ matrix.name }}
+    needs: [prepare, verify]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: macOS
+            os: macos-latest
+            args: --mac --arm64 --x64
+            files: web/release/*.dmg
+          - name: Windows
+            os: windows-latest
+            args: --win --x64
+            files: web/release/*.exe
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # 서버 주소는 빌드할 때 정해진다. 지정하지 않으면 배포 서버(https://p3-4.skala-ai.com)를 쓴다.
+      - name: Build web bundle
+        run: npm run build
+
+      - name: Package app
+        run: npx electron-builder ${{ matrix.args }} --publish never
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.name }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Publish GitHub Release
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download installers
+        uses: actions/download-artifact@v4
+        with:
+          pattern: installers-*
+          path: installers
+          merge-multiple: true
+
+      - name: Create release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.prepare.outputs.version }}
+        run: |
+          ls -l installers
+          gh release create "$TAG" installers/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "JevRA $TAG" \
+            --generate-notes

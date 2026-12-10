@@ -187,6 +187,22 @@ cd web
 npm run dist   # 빌드 후 web/release에 macOS dmg(현재 PC 아키텍처) 생성
 ```
 
+### 릴리스
+
+`main`에 머지되면 GitHub Actions(`.github/workflows/release.yml`)가 `web/package.json`의 버전으로 `vX.Y.Z` 태그와 GitHub Release를 만들고 설치 파일을 첨부합니다.
+
+| 파일 | 대상 |
+| --- | --- |
+| `JevRA-X.Y.Z-mac-arm64.dmg` | Apple Silicon Mac |
+| `JevRA-X.Y.Z-mac-x64.dmg` | Intel Mac |
+| `JevRA-X.Y.Z-win-x64.exe` | Windows 설치 파일 |
+
+1. 작업 이슈의 PR에서 `web/package.json`의 `version`을 올려 `develop`에 머지합니다 (기능 추가 `0.Y.0`, 수정만 `0.Y.Z`).
+2. `develop` → `main` PR을 머지합니다.
+3. 워크플로가 lint·test 후 macOS·Windows에서 패키징하고 Release를 만듭니다. 릴리스 노트는 머지된 PR로 자동 생성됩니다.
+
+버전을 올리지 않은 `main` 머지(이미 있는 태그)나 `0.0.0`은 릴리스하지 않습니다. 실패했을 때는 원인을 고친 뒤 Actions에서 `Release desktop app`을 `main`으로 다시 실행합니다. 긴급 수정은 `main`에서 `hotfix/JEV-…` 브랜치를 만들어 패치 버전을 올리고 `main`·`develop`에 모두 머지합니다.
+
 변조·디버깅 방지 설정은 `web/package.json`의 `build`에 있습니다.
 
 - 앱 코드는 `app.asar` 하나로 묶고, 실행할 때 해시를 검사해 파일이 바뀌면 실행되지 않습니다.
