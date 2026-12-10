@@ -183,7 +183,7 @@ npm run dist   # 빌드 후 web/release에 macOS dmg(현재 PC 아키텍처) 생
 변조·디버깅 방지 설정은 `web/package.json`의 `build`에 있습니다.
 
 - 앱 코드는 `app.asar` 하나로 묶고, 실행할 때 해시를 검사해 파일이 바뀌면 실행되지 않습니다.
-- Electron Fuses: `ELECTRON_RUN_AS_NODE`·`NODE_OPTIONS`·`--inspect`를 무시하고 asar 밖의 코드는 읽지 않습니다. 쿠키는 OS 키로 암호화합니다.
+- Electron Fuses: `ELECTRON_RUN_AS_NODE`·`NODE_OPTIONS`·`--inspect`를 무시하고 asar 밖의 코드는 읽지 않습니다. 쿠키 암호화(`enableCookieEncryption`)는 현재 앱이 쿠키를 쓰지 않고 macOS ad-hoc 서명에서 키체인 비밀번호 팝업이 반복되는 문제 때문에 꺼 두었으며, Apple Developer ID 서명 적용 시 다시 켭니다.
 - `--remote-debugging-port`·`--remote-debugging-pipe`로 실행하면 바로 종료합니다(`web/electron/main.ts`).
 - 소스맵은 만들지 않습니다.
 
