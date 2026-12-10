@@ -1,12 +1,10 @@
-import * as local from '../mock/career'
-import { managerReports } from '../mock/accounts'
-import { USE_MOCK_AUTH } from '../config/api'
+import * as local from './careerDraftStorage'
 import { ApiError, apiFetch, apiFetchAll } from './api'
 import type { User } from '../types'
 import type { CareerEntries } from '../config/careerFields'
 import { careerTemplate, parseCareerTemplate, populatedEntries, submissionMarkdown } from '../domain/careerTemplate'
 import { CareerSubmitError, CareerValidationError, SameCareerError, trimDateFields, validateCareerEntries } from '../domain/careerValidation'
-import { approvedMarkdown, currentSubmission, deletionTargets, hasCareerRows, statusOf, type CareerRecord, type CareerStatus, type DeletionTarget, type Processing, type StageStatus, type Submission, type CareerDraft, type CareerImportResult } from '../domain/career'
+import { hasCareerRows, statusOf, type CareerRecord, type CareerStatus, type DeletionTarget, type Processing, type StageStatus, type Submission, type CareerDraft, type CareerImportResult } from '../domain/career'
 
 /** 서버 제출 상태. RESUBMITTED는 보완 요청 뒤 다시 내서 닫힌 건이다. */
 type ServerSubmissionStatus = 'SUBMITTED' | 'REVISION_REQUESTED' | 'RESUBMITTED' | 'APPROVED_TO_HR'
@@ -152,45 +150,24 @@ async function getServerCareer(): Promise<CareerRecord> {
   return { entries: {}, submissions, registered: await registeredEntries(latest.employeeId, approved) }
 }
 
-export async function getCareer(userId: string): Promise<CareerRecord> {
-  if (!USE_MOCK_AUTH) {
-    try { return await getServerCareer() } catch (error) {
-      if (isNotLinked(error)) return { entries: {}, submissions: [], registered: {}, unlinked: true }
-      throw error
-    }
+export async function getCareer(): Promise<CareerRecord> {
+  try { return await getServerCareer() } catch (error) {
+    if (isNotLinked(error)) return { entries: {}, submissions: [], registered: {}, unlinked: true }
+    throw error
   }
-  return structuredClone(local.readCareer(userId))
-}
-
-export async function getSubmission(userId: string, id: string): Promise<Submission | null> {
-  return (await getCareer(userId)).submissions.find(item => item.id === id) ?? null
 }
 
 /** 제출과 함께 삭제 요청 대상의 기존 경력 내용을 돌려준다. */
 export type SubmissionView = { submission: Submission; deletions: DeletionTarget[] }
 
-const submissionViews = (record: CareerRecord): SubmissionView[] =>
-  record.submissions.map(submission => ({ submission, deletions: deletionTargets(submission, record) }))
-
-export async function getSubmissionView(userId: string, id: string): Promise<SubmissionView | null> {
-  if (!USE_MOCK_AUTH) {
-    try {
-      const submission = toSubmission(await apiFetch<ServerSubmission>(`/api/v1/profile-submissions/${encodeURIComponent(id)}`))
-      return submission && { submission, deletions: [] }
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 404) return null
-      throw error
-    }
+export async function getSubmissionView(_userId: string, id: string): Promise<SubmissionView | null> {
+  try {
+    const submission = toSubmission(await apiFetch<ServerSubmission>(`/api/v1/profile-submissions/${encodeURIComponent(id)}`))
+    return submission && { submission, deletions: [] }
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null
+    throw error
   }
-  return submissionViews(await getCareer(userId)).find(view => view.submission.id === id) ?? null
-}
-
-export async function submitDirectCareer(userId: string, entries: CareerEntries, revisionId?: string): Promise<void> {
-  local.saveDirectCareer(userId, entries, revisionId)
-}
-
-export async function submitFileCareer(userId: string, file: File, revisionId?: string): Promise<void> {
-  local.saveFileSubmission(userId, file, revisionId)
 }
 
 /** 사유가 비어 있으면 저장하지 않는다. 화면 검증과 별개로 서비스에서도 확인한다. */
@@ -220,32 +197,25 @@ async function reviewOnServer(id: string, action: 'request-revision' | 'approve'
 }
 
 /** 보완 요청: 보완 요청 사유만 받는다. */
-export async function requestRevision(userId: string, id: string, reason: string): Promise<Submission> {
+export async function requestRevision(_userId: string, id: string, reason: string): Promise<Submission> {
   const trimmed = requiredReason(reason, '보완 요청 사유를 입력해 주세요.')
-  if (!USE_MOCK_AUTH) {
-    await reviewOnServer(id, 'request-revision', { reason: trimmed })
-    return reviewed(id, 'revision')
-  }
-  return structuredClone(local.requestRevision(userId, id, trimmed))
+  await reviewOnServer(id, 'request-revision', { reason: trimmed })
+  return reviewed(id, 'revision')
 }
 
 /** HR 전송(최종 승인): 레벨 부여 사유만 받는다. */
-export async function sendToHr(userId: string, id: string, levelReason: string): Promise<Submission> {
+export async function sendToHr(_userId: string, id: string, levelReason: string): Promise<Submission> {
   const trimmed = requiredReason(levelReason, '레벨 부여 사유를 입력해 주세요.')
-  if (!USE_MOCK_AUTH) {
-    await reviewOnServer(id, 'approve', { levelGrantReason: trimmed })
-    return reviewed(id, 'approved')
-  }
-  return structuredClone(local.sendToHr(userId, id, trimmed))
+  await reviewOnServer(id, 'approve', { levelGrantReason: trimmed })
+  return reviewed(id, 'approved')
 }
 
 /**
  * 아직 다시 제출하지 않은 보완 요청. 확인했다고 사라지지 않고, 다시 제출해야 빠진다.
  * 팀원 번호가 없는 계정이면 CareerNotLinkedError를 던져 더 확인하지 않게 한다.
  */
-export async function getRevisionNotices(userId: string): Promise<Submission[]> {
-  const submissions = USE_MOCK_AUTH ? (await getCareer(userId)).submissions
-    : (await apiFetchAll<ServerSubmission>('/api/v1/profile-submissions/me', { status: 'REVISION_REQUESTED' }).catch(error => {
+export async function getRevisionNotices(): Promise<Submission[]> {
+  const submissions = (await apiFetchAll<ServerSubmission>('/api/v1/profile-submissions/me', { status: 'REVISION_REQUESTED' }).catch(error => {
       throw isNotLinked(error) ? new CareerNotLinkedError('계정에 팀원 번호가 연결되지 않았습니다.') : error
     })).map(item => toSubmission(item)).filter(isSubmission)
   return submissions.filter(item => statusOf(item) === 'revision')
@@ -256,13 +226,12 @@ const REVISION_CHECK_MS = 30_000
 
 /**
  * 로그인해 있는 동안 보완 요청을 다시 확인할 때마다 onCheck를 부르고, 그만 볼 때 쓸 해제 함수를 돌려준다.
- * 일정 간격으로 다시 확인하고, 로컬 구현에서는 다른 창에서 팀장이 보완 요청을 보내면 바로 부른다.
+ * 일정 간격으로 서버에서 다시 확인한다.
  * 서버에 실시간 알림이 생기면 이 함수만 바꾼다.
  */
-export function watchRevisionNotices(userId: string, onCheck: () => void): () => void {
+export function watchRevisionNotices(onCheck: () => void): () => void {
   const timer = setInterval(onCheck, REVISION_CHECK_MS)
-  const stop = USE_MOCK_AUTH ? local.onCareerChange(userId, onCheck) : () => {}
-  return () => { clearInterval(timer); stop() }
+  return () => clearInterval(timer)
 }
 
 type Person = Pick<User, 'id' | 'name'>
@@ -296,32 +265,14 @@ function toQueueEntry(item: LeadSubmission): QueueEntry | null {
 }
 const isEntry = (entry: QueueEntry | null): entry is QueueEntry => entry !== null
 
-export async function getManagerReports(): Promise<User[]> {
-  return structuredClone(managerReports)
-}
-
-async function reportViews() {
-  const people = await getManagerReports()
-  const records = await Promise.all(people.map(async person => {
-    const record = await getCareer(person.id)
-    const approved = approvedMarkdown(record)
-    return submissionViews(record).map(view => ({ person, registered: record.registered ?? {}, approved, ...view }))
-  }))
-  return records.flat()
-}
-
 /** 팀장 제출 검토 목록: 승인 대기·보완 요청 건. 서버는 팀장이 맡은 팀원의 제출만 준다. */
 export async function getManagerQueue(): Promise<QueueEntry[]> {
-  if (!USE_MOCK_AUTH) {
-    const lists = await Promise.all(['SUBMITTED', 'REVISION_REQUESTED'].map(status => apiFetchAll<LeadSubmission>(LEAD_PATH, { status })))
-    return lists.flat().map(toQueueEntry).filter(isEntry)
-  }
-  return (await reportViews()).filter(({ submission }) => statusOf(submission) !== 'approved')
+  const lists = await Promise.all(['SUBMITTED', 'REVISION_REQUESTED'].map(status => apiFetchAll<LeadSubmission>(LEAD_PATH, { status })))
+  return lists.flat().map(toQueueEntry).filter(isEntry)
 }
 
 /** 고른 제출의 내용과 비교 기준(승인된 md). 없거나 맡지 않은 팀원의 제출이면 null이다. */
 export async function getManagerReview(id: string): Promise<QueueItem | null> {
-  if (USE_MOCK_AUTH) return (await reportViews()).find(({ submission }) => submission.id === id) ?? null
   let detail: LeadSubmission
   try {
     detail = await apiFetch<LeadSubmission>(`${LEAD_PATH}/${encodeURIComponent(id)}`)
@@ -334,18 +285,6 @@ export async function getManagerReview(id: string): Promise<QueueItem | null> {
   // 승인된 템플릿 md가 없으면(원본 형식 포함) 정규화된 경력과 비교한다. 그것도 없으면 첫 제출로 보고 강조 없이 보여 준다.
   const registered = await registeredEntries(detail.employeeId, detail.approvedMarkdown)
   return { ...entry, deletions: [], registered, approved: hasCareerRows(registered) ? careerTemplate(registered) : null }
-}
-
-/** 제출 이력이 아닌 구성원별 현재 등록 경력의 프로젝트로 후보를 만든다. */
-export async function getAppliedCandidates() {
-  const people = await getManagerReports()
-  const records = await Promise.all(people.map(async person => ({ person, record: await getCareer(person.id) })))
-  return records.flatMap(({ person, record }) => (record.registered?.projects ?? []).map(({ id, values }) => ({
-    id: `${person.id}:projects:${id}`, name: person.name, project: values['프로젝트명'], company: values['고객사'],
-    skills: values['프로젝트 사용 기술'], role: values['수행 역할'],
-    period: [values['시작일'], values['종료일']].filter(Boolean).join('–') || '기간 없음',
-    status: '반영 완료', reference: '저장된 경력 · 프로젝트 수행이력',
-  })))
 }
 
 export type { CareerDraft, CareerImportResult } from '../domain/career'
@@ -384,23 +323,15 @@ const pendingMessage = '승인 대기 중인 제출이 있어요. 팀장 검토�
  */
 export async function submitCareerTemplate(userId: string, draft: CareerDraft): Promise<void> {
   // 서버는 승인 대기·같은 내용을 직접 검사하므로 제출 전에 경력을 다시 읽지 않는다. 같은 내용은 화면이 제출 전에 한 번 더 막는다.
-  const record = USE_MOCK_AUTH ? await getCareer(userId) : null
-  const current = record ? currentSubmission(record) : undefined
-  if (current && statusOf(current) === 'pending') throw new CareerSubmitError(pendingMessage)
   const entries = trimDateFields(populatedEntries(draft.entries))
   if ((entries.profile?.length ?? 0) > 1) throw new CareerSubmitError('프로필 요약은 한 행만 입력해 주세요.')
   if (!hasCareerRows(entries)) throw new CareerSubmitError('제출할 경력을 입력해 주세요.')
   const invalid = validateCareerEntries(entries)
   if (invalid) throw new CareerValidationError(invalid)
   const markdown = submissionMarkdown(entries)
-  if (record && markdown === approvedMarkdown(record)) throw new SameCareerError(sameMarkdownMessage)
-  if (!USE_MOCK_AUTH) {
-    await submitServerMarkdown(markdown)
-    // 서버는 이미 제출을 받았으므로 임시 저장을 지우지 못해도 제출 실패로 알리지 않는다.
-    try { local.clearCareerDraft(userId) } catch { /* 다음 입력 때 승인 대기로 잠겨 남은 초안은 쓰이지 않는다 */ }
-    return
-  }
-  local.saveTemplateSubmission(userId, { entries, markdown, importInfo: draft.importInfo, revisionId: current?.id })
+  await submitServerMarkdown(markdown)
+  // 서버는 이미 제출을 받았으므로 임시 저장을 지우지 못해도 제출 실패로 알리지 않는다.
+  try { local.clearCareerDraft(userId) } catch { /* 다음 입력 때 승인 대기로 잠겨 남은 초안은 쓰이지 않는다 */ }
 }
 
 /** 보완 요청 뒤 재제출도 같은 API다. 서버가 보완 요청 건을 닫고 새 제출을 만든다. 임시 저장은 서버에 없어 브라우저에 둔다. */

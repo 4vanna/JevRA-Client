@@ -1,6 +1,6 @@
 import type { CareerEntries } from '../../config/careerFields'
 import styles from './GraphPage.module.css'
-import { RecCard, type Card } from './GraphScenario'
+import { RecCard, type Card } from './GraphResultCard'
 import { LevelAnswer } from './SkillLevel'
 import { levelResult, type CompareAverage, type CompareBasis, type Holder } from './skillLevelData'
 import { Treemap } from './Treemap'
@@ -68,7 +68,7 @@ function scoreCard(c: Card, s: Score, row: ScoreRow, rec?: string): Card {
   }
 }
 
-// API 결과 한 명 → 발표 시나리오와 같은 추천 카드 (만족한 조건 = 칩, 추천 근거 = 조건마다 근거 프로젝트)
+// API 결과 한 명을 추천 카드로 변환 (만족한 조건 = 칩, 추천 근거 = 조건마다 근거 프로젝트)
 const resultCard = (p: Result, i: number, rec?: string): Card => ({
   id: p.employeeId, name: p.label, rank: i + 1, meta: p.sub, fit: ['현재', p.state], score: p.employeeId === rec ? '추천' : undefined,
   chips: p.chips?.map(x => ({ t: x.t, kind: x.kind, color: x.color, hit: true })) ?? p.reasons.map(t => ({ t, hit: true })),

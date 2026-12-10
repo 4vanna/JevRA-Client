@@ -60,7 +60,7 @@
 .composer textarea:focus { border-color: var(--primary); }
 
 
-/* 시나리오 답변 카드 */
+/* 추천 답변 카드 */
 .bot:has(.answer) { width: 100%; max-width: 100%; box-sizing: border-box; }   /* 답변 말풍선은 내용 너비가 아니라 채팅창 너비로 */
 .answer { display: flex; flex-direction: column; }
 .rec { padding: 12px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); }
@@ -74,16 +74,11 @@
 .jev em { font-style: normal; padding: 1px 8px; border-radius: 99px; background: #e7f6ec; color: #1a7f37; white-space: nowrap; }
 .rec ul { margin: 0; padding-left: 16px; font-size: 12px; line-height: 19px; }
 .rec small { color: var(--mute); }
-.answer .excluded { color: var(--mute); }
 .recHead { width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .rec { cursor: pointer; transition: border-color 150ms ease, box-shadow 150ms ease; }
 .rec:hover { border-color: #86c79a; }
 .recOn, .recOn:hover { border-color: #16a34a; box-shadow: 0 0 0 2px #dcf3e3; }
 .rec summary { font-size: 12px; color: var(--mute); cursor: pointer; margin-bottom: 4px; }
-.excluded button { display: block; width: 100%; margin-top: 4px; padding: 4px 6px; border: 1px solid transparent; border-radius: 6px; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-.excluded button:hover { border-color: var(--line); }
-.excluded button.recOn { border-color: #a8aba6; box-shadow: none; background: var(--card); }
-.excluded p { margin: 4px 0 0; padding: 4px 6px; border: 1px solid transparent; } /* 버튼 행과 시작 위치 맞춤 */
 
 /* Jev 결과 블록 */
 .bot:has(.block) { max-width: 100%; }
@@ -96,7 +91,6 @@
 .kv td { padding: 2px 0; vertical-align: top; }
 .kv td:last-child { padding-left: 8px; color: var(--mute); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .block .rec { margin-top: 8px; }
-.perf { margin-top: 6px !important; color: var(--mute); }
 .note, .rule { margin-top: 6px !important; font-size: 11px; color: var(--mute); }
 .lead { margin-bottom: 8px !important; line-height: 1.6; }
 

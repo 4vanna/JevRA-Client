@@ -81,7 +81,6 @@ function Review({ id, ...events }: { id: string } & ReviewEvents) {
 }
 
 function ReviewPanel({ person, submission, registered, approved, onDone, onStale }: QueueItem & ReviewEvents) {
-  const [params, setParams] = useSearchParams()
   const [action, setAction] = useState<Action | null>(null)
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
@@ -112,12 +111,6 @@ function ReviewPanel({ person, submission, registered, approved, onDone, onStale
     }
     setSaving(true)
     try {
-      if (action === 'send' && params.get('scenario') === 'approval-error') {
-        const next = new URLSearchParams(params)
-        next.delete('scenario')
-        setParams(next, { replace: true })
-        throw new Error('Demo approval failure')
-      }
       const next = action === 'send' ? await sendToHr(person.id, submission.id, trimmed) : await requestRevision(person.id, submission.id, trimmed)
       setAction(null)
       onDone(next)

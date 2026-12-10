@@ -1,24 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from 'react'
 import styles from './GraphPage.module.css'
-import { RecCard, ScenarioAnswer, type Card } from './GraphScenario'
+import { RecCard, type Card } from './GraphResultCard'
 import { ReplyCard, type Option, type Reply } from './GraphView'
-import { SCENARIO_Q, scenarioGraph } from './scenarioData'
-import { LevelAnswer } from './SkillLevel'
-import { LEVEL, LEVEL_Q, type LevelResult } from './skillLevelData'
 import { askChat, newConversation, type ChatGraph } from '../../services/chat'
 import { ApiError, NetworkError } from '../../services/api'
 import { domainNames, hasRelations, loadClientRelations, loadDomainRelations, loadGraph, loadJobRelations, loadNode, loadPersonRelations, loadProjectRelations, loadRelations, loadTeamRelations, loadTechRelations, localNeighbors, projectMetadata, RELATION_KINDS, techCategories, type Relations } from '../../services/graph'
 import { FALLBACK_TECH_CATEGORY } from '../../config/techCategories'
-import { USE_MOCK_AUTH } from '../../config/api'
 import { Icon } from '../../components/Icon'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 
-/* 인재 그래프 + 챗봇 (발표 시연용 시안)
-   그래프: final_front/talent.html 2D 그래프를 public/graph 에 두고 iframe 으로 띄움.
-   목업: 고정 질문 2개(추천 시나리오, 스킬셋 평균 비교)는 고정 답변, 나머지는 그래프 iframe 의 챗봇 목업 API(public/graph/api.js)가 답함.
-   ponytail: 실제 Jev·추천 API 붙일 때 ask() 의 답변 고르기만 교체 */
-
-type Message = { role: 'user' | 'bot'; text?: string; scenario?: boolean; level?: LevelResult; reply?: Reply }
+type Message = { role: 'user' | 'bot'; text?: string; reply?: Reply }
 // 배경 노드를 눌러 불러온 관계. 관계 종류마다 LIMIT 개까지 모두 보여 준다 (서버에서 받은 것 + 배경 그래프에 있던 것)
 type Item = { node: Relations['nodes'][number]; edge: Relations['edges'][number] }
 type Kind = { name: string; total: number; items: Item[] }
@@ -78,7 +69,7 @@ export function GraphPage() {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [waiting, setWaiting] = useState(false)
-  const [sel, setSel] = useState<string | null>(null) // 시나리오에서 고른 사람 (그래프 ↔ 카드 공유)
+  const [sel, setSel] = useState<string | null>(null) // 결과에서 고른 사람 (그래프 ↔ 카드 공유)
   const [open, setOpen] = useState(false) // 처음엔 그래프만, 말풍선 버튼으로 채팅을 그래프 위에 띄움
   const [width, setWidth] = useState(400) // 왼쪽 손잡이로 넓혀 이력서 보기
   const [full, setFull] = useState<Card | null>(null) // 채팅창 전체로 크게 본 사람 카드
@@ -86,10 +77,7 @@ export function GraphPage() {
   const [viewMode, setViewMode] = useState<'graph' | 'scatter'>('graph') // 산점도에서는 왼쪽 관계 히스토리를 숨겨 그래프와 엄격 구분
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const placeholder = useExamplePlaceholder(open && !input && !messages.length && !customPending) // 첫 질문 전까지만 예시
-  // local: 배경 그래프는 Neo4j(서버). 받은 뒤 iframe 을 띄우고, iframe 은 parent.__JEVRA_GRAPH__ 를 읽음
-  // 목업 모드는 data 가 null → iframe 이 자기 목업 데이터를 씀
   const graph = useServiceQuery(loadGraph)
-  useEffect(() => { if (graph.data) Object.assign(window, { __JEVRA_GRAPH__: graph.data }) }, [graph.data])   // iframe 은 커밋 뒤에 불러오므로 그 전에 들어감
   const conversation = useRef(newConversation()) // 서버 챗봇 대화 (새 대화 버튼으로 새로)
   // 누른 노드 기록 (← → 로 다시 보기). 받은 이웃·보던 쪽까지 그대로 두어 서버를 다시 부르지 않음. open = 카드를 보이는지 (빈 곳 클릭·챗봇 질문 때 닫아도 기록은 남김)
   const [nav, setNav] = useState<{ list: Rel[]; at: number; open: boolean }>({ list: [], at: -1, open: false })
@@ -106,17 +94,16 @@ export function GraphPage() {
     return { list, at: list.length - 1, open: true }
   })
   const relTurn = useRef(0) // 다른 노드를 누르면 이전 노드의 늦은 응답은 버림
-  const answer = useRef<number | undefined>(undefined) // 답변 대기 타이머. 새 대화·화면 이탈 때 이전 답변이 끼어들지 않게 정리
   const turn = useRef(0) // 서버 챗봇 답도 같은 원칙: 새 대화·화면 이탈 뒤에 온 이전 답은 버림
   const frameReady = useRef(false) // iframe 준비 전(배경 그래프 로딩 중 포함) 온 결과 그래프는 보관했다가 준비되면 반영
   const pendingFrameMsg = useRef<Record<string, unknown> | null>(null)
   const graphSeq = useRef(0) // 새 대화·새 질문 이후 늦게 도착한 이전 관계 메시지는 iframe에서 무시
   const insetRef = useRef(0)
-  useEffect(() => () => { clearTimeout(answer.current); turn.current++; relTurn.current++ }, [])
+  useEffect(() => () => { turn.current++; relTurn.current++ }, [])
   useEffect(() => { if (graph.loading || graph.error) frameReady.current = false }, [graph.loading, graph.error])
 
-  function sendGraph(msg: Record<string, unknown>, withSeq = true) {
-    const payload = withSeq ? { ...msg, seq: ++graphSeq.current } : msg
+  function sendGraph(msg: Record<string, unknown>) {
+    const payload = { ...msg, seq: ++graphSeq.current }
     if (frameReady.current && frame.current?.contentWindow) {
       pendingFrameMsg.current = null
       frame.current.contentWindow.postMessage(payload, '*')
@@ -142,14 +129,10 @@ export function GraphPage() {
   const askRef = useRef<((text: string, chosen?: { option?: Option; pending?: unknown }, fromDrill?: boolean) => void) | null>(null)   // 아래 ask 를 그래프 메시지 핸들러에서 최신으로 부름
   const flushRef = useRef(flushFrame)
   useEffect(() => { flushRef.current = flushFrame })
-  useEffect(() => { // 그래프 → 챗봇: API 응답, 그래프에서 고른 노드, 고른 노드를 한 번 더 눌러 이어서 질문
+  useEffect(() => { // 그래프 → 챗봇: 그래프에서 고른 노드, 고른 노드를 한 번 더 눌러 이어서 질문
     const on = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return
       if (e.data?.type === 'ready') { flushRef.current(); return }
-      if (e.data?.type === 'reply') {
-        setMessages(list => [...list, { role: 'bot', reply: e.data.reply as Reply }])
-        setWaiting(false)
-      }
       if (e.data?.type === 'pick') setSel(e.data.id)
       if (e.data?.type === 'view') setViewMode(e.data.mode === 'scatter' ? 'scatter' : 'graph')
       if (e.data?.type === 'expand') expandRef.current?.(e.data.id, e.data.nodeType, e.data.label)
@@ -176,48 +159,36 @@ export function GraphPage() {
     setSel(null)
     relTurn.current++   // 챗봇 결과가 그래프를 바꾸므로 노드 관계 표시는 닫음
     setRel(null)
-    const scenario = USE_MOCK_AUTH && q === SCENARIO_Q, level = USE_MOCK_AUTH && q === LEVEL_Q // 목업 모드에서만 고정 시연 답변
-    if (!scenario && !level && USE_MOCK_AUTH) { // 목업 모드: iframe 의 목업 챗봇(api.js)이 답하고 'reply' 로 돌려줌
-      sendGraph({ type: 'chat', question: q, ...nextChosen }, false)
-      return
-    }
-    if (!scenario && !level) { // 서버 챗봇(AI 에이전트 → 백엔드 중계). 되묻기 보기·기타 직접 입력은 pending/option을 함께 보냄
-      const people = (graph.data?.nodes ?? []).filter(n => n.m), mine = turn.current
-      askChat(q, people, conversation.current, nextChosen).then(({ reply, graph }) => {
-        if (mine !== turn.current) return
-        sendGraph({ type: 'result', graph })   // 그래프는 iframe 이 그림 (로딩 중이면 준비되자마자 반영)
-        if (graph.nodes.length) setRel({ id: `chat:${mine}:${Date.now()}`, type: 'chat', label: q, kinds: [], loading: false, chatGraph: graph, parentId, convId })
-        setMessages(list => [...list, { role: 'bot', reply }])
-        if (reply.aggregates) widen()                 // 분포(트리맵)는 채팅창을 넓혀 크게
-        else if (!full) restore()
-      }, (error: unknown) => {
-        if (mine !== turn.current) return
-        let reply: Reply
-        if (error instanceof ApiError) {
-          if (error.status === 401) {
-            reply = { type: 'notice', reason: 'UNAUTHORIZED' }
-          } else if (error.code === 'CLIENT_RESOURCE_NOT_FOUND' || error.status === 404) {
-            reply = { type: 'notice', reason: 'NOT_FOUND', message: error.message }
-          } else if (error.code === 'CLIENT_VALIDATION_ERROR' || error.status === 400) {
-            reply = { type: 'notice', reason: 'INVALID_INPUT', message: error.message }
-          } else {
-            reply = { type: 'notice', reason: error.code ?? 'TEMPORARY_ERROR', message: error.message }
-          }
-        } else if (error instanceof NetworkError) {
-          reply = { type: 'notice', reason: error.timedOut ? 'TIMEOUT' : 'NETWORK_ERROR' }
+    const people = (graph.data?.nodes ?? []).filter(n => n.m), mine = turn.current
+    askChat(q, people, conversation.current, nextChosen).then(({ reply, graph }) => {
+      if (mine !== turn.current) return
+      sendGraph({ type: 'result', graph })   // 그래프는 iframe 이 그림 (로딩 중이면 준비되자마자 반영)
+      if (graph.nodes.length) setRel({ id: `chat:${mine}:${Date.now()}`, type: 'chat', label: q, kinds: [], loading: false, chatGraph: graph, parentId, convId })
+      setMessages(list => [...list, { role: 'bot', reply }])
+      if (reply.aggregates) widen()                 // 분포(트리맵)는 채팅창을 넓혀 크게
+      else if (!full) restore()
+    }, (error: unknown) => {
+      if (mine !== turn.current) return
+      let reply: Reply
+      if (error instanceof ApiError) {
+        if (error.status === 401) {
+          reply = { type: 'notice', reason: 'UNAUTHORIZED' }
+        } else if (error.code === 'CLIENT_RESOURCE_NOT_FOUND' || error.status === 404) {
+          reply = { type: 'notice', reason: 'NOT_FOUND', message: error.message }
+        } else if (error.code === 'CLIENT_VALIDATION_ERROR' || error.status === 400) {
+          reply = { type: 'notice', reason: 'INVALID_INPUT', message: error.message }
         } else {
-          console.error('챗봇 응답 처리 오류:', error)
-          reply = { type: 'notice', reason: 'CLIENT_ERROR' }
+          reply = { type: 'notice', reason: error.code ?? 'TEMPORARY_ERROR', message: error.message }
         }
-        setMessages(list => [...list, { role: 'bot', reply }])
-      }).finally(() => { if (mine === turn.current) setWaiting(false) })
-      return
-    }
-    answer.current = window.setTimeout(() => {
-      if (scenario) sendGraph({ type: 'scenario', ...scenarioGraph }) // 그래프에 근거 줄기
-      setMessages(list => [...list, scenario ? { role: 'bot', scenario: true } : { role: 'bot', level: LEVEL }])
-      setWaiting(false)
-    }, scenario ? 1800 : 1350)
+      } else if (error instanceof NetworkError) {
+        reply = { type: 'notice', reason: error.timedOut ? 'TIMEOUT' : 'NETWORK_ERROR' }
+      } else {
+        console.error('챗봇 응답 처리 오류:', error)
+        reply = { type: 'notice', reason: 'CLIENT_ERROR' }
+      }
+      setMessages(list => [...list, { role: 'bot', reply }])
+    }).finally(() => { if (mine === turn.current) setWaiting(false) })
+
   }
   function handleOption(option: Option, pending: unknown) {
     if (option.other) {
@@ -302,7 +273,7 @@ export function GraphPage() {
   async function expandNode(id: string | null, type: string, label: string, focus = false) {
     if (id && openGroup(id)) return
     const mine = ++relTurn.current
-    if (!id || USE_MOCK_AUTH || !hasRelations(type)) return setRel(null)
+    if (!id || !hasRelations(type)) return setRel(null)
     const loading: Rel = { id, type, label, kinds: [], loading: true }
     setRel(loading)
     if (focus) show(loading)   // 기록에서 다시 불러올 때: 받기 전엔 그 노드만
@@ -426,7 +397,6 @@ export function GraphPage() {
     if (sel !== c.id) select(c.id)
   }
   function reset() {
-    clearTimeout(answer.current)
     turn.current++
     relTurn.current++
     pendingFrameMsg.current = null
@@ -450,7 +420,7 @@ export function GraphPage() {
 
   return (
     <div ref={page} className={styles.page}>
-      {!graph.loading && !graph.error ? <iframe ref={frame} className={styles.graph} src="./graph/index.html" title="인재 관계 그래프" onLoad={flushFrame} />
+      {graph.data && !graph.loading && !graph.error ? <iframe ref={frame} className={styles.graph} src="./graph/index.html" title="인재 관계 그래프" onLoad={() => frame.current?.contentWindow?.postMessage({ type: 'init', graph: graph.data }, '*')} />
         : <p className={styles.graph} role="status" style={{ display: 'grid', placeItems: 'center' }}>
           {graph.error ? '그래프를 불러오지 못했어요. 서버 연결을 확인해 주세요.' : '그래프를 불러오는 중…'}</p>}
       {viewMode !== 'scatter' && nav.list.length > 0 && (() => {
@@ -502,9 +472,7 @@ export function GraphPage() {
           {messages.map((m, i) => (
             <div key={i} className={m.role === 'user' ? styles.user : styles.bot}>
               {m.text && <p>{m.text}</p>}
-              {m.scenario ? <ScenarioAnswer sel={sel} onSelect={select} onExpand={expand} />
-                : m.reply ? <ReplyCard r={m.reply} sel={i === messages.length - 1 ? sel : null} onSelect={select} onExpand={expand} onOption={handleOption} />
-                : m.level && <LevelAnswer r={m.level} onExpand={expand} />}
+              {m.reply && <ReplyCard r={m.reply} sel={i === messages.length - 1 ? sel : null} onSelect={select} onExpand={expand} onOption={handleOption} />}
             </div>
           ))}
           {waiting && <div className={`${styles.bot} ${styles.typing}`} role="status" aria-label="답변 작성 중"><i /><i /><i /></div>}

@@ -3,13 +3,6 @@ import { createRoot } from 'react-dom/client'
 import '@flaticon/flaticon-uicons/css/regular/rounded.css'
 import './index.css'
 import App from './App.tsx'
-import { USE_MOCK_AUTH } from './config/api'
-import { seedReviewSamples } from './mock/reviewSamples'
-import { seedProcessingSamples } from './mock/processingSamples'
-
-// npm run dev:mock에서만 팀장 제출 검토 샘플을 넣는다.
-if (USE_MOCK_AUTH) { seedReviewSamples(); seedProcessingSamples() }
-
 const isElectron = /\bElectron\//.test(navigator.userAgent)
 if (isElectron) {
   const isMac = navigator.userAgent.includes('Macintosh')
@@ -17,7 +10,7 @@ if (isElectron) {
 }
 
 // 배포 빌드는 Electron 앱 안에서만 연다 (#109). 브라우저에서는 단축키·캡처·개발자 도구를 막을 수 없다.
-// 개발(npm run dev:mock)은 브라우저 확인을 위해 그대로 둔다.
+// 개발(npm run dev)은 브라우저 확인을 위해 그대로 둔다.
 const blocked = import.meta.env.PROD && !isElectron
 
 createRoot(document.getElementById('root')!).render(

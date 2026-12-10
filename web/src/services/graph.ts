@@ -3,7 +3,6 @@
 // 표준 항목·직원 검색 API(POST /api/v1/employees/search)로 프로젝트─도메인·고객사, 고객사 그룹·기술 분류·직무(구성원 스킬셋의 직무)를 붙인다.
 // 그 밖의 관계는 노드를 누를 때 loadPersonRelations·loadDomainRelations·loadRelations 로 불러온다.
 // 노드 ID는 서버 ID의 접두어(EMPLOYEE: 등)를 뗀 표준 ID(V001 · P0296 · S001 · C18 · D05) — 챗봇 결과 노드가 같은 ID의 배경 노드를 재사용함
-import { USE_MOCK_AUTH } from '../config/api'
 import { categoryOfKind, categoryOfMemberSkill, TECH_CATEGORIES } from '../config/techCategories'
 import { apiFetch, apiFetchAll } from './api'
 
@@ -90,9 +89,8 @@ async function searchEmployees(filters?: Record<string, unknown>): Promise<Emplo
   return Array.isArray(res?.items) ? res.items : []
 }
 
-/** 배경 그래프. 목업 모드(dev:mock)는 null → iframe 이 자기 목업 데이터(graph-data.js)를 쓴다. */
-export async function loadGraph(): Promise<Std | null> {
-  if (USE_MOCK_AUTH) return null
+/** 서버 배경 그래프. */
+export async function loadGraph(): Promise<Std> {
   clearStandardCache()
   const [ov, clients, skills, skillsets, jobs, projects, domains, searchItems] = await Promise.all([
     apiFetch<{ nodes: ServerNode[] }>('/api/v1/graph/overview'),
