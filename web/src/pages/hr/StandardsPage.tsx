@@ -1,11 +1,13 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { normalizeStandardText } from '../../domain/standardText'
-import { EmptyState, FieldError, RetryState } from '../../components/Feedback'
+import { EmptyState, FieldError, RetryState, LoadingState } from '../../components/Feedback'
 import { getReview } from '../../services/reviews'
 import { standardDefinitions as catalog, type Category, type RegisterCategory } from '../../config/standards'
 import { canRegisterStandard, getStandards, createStandard } from '../../services/standards'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
+import { PageHeader } from '../../components/PageHeader'
+import { FilterTabs } from '../../components/FilterTabs'
 import styles from './StandardsPage.module.css'
 
 const categories = Object.keys(catalog) as Category[]
@@ -13,14 +15,8 @@ const registrationTypes: RegisterCategory[] = ['company', 'skillset']
 
 function PageHeading({ title, subtitle }: { title: string; subtitle: string }) {
   return (
-    <header className={styles.heading}>
-      <div>
-        <div className="crumb"><Link to="/hr">HR 대시보드</Link> / {title}</div>
-        <h1 className="page-title">{title}</h1>
-        <p className="page-sub">{subtitle}</p>
-      </div>
-      <Link className={`btn ${styles.link}`} to="/hr">← HR 대시보드</Link>
-    </header>
+    <PageHeader title={title} description={subtitle} breadcrumb={<><Link to="/hr">HR 대시보드</Link> / {title}</>}
+      actions={<Link className={`btn ${styles.link}`} to="/hr">← HR 대시보드</Link>} />
   )
 }
 
@@ -37,22 +33,15 @@ export function StandardsListPage() {
   return (
     <div className={styles.page}>
       <PageHeading title="표준 목록 관리" subtitle="등록된 표준 ID와 유형별 기준 필드를 확인합니다." />
-      <nav className={styles.filters} aria-label="표준 유형">
-        {categories.map(type => (
-          <button key={type} type="button" aria-pressed={active === type}
-            className={`btn ${active === type ? 'btn-primary' : ''}`}
-            onClick={() => setParams({ type }, { replace: true })}>
-            {catalog[type].label}
-          </button>
-        ))}
-      </nav>
+      <FilterTabs label="표준 유형" value={active} options={categories.map(type => [type, catalog[type].label])}
+        onChange={type => setParams({ type }, { replace: true })} />
       <section className={`card ${styles.list}`}>
         <div className={styles.listHead}>
           <h2 className="section-title">{label} 목록</h2>
           <input className="input" type="search" aria-label="표준 ID 또는 명칭 검색"
             placeholder="표준 ID 또는 명칭 검색" value={query} onChange={event => setQuery(event.target.value)} />
         </div>
-        {queryResult.loading ? <p role="status">불러오는 중…</p> : queryResult.error ? <RetryState title="표준 목록을 불러오지 못했습니다." onRetry={queryResult.refresh} /> : visible.length ? (
+        {queryResult.loading ? <LoadingState /> : queryResult.error ? <RetryState title="표준 목록을 불러오지 못했습니다." onRetry={queryResult.refresh} /> : visible.length ? (
           <div className={styles.tableWrap}>
             <table className={`table ${styles.table}`}>
               <colgroup>{widths.map((width, index) => <col key={columns[index]} style={{ width: `${width / 12.64}%` }} />)}</colgroup>
@@ -78,7 +67,7 @@ export function StandardRegisterPage() {
   const [params] = useSearchParams()
   const reviewId = params.get('review') ?? ''
   const query = useServiceQuery(useCallback(() => reviewId ? getReview(reviewId) : Promise.resolve(null), [reviewId]))
-  if (query.loading) return <p role="status">불러오는 중…</p>
+  if (query.loading) return <LoadingState />
   if (query.error) return <RetryState title="검토 항목을 불러오지 못했습니다." onRetry={query.refresh} />
   return <StandardRegister key={reviewId} review={query.data ?? null} />
 }

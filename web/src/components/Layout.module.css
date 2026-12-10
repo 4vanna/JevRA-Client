@@ -27,7 +27,6 @@
   border: 0; border-radius: 6px; background: none; color: var(--mute); cursor: pointer;
 }
 .toggle:hover { background: var(--auto); color: var(--ink); }
-.toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 
 .sidebar {
   padding-top: var(--workspace-sidebar-top);
@@ -54,13 +53,13 @@
 .avatarCircle {
   position: relative;
   width: 32px; height: 32px; border-radius: 50%;
-  display: grid; place-items: center; background: var(--primary); color: #fff; font-size: 12px; font-weight: 700;
+  display: grid; place-items: center; background: var(--primary); color: var(--card); font-size: 12px; font-weight: 700;
 }
 /* 다시 제출하지 않은 보완 요청 건수 */
 .badge {
   position: absolute; top: -4px; right: -6px;
   min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; box-sizing: border-box;
-  background: var(--bad); color: #fff; box-shadow: 0 0 0 2px var(--bg);
+  background: var(--bad); color: var(--card); box-shadow: 0 0 0 2px var(--bg);
   font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;
 }
 
@@ -87,13 +86,4 @@
 .avatar { text-decoration: none; }
 .avatarActive .avatarCircle { background: var(--menu); color: var(--ink); }
 .avatar { cursor: pointer; font: inherit; font-size: 10px; }
-/* 프로필 메뉴: 아바타 오른쪽에 연다 */
-.menu {
-  position: fixed; z-index: 30;
-  display: grid; min-width: 140px; padding: 6px; border: 1px solid var(--line); border-radius: var(--r-card);
-  background: var(--card); box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
-}
-.menu strong { padding: 6px 10px; font-size: 12px; }
-.menu a, .menu button { padding: 8px 10px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: inherit; font-size: 12px; text-align: left; text-decoration: none; cursor: pointer; }
-.menu a:hover, .menu button:hover:not(:disabled) { background: var(--auto); }
-.menuBadge { margin-left: 6px; padding: 1px 6px; border-radius: 8px; background: var(--bad); color: #fff; font-size: 10px; font-weight: 700; }
+.menuBadge { margin-left: 6px; padding: 1px 6px; border-radius: 8px; background: var(--bad); color: var(--card); font-size: 10px; font-weight: 700; }

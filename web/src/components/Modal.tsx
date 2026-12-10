@@ -20,3 +20,7 @@ export function Modal({ title, children, onClose }: { title: string; children: R
     </dialog>
   )
 }
+
+export function ModalActions({ children }: { children: ReactNode }) {
+  return <div className={styles.actions}>{children}</div>
+}

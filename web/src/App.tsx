@@ -1,3 +1,4 @@
+import { LoadingState } from './components/Feedback'
 import { lazy, Suspense, useEffect } from 'react'
 import { createHashRouter, createRoutesFromElements, Navigate, Outlet, Route, RouterProvider } from 'react-router-dom'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
@@ -54,7 +55,7 @@ const router = createHashRouter(createRoutesFromElements(
       <Route path="/manager/review" element={<ManagerReviewPage />} />
     </Route>
     <Route element={<RequireRole roles={['hr', 'pm', 'employee', 'manager']} />}>
-      <Route path="/career/upload" element={<Suspense fallback={<p role="status">경력 입력 정보를 불러오는 중…</p>}><CareerUploadPage /></Suspense>} />
+      <Route path="/career/upload" element={<Suspense fallback={<LoadingState>경력 입력 정보를 불러오는 중…</LoadingState>}><CareerUploadPage /></Suspense>} />
     </Route>
   </Route>
 

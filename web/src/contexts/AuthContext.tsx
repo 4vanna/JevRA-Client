@@ -1,3 +1,4 @@
+import { LoadingState } from '../components/Feedback'
 import { createContext, useContext, useEffect, useState } from 'react'
 import * as authService from '../services/auth'
 import { startAutoLogout, type AutoLogoutReason } from '../services/autoLogout'
@@ -64,7 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
   return (
     <AuthContext.Provider value={{ user, login, loginWithSlack, logout, autoLogout }}>
-      {restoring ? <p role="status">로그인 상태를 확인하는 중…</p> : children}
+      {restoring ? <LoadingState>로그인 상태를 확인하는 중…</LoadingState> : children}
       <Watermark />
     </AuthContext.Provider>
   )
