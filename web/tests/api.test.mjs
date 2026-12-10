@@ -1943,6 +1943,48 @@ test('apiFetchAll handles empty, exact-size and server-capped pages', async () =
   }
 })
 
+test('apiFetchAll keeps fetching when later pages advertise more items', async () => {
+  const { server, api } = await loggedIn()
+  const path = '/api/v1/paged-fixture'
+  for (const totals of [[150, 201, 201], [150, 201, 301, 301]]) {
+    const items = Array.from({ length: totals.at(-1) }, (_, id) => id)
+    server.calls.length = 0
+    server.route = ({ query }) => pageOf(items.slice(0, totals[Number(query.page)]), query)
+
+    const result = plain(await api.apiFetchAll(path))
+    assert.equal(result.length, items.length)
+    assert.deepEqual(result, items)
+    assert.deepEqual(server.calls.filter(call => call.pathname === path).map(call => Number(call.query.page)),
+      totals.map((_, page) => page))
+  }
+})
+
+test('apiFetchAll does not request a newly discovered page under a different login', { timeout: 2000 }, async () => {
+  const { server, api, auth } = await loggedIn()
+  const path = '/api/v1/paged-fixture'
+  const items = Array.from({ length: 201 }, (_, id) => id)
+  const secondStarted = Promise.withResolvers()
+  const releaseSecondPage = Promise.withResolvers()
+  server.route = ({ pathname, query }) => {
+    if (pathname !== path) return
+    if (query.page === '0') return pageOf(items.slice(0, 150), query)
+    if (query.page === '1') {
+      secondStarted.resolve()
+      return releaseSecondPage.promise.then(() => pageOf(items, query))
+    }
+    return pageOf(items, query)
+  }
+
+  const rejected = assert.rejects(api.apiFetchAll(path), { status: 401 })
+  await secondStarted.promise
+  await auth.login('other@sk.com', 'right')
+  releaseSecondPage.resolve()
+  await rejected
+  assert.equal(server.callsTo(path), 2)
+  await auth.getMe()
+  assert.equal(server.calls.at(-1).headers.Authorization, 'Bearer access-2')
+})
+
 test('apiFetchAll reports the earliest failing page without waiting for later pages and stops at an empty page', { timeout: 5000 }, async () => {
   const { server, api } = await loggedIn()
   const path = '/api/v1/paged-fixture'
