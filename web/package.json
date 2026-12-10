@@ -60,11 +60,15 @@
     },
     "mac": {
       "target": "dmg",
-      "identity": "-"
+      "identity": "-",
+      "artifactName": "${productName}-${version}-mac-${arch}.${ext}"
     },
     "win": {
       "target": "nsis",
       "icon": "public/app-icon.png"
+    },
+    "nsis": {
+      "artifactName": "${productName}-${version}-win-${arch}.${ext}"
     },
     "electronFuses": {
       "runAsNode": false,
