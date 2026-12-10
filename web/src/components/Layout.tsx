@@ -103,7 +103,7 @@ export function Layout() {
             <span className={styles.avatarCircle}>{user.name[0]}{revisionCount > 0 && <span className={styles.badge} aria-hidden="true">{revisionCount}</span>}</span>
             <span>{ROLE_LABEL[user.role]}</span>
           </button>
-          {menu && <Menu anchor={menu.anchor} position={{ left: menu.left, bottom: menu.bottom }} onClose={() => setMenu(null)}>
+          {menu && <Menu anchor={menu.anchor} position={{ left: menu.left, bottom: menu.bottom }} onClose={() => setMenu(null)} closeOnOutsideEscape>
             <strong>{user.name}</strong>
             <Link role="menuitem" to="/me" onClick={() => setMenu(null)}>
               마이페이지{revisionCount > 0 && <span className={styles.menuBadge} aria-label={`보완 요청 ${revisionCount}건`}>{revisionCount}</span>}

@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import styles from './Menu.module.css'
 
-export function Menu({ children, anchor, onClose, position }: {
-  children: ReactNode; anchor: HTMLButtonElement | null; onClose: () => void; position?: CSSProperties
+export function Menu({ children, anchor, onClose, position, closeOnOutsideEscape }: {
+  children: ReactNode; anchor: HTMLButtonElement | null; onClose: () => void; position?: CSSProperties; closeOnOutsideEscape?: boolean
 }) {
   const menu = useRef<HTMLDivElement>(null)
   const close = useRef(onClose)
@@ -35,11 +35,16 @@ export function Menu({ children, anchor, onClose, position }: {
     function outside(event: PointerEvent) {
       if (event.target instanceof Node && !panel?.contains(event.target) && !anchor?.contains(event.target)) close.current()
     }
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      event.preventDefault()
+      event.stopPropagation()
+      close.current()
+      anchor?.focus()
+    }
     function keyboard(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        event.preventDefault()
-        close.current()
-        anchor?.focus()
+        escape(event)
       } else if (panel?.contains(document.activeElement)) {
         const entries = items()
         const index = entries.findIndex(item => item === document.activeElement)
@@ -51,12 +56,16 @@ export function Menu({ children, anchor, onClose, position }: {
       }
     }
     document.addEventListener('pointerdown', outside)
-    document.addEventListener('keydown', keyboard)
+    panel?.addEventListener('keydown', keyboard)
+    anchor?.addEventListener('keydown', escape)
+    if (closeOnOutsideEscape) document.addEventListener('keydown', escape)
     return () => {
       document.removeEventListener('pointerdown', outside)
-      document.removeEventListener('keydown', keyboard)
+      panel?.removeEventListener('keydown', keyboard)
+      anchor?.removeEventListener('keydown', escape)
+      if (closeOnOutsideEscape) document.removeEventListener('keydown', escape)
     }
-  }, [anchor])
+  }, [anchor, closeOnOutsideEscape])
   return <div ref={menu} className={styles.menu} style={position} role="menu">{children}</div>
 }
 

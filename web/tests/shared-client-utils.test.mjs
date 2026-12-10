@@ -4,15 +4,73 @@ import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import ts from 'typescript'
 
-function load(relative, globals = {}, requireModule = () => {}) {
+function load(relative, globals = {}, requireModule = () => {}, extension = 'ts') {
   const exports = {}
-  const source = readFileSync(new URL(`../src/${relative}.ts`, import.meta.url), 'utf8')
+  const fileName = `${relative}.${extension}`
+  const source = readFileSync(new URL(`../src/${fileName}`, import.meta.url), 'utf8')
   const { outputText } = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2023 },
+    fileName, compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2023, jsx: ts.JsxEmit.ReactJSX },
   })
   vm.runInNewContext(outputText, { exports, URLSearchParams, ...globals, require: requireModule })
   return exports
 }
+
+const element = (type, props) => ({ type, props })
+const jsxRuntime = { jsx: element, jsxs: element }
+
+test('Escape closes the focused row menu without closing the profile menu or moving focus to it', () => {
+  const document = new EventTarget()
+  const closed = []
+  const cleanups = []
+  const open = (name, closeOnOutsideEscape) => {
+    const anchor = new EventTarget()
+    anchor.focus = () => { document.activeElement = anchor }
+    const panel = new EventTarget()
+    const item = { focus() { document.activeElement = this } }
+    panel.querySelectorAll = () => [item]
+    const react = {
+      useRef: current => ({ current: current ?? panel }),
+      useEffect: effect => cleanups.push(effect()),
+      useLayoutEffect() {},
+    }
+    const { Menu } = load('components/Menu', { document }, module => ({
+      react, 'react/jsx-runtime': jsxRuntime, './Menu.module.css': { default: {} },
+    })[module], 'tsx')
+    Menu({ anchor, onClose: () => closed.push(name), closeOnOutsideEscape })
+    assert.equal(document.activeElement, item)
+    return { anchor, panel }
+  }
+  const pressEscape = target => {
+    const event = new Event('keydown', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'key', { value: 'Escape' })
+    target.dispatchEvent(event)
+    if (!event.cancelBubble) document.dispatchEvent(event)
+  }
+
+  const profile = open('profile', true)
+  const row = open('row', false)
+  pressEscape(row.panel)
+  assert.deepEqual(closed, ['row'])
+  assert.equal(document.activeElement, row.anchor)
+  pressEscape(new EventTarget())
+  assert.deepEqual(closed, ['row', 'profile'])
+  assert.equal(document.activeElement, profile.anchor)
+  cleanups.forEach(cleanup => cleanup?.())
+})
+
+test('selecting the current pager number keeps the current item and navigation history', () => {
+  const { Pager } = load('components/Pager', {}, module => ({
+    './Icon': {}, 'react/jsx-runtime': jsxRuntime, './Pager.module.css': { default: {} },
+  })[module], 'tsx')
+  const changes = []
+  const view = Pager({ page: 2, pages: 3, onPage: next => changes.push(next) })
+  const [, numbered, next] = view.props.children[1].props.children
+  numbered[1].props.onClick()
+  assert.deepEqual(changes, [])
+  numbered[0].props.onClick()
+  next.props.onClick()
+  assert.deepEqual(changes, [1, 3])
+})
 
 test('form-wide single flight skips competing actions and unlocks after success or rejection', async () => {
   const actions = []
