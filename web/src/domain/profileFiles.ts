@@ -12,7 +12,7 @@ export type ProfileFile = {
   sha256?: string; duplicate?: boolean; markdown?: string; rows: SourceRow[]
   stages: FileStage[]; retries: number; manualRetries: number; lastAttemptAt?: string
   failure?: { stage: FileStageKey; reason: string }
-  retryAllowed: boolean; pendingReviewCount: number; relationCount?: number
+  retryAllowed: boolean; pendingReviewCount: number; pendingReviewCountUnknown?: boolean; relationCount?: number
   /** 같은 구성원의 새 버전 파일이 먼저 반영돼 이 파일은 그래프에 반영하지 않는다. */
   superseded?: boolean
 }
@@ -34,7 +34,7 @@ export function canRetryFile(file: ProfileFile) {
 export function fileStateDescription(file: ProfileFile): string {
   const state = fileState(file)
   if (state === 'failed') return `${file.failure ? fileStageLabels[file.failure.stage] : '처리'} 실패 · 자동 재시도 ${file.retries}회`
-  if (state === 'hrReview') return `HR 검토 대기 ${file.pendingReviewCount}개`
+  if (state === 'hrReview') return file.pendingReviewCountUnknown ? fileStateLabels.hrReview : `HR 검토 대기 ${file.pendingReviewCount}개`
   if (state === 'superseded') return fileStateLabels.superseded
   if (state === 'applied') return file.relationCount === undefined ? '반영 완료' : `반영 완료 · 관계 ${file.relationCount}개`
   const stage = file.stages.find(stage => stage.status === 'running')
@@ -105,6 +105,7 @@ export function fromServerFile(file: ServerProfileFile): ProfileFile {
       || (failedAt === 'graph' ? '그래프 반영에 실패했어요.' : '처리하지 못했어요.') } } : {}),
     retryAllowed: failedAt === 'graph' ? file.isActive !== false : Boolean(failedAt) && file.failure?.retryable !== false,
     pendingReviewCount: file.summary?.reviewRequired ?? 0,
+    ...(file.status === 'REVIEW_REQUIRED' && !file.summary ? { pendingReviewCountUnknown: true } : {}),
     ...(superseded ? { superseded } : {}),
   }
 }
