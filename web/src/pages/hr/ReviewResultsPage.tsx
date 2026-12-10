@@ -26,7 +26,7 @@ export function ReviewResultsPage() {
 
   return (
     <div>
-      <PageHeader title="정규화 결과" description="원문 표기와 표준 후보를 비교하고 검토 대기 항목을 확인합니다." breadcrumb={"경력 파일 처리 / 정규화 결과"} actions={<>
+      <PageHeader spaced title="정규화 결과" description="원문 표기와 표준 후보를 비교하고 검토 대기 항목을 확인합니다." breadcrumb={"경력 파일 처리 / 정규화 결과"} actions={<>
         <button className="btn" onClick={() => navigate(`/career/extraction${fileId ? `?${fileContext(fileId)}` : ''}`)}><Icon name="arrow-left" /> 항목 추출 결과</button>
       </>} />
 

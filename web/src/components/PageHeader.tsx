@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 
-export function PageHeader({ title, description, breadcrumb, actions }: {
-  title: string; description?: ReactNode; breadcrumb?: ReactNode; actions?: ReactNode
+export function PageHeader({ title, description, breadcrumb, actions, spaced }: {
+  title: string; description?: ReactNode; breadcrumb?: ReactNode; actions?: ReactNode; spaced?: boolean
 }) {
-  return <header className="page-head">
+  return <header className={spaced ? 'page-head page-head-spaced' : 'page-head'}>
     <div>
       {breadcrumb && <div className="crumb">{breadcrumb}</div>}
       <h1 className="page-title">{title}</h1>

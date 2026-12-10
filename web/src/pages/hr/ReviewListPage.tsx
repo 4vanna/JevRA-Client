@@ -55,7 +55,7 @@ export function ReviewListPage() {
   const files = (result.data?.files ?? []).filter(file => !fileId || file.id === fileId)
   const summary = fileSummary(files)
   return <div className={styles.page}>
-    <PageHeader title="정규화 검토" description="같은 원문은 한 번에 판정해요." breadcrumb={<><Link to="/hr">HR 대시보드</Link> / 정규화 검토</>} actions={<>
+    <PageHeader spaced title="정규화 검토" description="같은 원문은 한 번에 판정해요." breadcrumb={<><Link to="/hr">HR 대시보드</Link> / 정규화 검토</>} actions={<>
         <Link className="btn" to="/hr/review/history">판정 이력</Link><Link className="btn" to="/hr">← HR 대시보드</Link>
       </>} />
     {fileId && <p className="small muted">선택한 경력 파일의 검토 항목 · <Link to={`/hr/processing?${new URLSearchParams({ fileId })}`}>경력 처리 현황으로</Link></p>}

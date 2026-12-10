@@ -77,7 +77,7 @@ export function HrDashboardPage() {
 
   return (
     <div className={styles.dashboard}>
-      <PageHeader title="HR 대시보드" description="경력 데이터의 표준을 검토하고 사용자 정보를 관리합니다." actions={<>
+      <PageHeader spaced title="HR 대시보드" description="경력 데이터의 표준을 검토하고 사용자 정보를 관리합니다." actions={<>
         <button className="btn btn-primary" onClick={() => navigate('/career/upload')}>경력 입력</button>
       </>} />
 
@@ -153,7 +153,7 @@ export function HrDashboardPage() {
           )}
         </div>
 
-        {canRead && <Pager page={page} pages={pages} onPage={goToPage} selectLabel="사용자 목록 페이지"><span className="muted small">
+        {canRead && <Pager atBottom page={page} pages={pages} onPage={goToPage} selectLabel="사용자 목록 페이지"><span className="muted small">
             총 {users.length}명 · {users.length ? first + 1 : 0}-{first + shown.length}
           </span></Pager>}
       </section>

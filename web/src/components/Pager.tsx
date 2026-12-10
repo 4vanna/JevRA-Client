@@ -2,10 +2,10 @@ import type { ReactNode } from 'react'
 import { Icon } from './Icon'
 import styles from './Pager.module.css'
 
-export function Pager({ page, pages, onPage, children, selectLabel }: {
-  page: number; pages: number; onPage: (page: number) => void; children?: ReactNode; selectLabel?: string
+export function Pager({ page, pages, onPage, children, selectLabel, atBottom }: {
+  page: number; pages: number; onPage: (page: number) => void; children?: ReactNode; selectLabel?: string; atBottom?: boolean
 }) {
-  return <div className={styles.pager}>
+  return <div className={atBottom ? `${styles.pager} ${styles.bottom}` : styles.pager}>
     {children}
     <div className={styles.pages}>
       <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label={selectLabel ? '이전 페이지' : '이전'}><Icon name="angle-left" /></button>

@@ -20,7 +20,7 @@ export function ReviewHistoryPage() {
   const entries = (result.data ?? []).filter(entry => filter === 'all' || (filter === 'link' ? ['approved', 'modified'].includes(entry.action) : entry.action === filter))
   const selected = entries.find(entry => entry.key === key) ?? entries[0]
   return <div className={styles.page}>
-    <PageHeader title="정규화 판정 이력" description="누가 언제 어떤 표기를 기존 표준에 연결·신규 등록·제외했는지 확인해요." actions={<>
+    <PageHeader spaced title="정규화 판정 이력" description="누가 언제 어떤 표기를 기존 표준에 연결·신규 등록·제외했는지 확인해요." actions={<>
         <Link className="btn" to="/hr/review">← 정규화 검토</Link>
       </>} />
     <div className={styles.historyGrid}>
