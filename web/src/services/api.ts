@@ -148,7 +148,11 @@ const ALL_PAGE_SIZE = 100
 
 /** 목록을 마지막 페이지까지 모두 받는다. 서버의 한 페이지 최대 크기는 100이다. */
 export async function apiFetchAll<T>(path: string, query: Query = {}): Promise<T[]> {
-  const fetchPage = (page: number) => apiFetch<Page<T>>(path, { query: { ...query, page, size: ALL_PAGE_SIZE } })
+  const startedAt = login
+  const fetchPage = async (page: number) => {
+    if (startedAt !== login) throw new ApiError(401, defaultMessage(401))
+    return apiFetch<Page<T>>(path, { query: { ...query, page, size: ALL_PAGE_SIZE } })
+  }
   const first = await fetchPage(0)
   if (!first.items.length || first.items.length >= first.totalElements) return first.items
   const size = first.size > 0 ? first.size : ALL_PAGE_SIZE
@@ -160,14 +164,15 @@ export async function apiFetchAll<T>(path: string, query: Query = {}): Promise<T
 
   // 요청은 동시에 시작하고 결과는 페이지 순서대로 처리한다. 앞 페이지의 오류를 먼저 알린다.
   const items = [...first.items]
-  for (const pending of pages) {
-    const result = await pending
+  for (let page = 1; ; page++) {
+    const pending = pages[page - 1]
+    // 조회 중 전체 건수가 늘어나면 미리 요청한 범위를 넘어 계속 읽는다.
+    const result = pending ? await pending : { value: await fetchPage(page) }
     if ('error' in result) throw result.error
     const { items: next, totalElements } = result.value
     items.push(...next)
-    if (!next.length || items.length >= totalElements) break
+    if (!next.length || items.length >= totalElements) return items
   }
-  return items
 }
 
 /** 동시에 여러 번 불러도 재발급은 한 번만 한다. 서버는 이미 쓴 Refresh 토큰이 다시 오면 토큰을 모두 폐기한다. */
