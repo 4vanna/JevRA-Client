@@ -14,7 +14,9 @@
 .table { font-size: 12px; }
 .table th, .table td { padding: 7px 8px; height: auto; vertical-align: middle; overflow-wrap: anywhere; }
 .table th { white-space: nowrap; }
-.selected td { background: var(--selected-bg); }
+.selected td { background: var(--selected-bg); color: var(--highlight-ink); }
+.selected input { color-scheme: light; }
+.selected :is(a, button):focus-visible { outline-color: var(--highlight-ink); }
 /* 행 어디를 눌러도 고른다. 원문 표기 링크는 키보드로 고를 때 쓴다. */
 .clickRow { cursor: pointer; }
 .clickRow:not(.selected):hover td { background: var(--row-hover); }
@@ -22,6 +24,7 @@
 .rowLink { color: inherit; font-weight: 600; text-decoration: none; }
 .rowLink:hover, .rowLink:focus-visible { text-decoration: underline; }
 .table small { display: block; color: var(--mute); font-size: 10px; }
+.selected small { color: var(--highlight-muted); }
 .filterRow select { border: 1px solid var(--line); border-radius: 4px; background: var(--card); padding: 3px; font-size: 11px; }
 .context, .reason, .box { background: var(--surface-soft); border-radius: 6px; padding: 8px 10px; font-size: 11px; overflow-wrap: anywhere; }
 .context { display: flex; gap: 10px; }
@@ -32,8 +35,9 @@
 .more { border: 0; background: none; color: var(--mute); text-align: left; padding: 0; font-size: 11px; }
 .compare { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
 .box { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
-.box:last-child { background: var(--selected-bg); }
+.box:last-child { background: var(--selected-bg); color: var(--highlight-ink); }
 .box span { color: var(--mute); font-size: 11px; }
+.box:last-child span { color: var(--highlight-muted); }
 .info { display: grid; grid-template-columns: 70px 1fr; gap: 4px 8px; margin: 0; font-size: 12px; }
 .info dt { color: var(--mute); }
 .info dd { margin: 0; overflow-wrap: anywhere; }

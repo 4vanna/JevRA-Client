@@ -20,12 +20,22 @@
   /* JevRA 토큰 (Figma 01 / JevRA · Ambient home) */
   :root { --paper:#fefefd; --grid:#f2f2f0; --card:#fff; --ink:#30332f; --mute:#757b75; --line:#e9eae7;
           --shadow:0 12px 40px rgba(51,43,33,.07); --fill:#f5f5f2;
-          --acc:var(--graph-node-tech); --ok:var(--graph-node-person); --bad:#dc2626; --warn:#d97706; --vio:var(--graph-node-client); --teal:var(--graph-node-job); }
+          --acc:var(--graph-node-tech); --ok:var(--graph-node-person); --bad:#dc2626; --warn:#d97706; --vio:var(--graph-node-client); --teal:var(--graph-node-job);
+          --tool-bg:#eef0f2; --tool-ink:#6b7076; --tick-ink:#8a8f95; --inverse:#fff; --tip-muted:#c9ccc7;
+          --label-halo:rgba(254,254,253,.9); --axis-grid:#e4e6e9; --axis-mean:#a2a7ad; --axis-line:#cdd0d4;
+          --scatter-recommendation:#3d4249; }
+  /* 임베드된 그래프는 부모 페이지의 color-scheme을 따른다. */
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme:dark; --paper:#1c1c1c; --grid:#262626; --card:#292929; --ink:#ededed; --mute:#b0b0b0;
+            --tool-bg:#333; --tool-ink:#cdcdcd; --tick-ink:#aaa; --inverse:#242424; --tip-muted:#4a4a4a;
+            --label-halo:rgba(28,28,28,.9); --axis-grid:#424242; --axis-mean:#959595; --axis-line:#777;
+            --scatter-recommendation:#e3e5eb; }
+  }
   * { box-sizing:border-box; }
   body { margin:0; font-family:"Noto Sans KR",-apple-system,"Apple SD Gothic Neo",sans-serif; color:var(--ink); min-height:100vh;
          background:linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px) var(--paper);
          background-size:32px 32px; }
-  button { padding:8px 16px; border:0; border-radius:99px; background:var(--ink); color:#fff; font:inherit; font-size:14px; cursor:pointer; }
+  button { padding:8px 16px; border:0; border-radius:99px; background:var(--ink); color:var(--inverse); font:inherit; font-size:14px; cursor:pointer; }
   button:disabled { opacity:.4; cursor:default; }
   #cy { position:fixed; inset:0; width:100%; height:100%; cursor:pointer; touch-action:none; }
   .legend { position:fixed; z-index:5; left:40px; bottom:44px; display:flex; gap:16px; flex-wrap:wrap; font-size:10px; line-height:1.5; color:var(--mute); }
@@ -34,8 +44,8 @@
   .legend i.line { width:14px; height:2px; border-radius:1px; }
   .legend .ms { font:16px/1 "Material Symbols Rounded"; color:var(--mute); }
   .legend .br { flex-basis:100%; height:0; }
-  #tip { position:fixed; z-index:6; pointer-events:none; padding:6px 10px; border-radius:8px; background:var(--ink); color:#fff; font-size:12px; max-width:min(360px, calc(100vw - 24px)); white-space:normal; line-height:1.4; }
-  #tip[hidden] { display:none; } #tip small { color:#c9ccc7; margin-left:6px; }
+  #tip { position:fixed; z-index:6; pointer-events:none; padding:6px 10px; border-radius:8px; background:var(--ink); color:var(--inverse); font-size:12px; max-width:min(360px, calc(100vw - 24px)); white-space:normal; line-height:1.4; }
+  #tip[hidden] { display:none; } #tip small { color:var(--tip-muted); margin-left:6px; }
   .ctrls { position:fixed; z-index:5; right:40px; bottom:24px; gap:16px; padding:12px; color:var(--ink); }
   .ctrls button { display:flex; padding:0; background:none; color:inherit; }
   .ctrls b { font:500 11px/1.4 Inter,sans-serif; color:var(--mute); min-width:32px; text-align:center; }
@@ -55,12 +65,12 @@
   /* local: 오른쪽 위 도구 (챗봇에 가리지 않게 right 를 inset 만큼). 축 바꾸기(산점도일 때만) + 그래프·산점도 스위치 */
   #tools { position:fixed; z-index:5; top:12px; right:16px; display:flex; gap:8px; align-items:center; transition:right .35s cubic-bezier(.2,.8,.2,1); }
   #tools[hidden], #tools [hidden] { display:none; } .legend[hidden] { display:none; }
-  #axes { height:34px; padding:0 14px; border-radius:10px; background:#eef0f2; color:#6b7076; font:500 13px/1 "Noto Sans KR",sans-serif; cursor:pointer; }
+  #axes { height:34px; padding:0 14px; border-radius:10px; background:var(--tool-bg); color:var(--tool-ink); font:500 13px/1 "Noto Sans KR",sans-serif; cursor:pointer; }
   #axes:hover { color:var(--ink); }
-  #view { display:flex; gap:2px; padding:3px; border-radius:10px; background:#eef0f2; }
-  #view button { display:grid; place-items:center; width:34px; height:28px; padding:0; border:0; border-radius:7px; background:none; color:#8a8f95; cursor:pointer; }
+  #view { display:flex; gap:2px; padding:3px; border-radius:10px; background:var(--tool-bg); }
+  #view button { display:grid; place-items:center; width:34px; height:28px; padding:0; border:0; border-radius:7px; background:none; color:var(--tick-ink); cursor:pointer; }
   #view button:hover { color:var(--ink); }
-  #view button[aria-pressed="true"] { background:#fff; color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  #view button[aria-pressed="true"] { background:var(--card); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.12); }
   #view svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 </style>
 </head>
@@ -89,9 +99,23 @@ let sim, G;
 const SPIN = 2 * Math.PI / (360 * 60);  // rad/tick, 360초에 한 바퀴 (60fps 기준)
 const css = getComputedStyle(document.documentElement);
 const tok = type => css.getPropertyValue('--graph-node-' + type).trim();
+const nodeTypes = ['job', 'tech', 'client', 'proj', 'proj-active', 'person', 'person-active', 'domain', 'cgroup', 'tkind', 'career', 'role', 'time', 'team', 'scatter-hit'];
+const COLOR = Object.fromEntries(nodeTypes.map(type => [type, tok(type)]));
+const readNodeColors = () => new Map(nodeTypes.flatMap(type => {
+  const dark = tok(type + '-dark');
+  return dark ? [[COLOR[type], dark]] : [];
+}));
+const readCanvasColors = () => Object.fromEntries([
+  'ink', 'label-halo', 'axis-grid', 'axis-mean', 'axis-line', 'tick-ink', 'tool-ink', 'scatter-recommendation',
+].map(name => [name, css.getPropertyValue('--' + name).trim()]));
+let nodeColors = readNodeColors();
+let canvasColors = readCanvasColors();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  nodeColors = readNodeColors();
+  canvasColors = readCanvasColors();
+});
+const themedColor = color => nodeColors.get(color) ?? color;
 // 노드 종류: 색 + 아이콘(Material Symbols) + 이름
-const COLOR = { job: tok('job'), tech: tok('tech'), client: tok('client'), done: tok('proj'), active: tok('proj-active'), person: tok('person'), busy: tok('person-active'),
-  domain: tok('domain'), cgroup: tok('cgroup'), tkind: tok('tkind'), career: tok('career'), role: tok('role'), time: tok('time'), team: tok('team') };
 const KIND = { cgroup: ['고객사 그룹', 'corporate_fare'], tkind: ['기술 분류', 'stacks'], domain: ['도메인', 'category'], job: ['직무', 'work'], client: ['고객사', 'apartment'], proj: ['프로젝트', 'folder_open'], tech: ['기술', 'code'], person: ['구성원', 'person'], career: ['경력 기록', 'description'], role: ['역할', 'badge'], time: ['투입 시점', 'event'], team: ['팀', 'groups'] };
 // 도메인 10개 · 기술 분류 10개 아이콘 대응표 (Material Symbols Rounded)
 const NODE_ICON = {
@@ -183,7 +207,11 @@ const REL = { 'person-proj': ['참여', tok('person')], 'job-person': ['직무',
   'cgroup-client': ['고객사 그룹', tok('cgroup')], 'tech-tkind': ['기술 분류', tok('tkind')],
   'person-role': ['역할', tok('role')], 'person-time': ['투입 가능', tok('time')], 'person-team': ['팀원', tok('team')], 'client-person': ['고객사 경험', tok('client')], 'domain-person': ['도메인 경험', tok('domain')] };
 const relOf = l => { const a = l.source.type, b = l.target.type; return REL[a < b ? a + '-' + b : b + '-' + a] || ['관계', '#94a3b8']; };
-const nodeColor = n => n.sc?.fill || (n.color ? n.color : n.type === 'proj' ? (n.busy ? COLOR.active : COLOR.done) : n.type === 'person' ? (n.busy ? COLOR.busy : COLOR.person) : COLOR[n.type]);
+const nodeColor = n => {
+  if (n.sc?.shape === 'diamond') return canvasColors['scatter-recommendation'];
+  const type = n.busy && (n.type === 'proj' || n.type === 'person') ? n.type + '-active' : n.type;
+  return n.sc?.fill || n.color || COLOR[type];
+};
 const kindOf = n => KIND[n.type];
 const hexA = (hex, a) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
 
@@ -191,10 +219,10 @@ const hexA = (hex, a) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2)
 const ICON = { pause: '<path d="M9 6v12M15 6v12"/>', play: '<path d="M8 5.5v13l10-6.5z"/>' };
 let query = '';
 function initGraph(data) {
-  const dot = (c, t, k) => `<span><i style="background:${COLOR[c]}"></i><span class="ms" style="color:${COLOR[c]}">${KIND[k][1]}</span>${t}</span>`;
+  const dot = (c, t, k) => `<span><i style="background:var(--graph-node-${c}-dark, var(--graph-node-${c}))"></i><span class="ms" style="color:var(--graph-node-${c}-dark, var(--graph-node-${c}))">${KIND[k][1]}</span>${t}</span>`;
   document.getElementById('legend').innerHTML = dot('domain', '도메인', 'domain') + dot('job', '직무', 'job') + dot('cgroup', '고객사 그룹', 'cgroup') + dot('tkind', '기술 분류', 'tkind') + dot('client', '고객사', 'client')
-    + dot('done', '완료 프로젝트', 'proj') + dot('active', '진행중 프로젝트', 'proj') + dot('tech', '기술', 'tech')
-    + dot('person', '구성원', 'person') + dot('busy', '참여중 구성원', 'person') + '<span class="br"></span>'
+    + dot('proj', '완료 프로젝트', 'proj') + dot('proj-active', '진행중 프로젝트', 'proj') + dot('tech', '기술', 'tech')
+    + dot('person', '구성원', 'person') + dot('person-active', '참여중 구성원', 'person') + '<span class="br"></span>'
     + Object.values(REL).map(([t, c]) => `<span><i class="line" style="background:${c}"></i>${t}</span>`).join('');
   const el = document;
   el.querySelector('#spin svg').innerHTML = ICON.pause;
@@ -609,13 +637,13 @@ function draw(dt = 16.67) {
   for (const l of active) {
     if (l.color) {  // 결과 근거 선
       const on = !f || f.has(l.p), soft = G.sc && !f;  // 챗봇 결과는 평소 선을 옅게, 고르면 그 사람 선만 진하게
-      ctx.setLineDash(l.dash ? [5 / G.k, 4 / G.k] : []); line(ctx, l, hexA(l.color, on ? (soft ? .4 : .9) : .06), on && f ? l.w + 1 : l.w); ctx.setLineDash([]);
+      ctx.setLineDash(l.dash ? [5 / G.k, 4 / G.k] : []); line(ctx, l, hexA(themedColor(l.color), on ? (soft ? .4 : .9) : .06), on && f ? l.w + 1 : l.w); ctx.setLineDash([]);
       continue;
     }
     const near = Math.min(l.source.level, l.target.level) === 0;
-    line(ctx, l, hexA(relOf(l)[1], near ? .7 : .25), near ? 1.6 : .8);
+    line(ctx, l, hexA(themedColor(relOf(l)[1]), near ? .7 : .25), near ? 1.6 : .8);
   }
-  for (const m of hvNb) line(ctx, { source: hv, target: m }, hexA(relOf({ source: hv, target: m })[1], .9), 1.6);
+  for (const m of hvNb) line(ctx, { source: hv, target: m }, hexA(themedColor(relOf({ source: hv, target: m })[1]), .9), 1.6);
   for (const n of order) node(n);
   ctx.globalAlpha = 1;
 
@@ -627,7 +655,8 @@ function draw(dt = 16.67) {
     // 크기·투명도는 목표값으로 서서히 바뀜 (검색·해제할 때 뚝 바뀌지 않게)
     n.va = n.va == null ? ta : n.va + (ta - n.va) * .12; n.vr = n.vr == null ? tr : n.vr + (tr - n.vr) * .12;
     const r = n.vr; ctx.globalAlpha = n.va;
-    ctx.fillStyle = nodeColor(n);
+    const color = nodeColor(n);
+    ctx.fillStyle = themedColor(color);
     ctx.beginPath();
     if (n.sc?.shape === 'diamond') { const d = r * 1.25; ctx.moveTo(n.x, n.y - d); ctx.lineTo(n.x + d, n.y); ctx.lineTo(n.x, n.y + d); ctx.lineTo(n.x - d, n.y); ctx.closePath(); }
     else ctx.arc(n.x, n.y, r, 0, 2 * Math.PI);
@@ -635,9 +664,12 @@ function draw(dt = 16.67) {
     const activeNode = !G.idle && (n.level < 2 || !!n.sc);
     if (r * G.k >= (activeNode ? 6 : 8) && !G.sc?.axes) {  // 산점도 점엔 아이콘·테두리 없음  // 큰 노드엔 테두리 + 종류 아이콘
       const ring = n === G.focusNode || n === hv || (n.sc && n === G.sc?.sel);
-      ctx.lineWidth = (ring ? 3 : 1.5) / G.k; ctx.strokeStyle = ring ? '#30332f' : '#fff'; ctx.stroke();
+      ctx.lineWidth = (ring ? 3 : 1.5) / G.k;
+      ctx.strokeStyle = ring ? canvasColors.ink : nodeColors.has(color) ? color : '#fff';
+      ctx.stroke();
       if (r * G.k >= (activeNode ? 7.5 : 10)) {
-        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = color === COLOR.proj && nodeColors.has(color) ? '#171717' : '#fff';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const brand = nodeBrand(n);
         const mark = brand?.mark || clientMark(n);
         const drewLogo = drawBrandPath(ctx, brand?.d, n.x, n.y, r * 1.1, brand?.stroke);
@@ -668,8 +700,8 @@ function draw(dt = 16.67) {
       ctx.globalAlpha = n.va; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
       const t = n.sc ? n.sc.label : n.label.length <= 20 ? n.label : n.label.slice(0, 19) + '…', fs = (n.level === 0 || n === hv ? 12 : 11) / G.k;
       ctx.font = `${n.level === 0 || n === hv ? 700 : 400} ${fs}px "Noto Sans KR",sans-serif`;
-      ctx.lineWidth = 3 / G.k; ctx.strokeStyle = 'rgba(254,254,253,.9)'; ctx.strokeText(t, n.x, n.y + r + 3 / G.k);
-      ctx.fillStyle = '#30332f'; ctx.fillText(t, n.x, n.y + r + 3 / G.k);
+      ctx.lineWidth = 3 / G.k; ctx.strokeStyle = canvasColors['label-halo']; ctx.strokeText(t, n.x, n.y + r + 3 / G.k);
+      ctx.fillStyle = canvasColors.ink; ctx.fillText(t, n.x, n.y + r + 3 / G.k);
     }
   }
 }
@@ -908,7 +940,7 @@ const pairsOf = graph => {
 const jitter = id => ((id.split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) % 1000) / 1000 - .5) * .36;
 // 축 상자 = 보이는 영역(챗봇에 가리지 않은 부분)을 꽉 채움. M: 모서리에서 축까지 (눈금·축 이름·범례·버튼 자리), pad: 축 선과 첫·끝 눈금 사이
 const SCAT = { M: { l: 52, r: 28, t: 64, b: 64 }, pad: 28,
-  all: 'rgba(150,155,163,.45)', hit: '#3aa776', rec: '#3d4249' };
+  all: 'rgba(150,155,163,.45)', hit: COLOR['scatter-hit'] };
 function scale(key, values, label, axisMap = AXES) {  // 지표 → 축: 등급은 칸 가운데에 점, 숫자는 0부터 step 단위. label: 질문 기준 스킬셋 이름
   const a = { ...axisMap[key], ...(label ? { label } : {}) };
   if (a.fixed) return { ...a, fmt: a.fmt ?? (v => v.toFixed(2)) };   // 조건별 점수 축: 0~1 고정
@@ -943,7 +975,7 @@ function showScatter(graph) {
     const jitX = !d?.rec && sx.jitter ? jitter(n.id) * (sx.jitAmp ?? 1) : 0;
     const jitY = !d?.rec && sy.jitter ? jitter(n.id + '.') * (sy.jitAmp ?? 1) : 0;
     return { id: n.id, type: 'person', label: n.label, x: X(vx + jitX), y: Y(vy + jitY), lab: !!d,
-      r: d ? (d.rec ? 9 : 7) : 4, fill: d ? (d.rec ? SCAT.rec : SCAT.hit) : SCAT.all, shape: d?.rec ? 'diamond' : null,
+      r: d ? (d.rec ? 9 : 7) : 4, fill: d ? SCAT.hit : SCAT.all, shape: d?.rec ? 'diamond' : null,
       badge: d?.rank ? String(d.rank) : undefined, bc: BADGE.rank, bt: '#3d3300',
       tip: `${sx.label} ${sx.fmt(vx)} · ${sy.label} ${sy.fmt(vy)}${tech && mOf(n).techProf ? ` · 숙련도 ${'하중상'[mOf(n).techProf - 1]}` : ''}`
         + `${d ? (d.rec ? ' · 추천' : ' · 검색 결과') : ''}${canInspect ? ' · 눌러서 관계 보기' : ''}` };
@@ -1014,16 +1046,17 @@ function drawAxes(ctx, a) {
   const { sx, sy, X, Y } = a, { L, R, T, B } = a.box, u = 1 / G.k;
   const seg = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
   ctx.save(); ctx.globalAlpha = 1; ctx.lineWidth = u;
-  ctx.strokeStyle = '#e4e6e9'; ctx.setLineDash([2 * u, 3 * u]);
+  ctx.strokeStyle = canvasColors['axis-grid']; ctx.setLineDash([2 * u, 3 * u]);
   sx.ticks.forEach(([v]) => seg(X(v), T, X(v), B)); sy.ticks.forEach(([v]) => seg(L, Y(v), R, Y(v)));
   if (a.mean) {
-    ctx.strokeStyle = '#a2a7ad'; ctx.setLineDash([6 * u, 4 * u]);  // 전체 평균
+    ctx.strokeStyle = canvasColors['axis-mean']; ctx.setLineDash([6 * u, 4 * u]);  // 전체 평균
     seg(X(a.mean[0]), T, X(a.mean[0]), B); seg(L, Y(a.mean[1]), R, Y(a.mean[1]));
   }
   ctx.setLineDash([]);
-  ctx.strokeStyle = '#cdd0d4'; ctx.lineWidth = 2 * u; seg(L, T, L, B); seg(L, B, R, B);
-  if (a.rec) { ctx.strokeStyle = hexA(SCAT.hit, .7); ctx.lineWidth = 1.5 * u; seg(L, Y(a.rec[1]), X(a.rec[0]), Y(a.rec[1])); seg(X(a.rec[0]), Y(a.rec[1]), X(a.rec[0]), B); }
-  ctx.font = `${12 * u}px "Noto Sans KR",sans-serif`; ctx.fillStyle = '#8a8f95';
+  ctx.strokeStyle = canvasColors['axis-line']; ctx.lineWidth = 2 * u; seg(L, T, L, B); seg(L, B, R, B);
+  const hitColor = themedColor(SCAT.hit);
+  if (a.rec) { ctx.strokeStyle = hexA(hitColor, .7); ctx.lineWidth = 1.5 * u; seg(L, Y(a.rec[1]), X(a.rec[0]), Y(a.rec[1])); seg(X(a.rec[0]), Y(a.rec[1]), X(a.rec[0]), B); }
+  ctx.font = `${12 * u}px "Noto Sans KR",sans-serif`; ctx.fillStyle = canvasColors['tick-ink'];
   ctx.textAlign = 'center'; ctx.textBaseline = 'top'; sx.ticks.forEach(([v, t]) => ctx.fillText(t, X(v), B + 8 * u));
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; sy.ticks.forEach(([v, t]) => ctx.fillText(t, L - 10 * u, Y(v)));
   if (a.mean) { ctx.textAlign = 'left'; ctx.fillText('평균', X(a.mean[0]) + 4 * u, T + 6 * u); }
@@ -1031,7 +1064,7 @@ function drawAxes(ctx, a) {
     const pill = (t, x, y) => {
       ctx.font = `700 ${12 * u}px "Noto Sans KR",sans-serif`;
       const w = Math.max(22 * u, ctx.measureText(t).width + 12 * u), h = 20 * u;
-      ctx.fillStyle = SCAT.hit; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fill();
+      ctx.fillStyle = hitColor; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y + .5 * u);
     };
     const at = (s, v, f) => f(s.jitter ? Math.round(v) : v);  // 정수 단계(흩뜨림)는 칸 가운데, 연속값은 실제 자리
@@ -1039,21 +1072,22 @@ function drawAxes(ctx, a) {
     pill(sx.fmt(raw[0]), at(sx, a.rec[0], X), B + 15 * u);
     pill(sy.fmt(raw[1]), L - 22 * u, at(sy, a.rec[1], Y));
   }
-  ctx.font = `500 ${13 * u}px "Noto Sans KR",sans-serif`; ctx.fillStyle = '#6b7076'; ctx.textBaseline = 'bottom';
+  ctx.font = `500 ${13 * u}px "Noto Sans KR",sans-serif`; ctx.fillStyle = canvasColors['tool-ink']; ctx.textBaseline = 'bottom';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(sy.label, L - 40 * u, T - 22 * u);
   ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(sx.label, R, B + 34 * u);
   // 범례: 왼쪽 아래 (눈금 아래 한 줄). 오른쪽은 x축 이름
   let x = L - 40 * u + 5 * u; const y = B + 44 * u;
   ctx.font = `${12 * u}px "Noto Sans KR",sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const recommendation = canvasColors['scatter-recommendation'];
   const legendItems = a.lockGraph
-    ? [[a.grayLabel || '비교 구성원', SCAT.all], ['대상', SCAT.rec, 1]]
-    : [['검색 결과', SCAT.hit], [a.grayLabel || '전체 구성원', SCAT.all], ['추천', SCAT.rec, 1]];
+    ? [[a.grayLabel || '비교 구성원', SCAT.all], ['대상', recommendation, 1]]
+    : [['검색 결과', hitColor], [a.grayLabel || '전체 구성원', SCAT.all], ['추천', recommendation, 1]];
   for (const [t, c, dia] of legendItems) {
     ctx.fillStyle = c; ctx.beginPath();
     if (dia) { const d = 5 * u; ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath(); }
     else ctx.arc(x, y, 4.5 * u, 0, 2 * Math.PI);
     ctx.fill(); x += 10 * u;
-    ctx.fillStyle = '#6b7076'; ctx.fillText(t, x, y); x += ctx.measureText(t).width + 18 * u;
+    ctx.fillStyle = canvasColors['tool-ink']; ctx.fillText(t, x, y); x += ctx.measureText(t).width + 18 * u;
   }
   ctx.restore();
 }

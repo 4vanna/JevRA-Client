@@ -10,6 +10,7 @@
 
 /* Figma 최종시안 · 00 디자인 시스템 */
 :root {
+  color-scheme: light;
   --primary: #141414;   /* 주요 행동 */
   --ink:     #161616;   /* 기본 글자 */
   --mute:    #6b6a66;
@@ -22,14 +23,25 @@
   --hr:      #ffc34d;   /* HR 확인 */
   --bad:     #d92d20;
   --shadow-color: rgb(0 0 0 / 18%);
+  --workspace-chrome: var(--bg);
+  --workspace-panel: var(--card);
+  --brand-mark-filter: brightness(0);
+  --theme-thumb: var(--card);
+  --menu-ink: #161616;
+  --highlight-ink: #161616;
+  --highlight-muted: #6b6a66;
+  --chip-ink: var(--ink);
+  --backdrop: rgb(0 0 0 / 23%);
 
   /* 공통 표면·글자·상태 */
   --primary-hover: #2a2a2a;
   --done-bg: #e7f6ec;
   --done-ink: #1a7f37;
+  --done-text: var(--done-ink);
   --review-bg: #fff1db;
   --review-ink: #b45309;
   --bad-bg: #fde8e7;
+  --bad-bg-ink: #b42318;
   --pending-dot: #f59e0b;
   --selected-bg: #fff6d6;
   --row-hover: #fafafa;
@@ -57,12 +69,15 @@
   --stage-running-ink: #373737;
   --stage-failed-bg: #fdecea;
   --stage-failed-ink: #c62828;
+  --stage-failed-text: var(--stage-failed-ink);
   --profile-status-ink: #4b4b4b;
   --login-ink: #3d3c39;
   --login-line: #e2e1dd;
   --login-field-bg: #f7f7f6;
   --login-placeholder: #a8a7a1;
   --login-primary: #0b0b0b;
+  --login-focus: var(--login-primary);
+  --login-hover: #2a2a2a;
   --graph-bg: #fefefd;
   --recommendation: #16a34a;
   --recommendation-line: #86c79a;
@@ -76,6 +91,8 @@
   --tile-ink: #1f2328;
   --tile-tooltip-muted: #c9ced6;
   --tile-subtitle: #3d4148;
+  --tile-tint: #fff;
+  --graph-tag-color-weight: 100%;
   --chat-notice-ink: #78350f;
   --change-added: #2ea854;
   --change-deleted: #e04d4d;
@@ -120,6 +137,78 @@
   --r-ctl:   6px;
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --primary: #ededed;
+  --ink: #ededed;
+  --mute: #b0b0b0;
+  --bg: #161616;
+  --card: #242424;
+  --line: #414141;
+  --auto: #2c2c2c;
+  --recheck: #353535;
+  --bad: #ff8a83;
+  --shadow-color: rgb(0 0 0 / 55%);
+  --workspace-chrome: #000;
+  --workspace-panel: #1c1c1c;
+  --brand-mark-filter: brightness(0) invert(1);
+  --theme-thumb: #535353;
+  --backdrop: rgb(0 0 0 / 65%);
+
+  --primary-hover: #d2d2d2;
+  --done-text: #8bda9f;
+  --row-hover: #292929;
+  --surface-soft: #282828;
+  --surface-raised: #2c2c2c;
+  --line-hover: #747474;
+
+  --description-ink: #d6d6d6;
+  --review-description-ink: #c9c9c9;
+  --secondary-ink: #c4c4c4;
+  --quiet-ink: #a4a4a4;
+  --stage-running-bg: var(--recheck);
+  --stage-running-ink: #d9d9d9;
+  --stage-failed-text: var(--bad);
+  --profile-status-ink: #d0d0d0;
+  --login-ink: #cfcfcf;
+  --login-line: var(--line);
+  --login-field-bg: var(--bg);
+  --login-placeholder: #a7a7a7;
+  --login-focus: var(--primary);
+  --login-hover: #141414;
+  --graph-bg: var(--workspace-panel);
+  --recommendation: #75d699;
+  --recommendation-line: #57946e;
+  --recommendation-ring: #264130;
+  --recommendation-closed-line: #747a75;
+  --level-low: var(--bad);
+  --evidence-hover: #20382a;
+  --score-bar: #81adff;
+  --tile-ink: #f1f1f1;
+  --tile-subtitle: #dfdfdf;
+  --tile-tint: var(--card);
+  --graph-tag-color-weight: 38%;
+  --chat-notice-ink: #ffbf79;
+  --detail-ink: #d0d0d0;
+  --label-ink: #bcbcbc;
+  --line-subtle: #303030;
+  --detail-muted: #a6a6a6;
+  --scroll-thumb: #686868;
+  --scroll-thumb-hover: #888;
+  --control-ink: var(--ink);
+  --form-submitted-ink: var(--done-text);
+  --form-error-ink: var(--bad);
+  --form-muted: var(--detail-muted);
+  --form-label-ink: var(--label-ink);
+  --form-readonly-ink: var(--mute);
+  --form-link: #a2c1ff;
+  --form-reveal-ink: var(--label-ink);
+  --form-locked-control: #383838;
+  --form-locked-ink: var(--detail-muted);
+  --form-waiting-bg: var(--recheck);
+  --form-disabled-bg: var(--auto);
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 
 body {
@@ -131,6 +220,9 @@ body {
 }
 
 button, input, select, textarea { font: inherit; color: inherit; }
+
+.brand-mark { display: block; flex-shrink: 0; object-fit: contain; filter: var(--brand-mark-filter); }
+:where(:root[data-theme="dark"] input, :root[data-theme="dark"] textarea)::placeholder { color: var(--mute); }
 
 /* 사용자 워터마크 (components/Watermark.tsx): 모든 화면 위, 클릭·선택은 아래로 지나간다 */
 .watermark { position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; user-select: none; }
@@ -187,16 +279,16 @@ textarea.input { height: auto; min-height: 72px; padding: 8px 12px; resize: vert
 /* 상태 칩 */
 .chip {
   display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px;
-  border-radius: 4px; font-size: 11px; font-weight: 500; white-space: nowrap; background: var(--auto);
+  border-radius: 4px; font-size: 11px; font-weight: 500; white-space: nowrap; background: var(--auto); color: var(--chip-ink);
 }
 .chip-done    { background: var(--done-bg); color: var(--done-ink); }
 .chip-review { background: var(--review-bg); color: var(--review-ink); }
-.chip-failed   { background: var(--bad-bg); color: var(--bad); }
-.chip-hr      { background: var(--hr); color: var(--ink); }
+.chip-failed   { background: var(--bad-bg); color: var(--bad-bg-ink); }
+.chip-hr      { background: var(--hr); color: var(--highlight-ink); }
 
 /* 상태 점 */
 .dot::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: middle; background: var(--pending-dot); }
-.dot-done::before { background: var(--done-ink); }
+.dot-done::before { background: var(--done-text); }
 
 /* 아이콘 (Flaticon UIcons) */
 .fi { display: inline-flex; line-height: 1; }
@@ -219,7 +311,7 @@ textarea.input { height: auto; min-height: 72px; padding: 8px 12px; resize: vert
 .window-bar {
   position: relative;
   height: var(--window-bar-height);
-  background: var(--bg);
+  background: var(--workspace-chrome);
   -webkit-app-region: drag;
 }
 

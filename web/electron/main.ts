@@ -7,6 +7,10 @@ const DEV_URL = process.env.VITE_DEV_SERVER_URL
 const logo = path.join(app.getAppPath(), DEV_URL ? 'public/app-icon.png' : 'dist/app-icon.png')
 const backgroundColor = '#f5f5f5'
 const isMac = process.platform === 'darwin'
+const titleBar = {
+  light: { color: backgroundColor, symbolColor: '#161616', height: 36 },
+  dark: { color: '#000000', symbolColor: '#ededed', height: 36 },
+}
 // Slack 로그인은 기본 브라우저로 연다. 로그인을 마치면 브라우저 → 서버 중계 페이지(/auth/slack/callback) → jevra://auth/slack/callback 으로
 // 앱에 돌아온다 (#123, JevRA-Server #179). Slack 은 콜백으로 https 만 받아서 jevra:// 를 직접 등록할 수 없다.
 const SLACK_AUTHORIZE = 'https://slack.com/openid/connect/authorize?'
@@ -104,11 +108,12 @@ function createWindow() {
       trafficLightPosition: { x: 12, y: 11 },
     } : {
       icon: logo,
-      titleBarOverlay: { color: backgroundColor, symbolColor: '#161616', height: 36 },
+      titleBarOverlay: titleBar.light,
     }),
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
+      ...(isMac ? {} : { preload: path.join(app.getAppPath(), 'dist-electron/window-theme.cjs') }),
       // 배포 앱에서는 개발자 도구를 열 수 없다 (#106)
       devTools: !!DEV_URL,
     },
@@ -117,6 +122,13 @@ function createWindow() {
   mainWindow = win
   win.on('closed', () => { if (mainWindow === win) mainWindow = null })
   win.webContents.on('did-finish-load', flushLinks)
+  if (!isMac) {
+    win.webContents.ipc.on('jevra:theme', (event, theme: unknown) => {
+      if (event.senderFrame === win.webContents.mainFrame && (theme === 'light' || theme === 'dark')) {
+        win.setTitleBarOverlay(titleBar[theme])
+      }
+    })
+  }
 
   if (!DEV_URL) lockDown(win)
 

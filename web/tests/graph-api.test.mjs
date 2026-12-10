@@ -11,6 +11,8 @@ function iframe() {
   const messages = []
   const listeners = new Map()
   const frames = []
+  const mediaListeners = new Map()
+  let dark = false
   const parent = { postMessage: data => messages.push(data) }
   const context2d = new Proxy({ measureText: text => ({ width: text.length * 7 }) }, {
     get: (target, key) => target[key] ?? (() => {}),
@@ -26,7 +28,15 @@ function iframe() {
   const context = vm.createContext({
     parent, devicePixelRatio: 1, performance, setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1, clearInterval() {},
     ResizeObserver: class { observe() {} },
-    getComputedStyle: () => ({ getPropertyValue: () => '#112233' }),
+    getComputedStyle: () => ({
+      getPropertyValue: name => {
+        if (name === '--graph-node-proj-dark') return dark ? '#ffffff' : ''
+        if (name.endsWith('-dark')) return ''
+        if (name === '--graph-node-proj') return '#3f3f3f'
+        return name === '--scatter-recommendation' && dark ? '#eeeeee' : '#112233'
+      },
+    }),
+    matchMedia: () => ({ addEventListener: (type, listener) => mediaListeners.set(type, listener) }),
     addEventListener: (type, listener) => listeners.set(type, listener),
     requestAnimationFrame: listener => frames.push(listener),
     document: {
@@ -46,6 +56,7 @@ function iframe() {
     send: (data, source = parent) => listeners.get('message')({ source, data }),
     read: expression => JSON.parse(evaluate(`JSON.stringify(${expression})`)),
     draw: () => frames.shift()(),
+    setDark() { dark = true; mediaListeners.get('change')() },
   }
 }
 
@@ -70,6 +81,10 @@ test('iframe loads only packaged renderer scripts and becomes ready after parent
   a.draw()
   assert.deepEqual(a.read('G.nodes.map(n => n.id)'), ['E01', 'E02', 'P01'])
   assert.deepEqual(a.read('G.adj.E01.map(n => n.id)'), ['P01'])
+  assert.equal(a.read('themedColor(nodeColor(G.byId.P01))'), '#3f3f3f')
+  a.setDark()
+  a.draw()
+  assert.equal(a.read('themedColor(nodeColor(G.byId.P01))'), '#ffffff')
 })
 
 test('server results, computed scatter metrics, relations and stale sequence handling work independently', () => {
@@ -94,6 +109,10 @@ test('server results, computed scatter metrics, relations and stale sequence han
   assert.deepEqual(a.read('G.sc.axes.recRaw'), [4, 2])
   assert.deepEqual(a.read('G.sc.axes.mean'), [6, 3])
   assert.equal(a.read('G.byId.E02.hidden'), true)
+  assert.equal(a.read('nodeColor(G.byId.E01)'), '#112233')
+  a.setDark()
+  a.draw()
+  assert.equal(a.read('nodeColor(G.byId.E01)'), '#eeeeee')
   a.send({ type: 'search', seq: 1, q: '' })
   assert.equal(a.messages.at(-1).mode, 'scatter')
   a.send({ type: 'relations', seq: 3, center: 'E01', show: ['S01'],

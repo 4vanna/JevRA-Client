@@ -3,7 +3,7 @@
   padding: 18px; color: var(--ink); background: var(--card);
   border: 1px solid var(--line); border-radius: var(--r-card);
 }
-.dialog::backdrop { background: rgb(0 0 0 / 23%); }
+.dialog::backdrop { background: var(--backdrop); }
 .dialog h2 { margin: 0 0 18px; font-size: 20px; line-height: 29px; }
 
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }

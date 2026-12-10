@@ -7,13 +7,14 @@ import graphIcon from '../assets/figma/nav-graph.svg'
 import homeIcon from '../assets/figma/nav-home.svg'
 import evaluationIcon from '../assets/figma/nav-evaluation.svg'
 import entryIcon from '../assets/figma/nav-entry.svg'
-import logo from '../assets/logo.png'
+import logo from '../assets/login-logo.png'
 import { readSidebarClosed, saveSidebarClosed } from '../services/preferences'
 import { RevisionNotice } from './RevisionNotice'
 import { useRevisionNotices } from '../hooks/useRevisionNotices'
 import { Toast } from './Feedback'
 import { Icon } from './Icon'
 import { Menu, MenuButton } from './Menu'
+import { ThemeSwitch } from './ThemeSwitch'
 import styles from './Layout.module.css'
 
 type Item = { to: string; label: string; icon: string; end?: boolean; match?: (path: string) => boolean }
@@ -75,9 +76,10 @@ export function Layout() {
         <button type="button" className={styles.toggle} onClick={toggle} aria-expanded={!closed} aria-controls="sidebar" title={closed ? '사이드바 열기' : '사이드바 닫기'} aria-label={closed ? '사이드바 열기' : '사이드바 닫기'}>
           <Icon name="sidebar" size={18} />
         </button>
+        <ThemeSwitch />
       </div>
       <aside id="sidebar" className={styles.sidebar} inert={closed}>
-        <img className={styles.logo} src={logo} alt="JevRA" />
+        <img className={`${styles.logo} brand-mark`} src={logo} alt="JevRA" />
         <nav className={styles.nav}>
           {NAV[user.role].map(item => (
             <NavLink

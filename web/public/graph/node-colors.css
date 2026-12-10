@@ -13,4 +13,25 @@
   --graph-node-role: #b45309;
   --graph-node-time: #0891b2;
   --graph-node-team: #475569;
+  --graph-node-scatter-hit: #3aa776;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --graph-node-job-dark: #00a192;
+    --graph-node-tech-dark: #3683ff;
+    --graph-node-client-dark: #a45cf5;
+    --graph-node-proj-dark: #ffffff;
+    --graph-node-proj-active-dark: #d6800b;
+    --graph-node-person-dark: #1d9c54;
+    --graph-node-person-active-dark: #f05c40;
+    --graph-node-domain-dark: #d94390;
+    --graph-node-cgroup-dark: #8c51e3;
+    --graph-node-tkind-dark: #795bf1;
+    --graph-node-career-dark: #597fae;
+    --graph-node-role-dark: #be7238;
+    --graph-node-time-dark: #0091b2;
+    --graph-node-team-dark: #637aa9;
+    --graph-node-scatter-hit-dark: #168149;
+  }
 }

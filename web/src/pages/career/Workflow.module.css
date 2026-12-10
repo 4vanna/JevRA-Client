@@ -1,6 +1,7 @@
 .page { display: flex; flex-direction: column; min-height: 100%; gap: 18px; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .link { text-decoration: none; }
+:global(:root[data-theme="dark"]) .link img { filter: brightness(0); }
 .reviewLayout { display: grid; grid-template-columns: minmax(190px, 310fr) minmax(0, 970fr); gap: 12px; flex: 1; }
 .queue { display: flex; flex-direction: column; gap: 12px; }
 .queue button {
@@ -8,15 +9,16 @@
   border: 1px solid var(--line); border-radius: var(--r-card); padding: 10px;
   background: var(--auto); text-align: left;
 }
-.queue button[aria-pressed="true"] { background: var(--queue-selected); }
+.queue button[aria-pressed="true"] { background: var(--queue-selected); color: var(--highlight-ink); }
 .queue small { grid-column: 1 / -1; color: var(--mute); }
+.queue button[aria-pressed="true"] small { color: var(--highlight-muted); }
 .review { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .reviewBody { background: var(--auto); border: 1px solid var(--line); border-radius: var(--r-card); padding: 14px; flex: 1; }
 .field { display: grid; gap: 5px; font-size: 12px; }
 .field textarea { min-height: 64px; }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .actions :global(.small) { align-self: center; }
-.reasonNote { margin: 0; padding: 8px 10px; border-radius: var(--r-ctl); font-size: 12px; background: var(--change-level-bg); }
+.reasonNote { margin: 0; padding: 8px 10px; border-radius: var(--r-ctl); font-size: 12px; background: var(--change-level-bg); color: var(--highlight-ink); }
 .modalForm { display: grid; gap: 12px; }
 .modalForm textarea { min-height: 96px; }
 .modalDesc { margin: 0; font-size: 13px; color: var(--description-ink); }

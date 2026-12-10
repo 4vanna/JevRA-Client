@@ -1,9 +1,13 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { isElectron } from './domain/desktop'
+import { initializeTheme } from './services/preferences'
 import '@flaticon/flaticon-uicons/css/regular/rounded.css'
 import './index.css'
 import App from './App.tsx'
+
+initializeTheme()
+
 const desktop = isElectron()
 if (desktop) {
   const isMac = navigator.userAgent.includes('Macintosh')
