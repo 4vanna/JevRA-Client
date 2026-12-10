@@ -181,8 +181,10 @@ app.whenReady().then(() => {
   if (!DEV_URL) {
     serveDist()
     setAppMenu()
+  } else {
+    // 개발 모드는 기본 Electron 번들로 실행되므로 Dock 아이콘을 직접 지정한다. 배포 앱은 번들 icon.icns(web/build/icon.png)를 그대로 쓴다.
+    app.dock?.setIcon(logo)
   }
-  app.dock?.setIcon(logo)
   createWindow()
 })
 
