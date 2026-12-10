@@ -1,3 +1,4 @@
+import { sourceRowCells } from './sourceRowCells'
 import { loadMember } from '../mock'
 import type { FileItem, MemberResult, SourceRow } from '../types'
 import { addUploadedFile, readProfileFiles, retryProfileFile } from '../mock/profileFiles'
@@ -70,7 +71,7 @@ export async function getFileExtraction(fileId: string): Promise<{ file: Profile
       apiFetch<{ items: FileDecision[] }>(`${path}/decisions`)])   // page·size 없으면 전체
     return { file, markdown: null, decisions: decisions.items,
       rows: rows.map(row => ({ rowId: row.sourceRowId, line: row.line,
-        cells: Object.fromEntries(Object.entries(row.cells ?? {}).map(([key, value]) => [key, value == null ? '' : String(value)])) })) }
+        cells: sourceRowCells(row.cells) })) }
   }
   const legacy = await loadMember(file.memberId)
   // 구성원 ID가 같아도 다른 버전 파일의 결과를 보여 주지 않는다.

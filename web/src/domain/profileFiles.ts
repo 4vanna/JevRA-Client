@@ -1,4 +1,5 @@
 import type { Processing, StageStatus } from './career'
+import { selectPageRow, slicePage } from './listPage'
 import type { SourceRow } from '../types'
 
 /** 화면용 로컬 모델. 서버 DTO는 API 연결 단계에서 변환한다. */
@@ -48,11 +49,9 @@ export function fileSummary(files: ProfileFile[]) {
 }
 export function selectFilePage(files: ProfileFile[], source: FileSource | '', page: number, selectedId: string | null, pageSize = 8) {
   const filtered = files.filter(file => !source || file.source === source)
-  const pages = Math.max(1, Math.ceil(filtered.length / pageSize))
-  const currentPage = Math.max(1, Math.min(pages, page))
-  const items = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+  const { items, pages, page: currentPage } = slicePage(filtered, Math.max(1, page), pageSize)
   // 다른 필터·페이지의 선택을 상세에 남기지 않는다. 없는 ID도 첫 행으로 복구한다.
-  return { items, pages, page: currentPage, total: filtered.length, selected: items.find(item => item.id === selectedId) ?? items[0] ?? null }
+  return { items, pages, page: currentPage, total: filtered.length, selected: selectPageRow(items, selectedId) ?? null }
 }
 export const fileContext = (fileId: string) => new URLSearchParams({ fileId }).toString()
 export const processingStages = (processing: Processing): FileStage[] =>

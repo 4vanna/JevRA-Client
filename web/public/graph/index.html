@@ -663,6 +663,8 @@ function useCore(core) {
   G.core = core; G.dust = G.nodes.filter(n => !set.has(n));
   for (const k of ['charge', 'collide', 'x', 'y', 'radial']) sim.force(k).initialize(core, sim.randomSource());
 }
+const NEIGHBOR_ORDER = ['proj', 'person', 'tkind', 'tech', 'client', 'domain', 'job', 'role', 'team'];
+const compareNeighborType = (a, b) => (NEIGHBOR_ORDER.indexOf(a.type) + 1 || 99) - (NEIGHBOR_ORDER.indexOf(b.type) + 1 || 99);
 function magnetize(query) {
   clearScenario(); G.bandR = null;
   const { nodes, links, adj, w, h } = G;
@@ -694,9 +696,8 @@ function magnetize(query) {
     // 카드의 숫자와 화면이 같도록, 참여중 구성원 숨김 설정과 상관없이 보여 줌
     // 종류끼리 모이게: 이웃을 종류 순서로 원 위에 차례로 놓고, 종류가 바뀌는 곳은 한 칸 비움
     if (shown) {
-      const ORDER = ['proj', 'person', 'tkind', 'tech', 'client', 'domain', 'job', 'role', 'team'];
       const list = [...shown].map(id => G.byId[id]).filter(x => x && x.level > 1)
-        .sort((a, b) => (ORDER.indexOf(a.type) + 1 || 99) - (ORDER.indexOf(b.type) + 1 || 99) || a.label.localeCompare(b.label));
+        .sort((a, b) => compareNeighborType(a, b) || a.label.localeCompare(b.label));
       // 반지름은 아래 선 길이(spread)와 같은 식: 둘이 다르면 서로 당기며 떨림
       const slots = list.length + new Set(list.map(x => x.type)).size, R = Math.max(130, list.length * 80 / (2 * Math.PI));
       let slot = 0;
@@ -1190,6 +1191,16 @@ const BADGE = { rank: '#facc15', expand: '#30332f' };
 // 응답 graph(nodes · edges)를 동심원으로: 조건은 가운데, 결과(사람)는 안쪽 고리, 펼친 정보는 바깥 고리에서 이어진 사람 쪽 방향
 // 고리 반지름은 노드 사이가 최소 GAP px 이 되게 (이름표가 겹치지 않게). 선은 관계 종류 색, 사람 단위로 강조
 const GAP = 150;
+function resultNode(d, pos, { main, pin, r }) {
+  const maxLen = d.role === 'expand' ? 14 : 16;
+  const label = d.label.length > maxLen ? d.label.slice(0, maxLen - 1) + '…' : d.label;
+  return {
+    id: d.id, type: d.type, label, x: pos[d.id][0], y: pos[d.id][1],
+    main, pin, r,
+    tip: d.tip || `${d.label.length > maxLen ? d.label + ' · ' : ''}${(KIND[d.type] || ['관계'])[0]}${d.role === 'condition' ? ' · 조건' : d.role === 'expand' ? ' · 펼친 정보' : ''}`,
+    badge: d.rank ? String(d.rank) : d.badge || undefined, bc: d.rank ? BADGE.rank : BADGE.expand, bt: d.rank ? '#3d3300' : undefined,
+  };
+}
 function showResult(graph) {
   const type = Object.fromEntries(graph.nodes.map(n => [n.id, n.type]));
   const people = graph.nodes.filter(n => n.role === 'result');
@@ -1199,9 +1210,8 @@ function showResult(graph) {
   if (people.length === 1) {
     // 결과 구성원이 1명일 때는 그 사람을 중심(0,0)에 두고 조건·펼친 노드를 종류별로 한 고리에 모아 일반 노드 탐색과 같은 모양·배율로 보여 준다
     const center = people[0];
-    const ORDER = ['proj', 'person', 'tkind', 'tech', 'client', 'domain', 'job', 'role', 'team'];
     const others = graph.nodes.filter(n => n !== center).sort((a, b) =>
-      (ORDER.indexOf(a.type) + 1 || 99) - (ORDER.indexOf(b.type) + 1 || 99)
+      compareNeighborType(a, b)
       || (a.role === 'condition' ? 0 : 1) - (b.role === 'condition' ? 0 : 1)
       || a.label.localeCompare(b.label));
     pos[center.id] = [0, 0];
@@ -1215,16 +1225,8 @@ function showResult(graph) {
       pos[d.id] = [r * Math.cos(a), r * Math.sin(a)];
     });
     sc = graph.nodes.map(d => {
-      const maxLen = d.role === 'expand' ? 14 : 16;
-      const label = d.label.length > maxLen ? d.label.slice(0, maxLen - 1) + '…' : d.label;
       const isCenter = d === center;
-      return {
-        id: d.id, type: d.type, label, x: pos[d.id][0], y: pos[d.id][1],
-        main: isCenter, pin: isCenter,
-        r: isCenter ? 22 : d.role === 'condition' ? 15 : 12,
-        tip: d.tip || `${d.label.length > maxLen ? d.label + ' · ' : ''}${(KIND[d.type] || ['관계'])[0]}${d.role === 'condition' ? ' · 조건' : d.role === 'expand' ? ' · 펼친 정보' : ''}`,
-        badge: d.rank ? String(d.rank) : d.badge || undefined, bc: d.rank ? BADGE.rank : BADGE.expand, bt: d.rank ? '#3d3300' : undefined,
-      };
+      return resultNode(d, pos, { main: isCenter, pin: isCenter, r: isCenter ? 22 : d.role === 'condition' ? 15 : 12 });
     });
   } else {
     // 사람 고리 순서: 펼친 정보를 많이 공유하는 사람끼리 이웃하게 (선이 고리를 가로지르지 않게). 순위는 배지로 보임
@@ -1263,18 +1265,11 @@ function showResult(graph) {
       if (!R) list.forEach(d => delete ang[d.id]);  // 가운데 노드는 방향이 없음 (바깥 고리를 고르게)
     });
     const singleCenter = rings[0]?.length === 1 ? rings[0][0] : null;
-    sc = graph.nodes.map(d => {
-      const maxLen = d.role === 'expand' ? 14 : 16;
-      const label = d.label.length > maxLen ? d.label.slice(0, maxLen - 1) + '…' : d.label;
-      return {
-        id: d.id, type: d.type, label, x: pos[d.id][0], y: pos[d.id][1],
-        main: d.role === 'condition' || d === singleCenter,
-        pin: d === singleCenter,
-        r: d === singleCenter ? 22 : d.role === 'condition' ? 18 : d.role === 'result' ? 14 : 12,
-        tip: d.tip || `${d.label.length > maxLen ? d.label + ' · ' : ''}${(KIND[d.type] || ['관계'])[0]}${d.role === 'condition' ? ' · 조건' : d.role === 'expand' ? ' · 펼친 정보' : ''}`,
-        badge: d.rank ? String(d.rank) : d.badge || undefined, bc: d.rank ? BADGE.rank : BADGE.expand, bt: d.rank ? '#3d3300' : undefined,
-      };
-    });
+    sc = graph.nodes.map(d => resultNode(d, pos, {
+      main: d.role === 'condition' || d === singleCenter,
+      pin: d === singleCenter,
+      r: d === singleCenter ? 22 : d.role === 'condition' ? 18 : d.role === 'result' ? 14 : 12,
+    }));
   }
   const links = graph.edges.map(e => {
     const [a, b] = [type[e.source], type[e.target]], rel = REL[a < b ? a + '-' + b : b + '-' + a] || ['관계', '#94a3b8'];
@@ -1467,10 +1462,15 @@ function drawAxes(ctx, a) {
   }
   ctx.restore();
 }
+function clearGraphSearch() {
+  G.focusNode = null;
+  q.value = '';
+  magnetize('');
+}
 function chat(req) {
   const r = API.chat(req);
   if (r.type === 'query' && r.graph.nodes.length) showResult(r.graph);
-  else if (r.type === 'query') { G.focusNode = null; q.value = ''; magnetize(''); }  // 집계·결과 없음: 그래프는 대기 화면
+  else if (r.type === 'query') clearGraphSearch();  // 집계·결과 없음: 그래프는 대기 화면
   parent.postMessage({ type: 'reply', reply: r }, '*');  // r.type(query·clarify·notice)이 메시지 type 을 덮지 않게 감쌈
 }
 // 서버에서 불러온 관계(노드를 누를 때)를 배경 그래프에 더함. 이미 있는 노드·선은 그대로
@@ -1518,7 +1518,7 @@ addEventListener('message', e => {
   }
   if (t === 'relations') return addRelations(e.data);
   // local: 서버 챗봇 응답의 그래프 (부모 GraphPage 가 services/chat.ts 로 받아 넘김)
-  if (t === 'result') { if (e.data.graph.nodes.length) showGraphView(e.data.graph); else { endScatter(); G.focusNode = null; q.value = ''; magnetize(''); } return; }
+  if (t === 'result') { if (e.data.graph.nodes.length) showGraphView(e.data.graph); else { endScatter(); clearGraphSearch(); } return; }
   if (t === 'scenario') { endScatter(); return showScenario(e.data); }
   if (t !== 'search') return;
   endScatter();

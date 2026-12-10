@@ -210,7 +210,9 @@ npm run dist   # 빌드 후 web/release에 macOS dmg(현재 PC 아키텍처) 생
 - `--remote-debugging-port`·`--remote-debugging-pipe`로 실행하면 바로 종료합니다(`web/electron/main.ts`).
 - 소스맵은 만들지 않습니다.
 
-현재 macOS는 ad-hoc 서명(`identity: "-"`)이라 다른 PC에서 열면 Gatekeeper 경고가 뜨고, 앱 아이콘은 기본 Electron 아이콘입니다(512×512 이상 원본 필요). 정식 배포 전에 Apple Developer ID 서명·공증과 Windows 코드 서명 인증서를 넣어야 합니다.
+앱 아이콘은 `web/build/icon.png`(512×512 이상)를 macOS·Windows 공통으로 씁니다. 로고를 바꿀 때는 이 파일만 교체합니다.
+
+현재 macOS는 ad-hoc 서명(`identity: "-"`)이라 내려받은 앱을 처음 열면 "악성 코드가 없음을 확인할 수 없습니다" 경고가 뜹니다. **시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기**로 한 번 허용하면 됩니다. 정식 배포 전에 Apple Developer ID 서명·공증과 Windows 코드 서명 인증서를 넣어야 합니다.
 
 ### 딥링크 (`jevra://`)
 

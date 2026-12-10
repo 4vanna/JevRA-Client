@@ -511,6 +511,10 @@ export async function askChat(
 }
 
 // 안쪽 모양(Answer) → 화면 응답과 iframe 그래프
+function skillGroups(rows: string[][]): Map<string, string> {
+  return new Map(rows.flatMap(r => [[r[0], r[2]], [(r[1] ?? '').toLowerCase(), r[2]]]))
+}
+
 async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; graph: ChatGraph }> {
   const none: ChatGraph = { nodes: [], edges: [] }
   const names = a.names ?? {}, name = (id: string) => names[id] ?? id
@@ -527,7 +531,7 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
     const total = dist.totalEmployees
     const needSkillGroups = (dist.skills?.length ?? 0) > 0 && dist.skills!.some(x => !x.group)
     const kinds = needSkillGroups
-      ? new Map((await getStandards('skill').catch(() => [] as string[][])).flatMap(r => [[r[0], r[2]], [(r[1] ?? '').toLowerCase(), r[2]]]))
+      ? skillGroups(await getStandards('skill').catch(() => [] as string[][]))
       : new Map<string, string>()
     const aggregates = DIST_META
       .map(meta => {
@@ -761,7 +765,7 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
   }
 
   if (view === 'aggregate') {   // 레거시 폴백(서버가 distribution을 안 준 경우)
-    const kinds = new Map((await getStandards('skill').catch(() => [] as string[][])).flatMap(r => [[r[0], r[2]], [(r[1] ?? '').toLowerCase(), r[2]]]))
+    const kinds = skillGroups(await getStandards('skill').catch(() => [] as string[][]))
     reply.total = details.length
     reply.aggregates = (review ? expand : [expand[0] ?? 'tech']).map(kind => {
       const count = new Map<string, { label: string; n: number }>()

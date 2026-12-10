@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useBlocker, useNavigate, useSearchParams } from 'react-router-dom'
+import { formatCareerDay } from '../../domain/careerDates'
 import { sections, type Section } from '../../config/careerFields'
 import { type Category } from '../../config/standards'
 import { useAuth } from '../../contexts/AuthContext'
@@ -47,9 +48,6 @@ const fieldPath = (entries: CareerDraft['entries'], { group, entryId, field }: C
   const index = (entries[group] ?? []).findIndex(row => row.id === entryId)
   return [areas.find(area => area.id === areaOf(group))?.title, `${sections[group].item ?? sections[group].title} ${index + 1}`, field].join(' › ')
 }
-// 팀장 제출 목록과 같은 'MM.DD' 형식
-const shortDate = (value: string) => new Intl.DateTimeFormat('ko-KR', { month: '2-digit', day: '2-digit' }).format(new Date(value)).replace(/\.$/, '').replace(/\. /g, '.')
-
 const downloadFile = (text: string, name: string) => {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
   const anchor = document.createElement('a')
@@ -239,7 +237,7 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
     <h1 className="page-title">경력 입력</h1>
     <div className={`${styles.templateBar} ${locked ? styles.lockBar : ''}`}>
       {locked
-        ? <div role="status"><strong>승인 대기 중{current.createdAt ? ` · ${shortDate(current.createdAt)} 제출` : ''}</strong><p>승인 대기 중인 제출이 있어요. 팀장이 HR 전송하거나 보완 요청하기 전까지는 수정·제출할 수 없어요.</p></div>
+        ? <div role="status"><strong>승인 대기 중{current.createdAt ? ` · ${formatCareerDay(current.createdAt)} 제출` : ''}</strong><p>승인 대기 중인 제출이 있어요. 팀장이 HR 전송하거나 보완 요청하기 전까지는 수정·제출할 수 없어요.</p></div>
         : <div><strong>경력 템플릿 (.md)</strong><p>기존 경력이 있으면 최신 경력으로 채워져 있어요. 바로 고치거나, 내려받은 md를 고쳐 다시 올려도 돼요.</p></div>}
       <div className={styles.actions}>
         <button type="button" className="btn" disabled={!!busy || locked} onClick={() => void download()}>템플릿 내려받기</button>
@@ -250,7 +248,7 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
         <input ref={fileInput} type="file" accept=".md,text/markdown" hidden onChange={pickFile} />
       </div>
     </div>
-    {locked && <div className={`${styles.notice} ${styles.submitted}`}>{current.createdAt ? `${shortDate(current.createdAt)}에 제출한` : '제출한'} 내용이에요 · 팀장이 처리하면 다시 고칠 수 있어요</div>}
+    {locked && <div className={`${styles.notice} ${styles.submitted}`}>{current.createdAt ? `${formatCareerDay(current.createdAt)}에 제출한` : '제출한'} 내용이에요 · 팀장이 처리하면 다시 고칠 수 있어요</div>}
     {revision && <div className={styles.warning}>보완 요청 · {revisionReasonOf(revision) || '제출 내용을 보완해 주세요.'}{revision.kind === 'file' && !hasCareerRows(submissionEntries(revision)) && <p>이전 제출 파일: {revision.name} · 기존 파일 내용이 없어 템플릿 업로드 또는 직접 작성이 필요해요.</p>}</div>}
     {message && <div id={formMessageId} role={message.kind === 'error' ? 'alert' : 'status'} className={`${styles.notice} ${styles[message.kind]}`}>{message.text}</div>}
     <div className={styles.workspace}>

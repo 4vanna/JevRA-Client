@@ -1,9 +1,9 @@
+import { careerStorageKey } from './careerStorageKeys'
 import './resetLegacySamples'
 import { readRows } from './standards'
 import { groups, type CareerEntries, type Section } from '../config/careerFields'
 import { hasCareerRows, isApplied, stageKeys, statusOf, submissionEntries, type CareerStatus, type Processing, type StageStatus, type Submission, type CareerDraft, type CareerRecord } from '../domain/career'
 
-const storageKey = (userId: string) => `jevra.career.direct.${userId}`
 const statuses: CareerStatus[] = ['pending', 'revision', 'approved']
 // 승인 상태와 처리 상태를 나누기 전에 저장된 값. 읽을 때 승인 완료 + 처리 단계로 바꾼다.
 const legacyStatuses = ['graph-error', 'applied']
@@ -67,7 +67,7 @@ function toDraft(value: unknown): CareerDraft {
 }
 
 function readStored(userId: string): Stored {
-  const raw = localStorage.getItem(storageKey(userId))
+  const raw = localStorage.getItem(careerStorageKey(userId))
   if (raw === null) return {}
   let stored: unknown
   try { stored = JSON.parse(raw) } catch { throw new CareerStorageError() }
@@ -118,7 +118,7 @@ function storeCareer(userId: string, entries: CareerEntries, submissions: Submis
   const previous = readStored(userId)
   const nextDraft = draft === undefined ? previous.draft : draft
   const nextRegistered = registered ?? readCareer(userId).registered
-  localStorage.setItem(storageKey(userId), JSON.stringify({ version: 1, entries, submissions, registered: nextRegistered, ...(nextDraft ? { draft: nextDraft } : {}) }))
+  localStorage.setItem(careerStorageKey(userId), JSON.stringify({ version: 1, entries, submissions, registered: nextRegistered, ...(nextDraft ? { draft: nextDraft } : {}) }))
 }
 
 export function readCareerDraft(userId: string): CareerDraft | null {
@@ -212,7 +212,7 @@ export function sendToHr(userId: string, id: string, levelReason: string) {
 
 /** 다른 창에서 이 사용자의 경력 데이터가 바뀌면 알린다. storage 이벤트는 값을 바꾼 창에는 오지 않는다. */
 export function onCareerChange(userId: string, listener: () => void): () => void {
-  const handle = (event: StorageEvent) => { if (event.key === storageKey(userId)) listener() }
+  const handle = (event: StorageEvent) => { if (event.key === careerStorageKey(userId)) listener() }
   window.addEventListener('storage', handle)
   return () => window.removeEventListener('storage', handle)
 }

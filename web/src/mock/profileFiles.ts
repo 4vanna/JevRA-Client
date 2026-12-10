@@ -1,8 +1,9 @@
+import { CAREER_STORAGE_PREFIX } from './careerStorageKeys'
 import { mockAccounts, directoryAccountIds } from './accounts'
 import { readCareer, updateProcessing } from './career'
 import { mockFiles, mockReviewItems } from './index'
 import { restoreReviews } from './reviews'
-import { careerTemplate } from '../domain/careerTemplate'
+import { careerTemplate, careerTemplateCells, isCareerTemplateDivider } from '../domain/careerTemplate'
 import { processingStages, fileState, canRetryFile, type ProfileFile } from '../domain/profileFiles'
 import { statusOf, submissionEntries, type Processing } from '../domain/career'
 import type { SourceRow } from '../types'
@@ -32,13 +33,12 @@ function readBulk(): StoredProfileFile[] {
 export function markdownRows(markdown: string, fileId: string): SourceRow[] {
   let fields: string[] = []
   let header = true
-  const decode = (text: string) => text.replace(/<br\s*\/?>/gi, '\n').replace(/&#124;/g, '|').replace(/&amp;/g, '&')
   return markdown.split(/\r?\n/).flatMap((raw, index) => {
     const line = raw.trim()
     if (!line.startsWith('|') || !line.endsWith('|')) { header = true; return [] }
-    const cells = line.slice(1, -1).split('|').map(cell => decode(cell.trim()))
+    const cells = careerTemplateCells(line)
     if (header) { fields = cells; header = false; return [] }
-    if (cells.every(cell => /^:?-{3,}:?$/.test(cell)) || !cells.some(Boolean)) return []
+    if (isCareerTemplateDivider(cells) || !cells.some(Boolean)) return []
     return [{ rowId: `${fileId}:${index + 1}`, line: index + 1, cells: Object.fromEntries(fields.map((field, i) => [field, cells[i] ?? ''])) }]
   })
 }
@@ -48,7 +48,7 @@ export function readProfileFiles(): ProfileFile[] {
   const ids = new Set(Object.keys(mockAccounts))
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i)
-    if (key?.startsWith('jevra.career.direct.')) ids.add(key.slice('jevra.career.direct.'.length))
+    if (key?.startsWith(CAREER_STORAGE_PREFIX)) ids.add(key.slice(CAREER_STORAGE_PREFIX.length))
   }
   const directory: { id: string; name: string }[] = JSON.parse(localStorage.getItem('jevra.hr.directory') ?? '[]')
   const submissions: ProfileFile[] = [...ids].flatMap(userId => {

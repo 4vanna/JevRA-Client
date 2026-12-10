@@ -1,3 +1,4 @@
+import { sourceRowCells } from './sourceRowCells'
 import { mockReviewItems, mockReviewDetails, loadMember } from '../mock'
 import { restoreReviews, saveReview } from '../mock/reviews'
 import { completeReviewedFiles } from '../mock/profileFiles'
@@ -52,8 +53,6 @@ const mentionRows = new WeakMap<ReviewDetail, Map<string, SourceRow>>()
 
 const candidatesOf = (suggestions: Suggestion[] | null | undefined): StandardCandidate[] =>
   (suggestions ?? []).map(item => ({ standardId: item.standardId, name: item.name, score: item.probability ?? 0, attrs: {} }))
-const cellsOf = (cells: Record<string, unknown> | null | undefined) =>
-  Object.fromEntries(Object.entries(cells ?? {}).map(([key, value]) => [key, value == null ? '' : String(value)]))
 
 /** 1순위 후보와 확정된 표준으로 화면 상태를 정한다. 1순위와 다르게 연결했으면 '수정 연결'이다. */
 function screenStatus(done: 'pending' | 'linked' | 'excluded', top: Suggestion | undefined, linkedId: string | null): ReviewItem['status'] {
@@ -78,9 +77,9 @@ function fromCluster(cluster: ServerCluster): ReviewDetail {
     createdAt: cluster.resolvedAt ?? '', reviewedAt: cluster.resolvedAt, version: cluster.version,
     candidates: candidatesOf(suggestions), reason: first?.reason ?? '', history: [],
     context: { fileId: first?.fileId ?? '', fileName: first?.fileId ?? '', previousRow: null, nextRow: null,
-      row: { rowId: first?.sourceRowId ?? '', line: first?.line ?? 0, cells: cellsOf(first?.sourceRowCells) } },
+      row: { rowId: first?.sourceRowId ?? '', line: first?.line ?? 0, cells: sourceRowCells(first?.sourceRowCells) } },
   }
-  mentionRows.set(detail, new Map(mentions.map(item => [item.decisionId, { rowId: item.sourceRowId, line: item.line, cells: cellsOf(item.sourceRowCells) }])))
+  mentionRows.set(detail, new Map(mentions.map(item => [item.decisionId, { rowId: item.sourceRowId, line: item.line, cells: sourceRowCells(item.sourceRowCells) }])))
   return detail
 }
 
@@ -102,7 +101,7 @@ function fromDecision(decision: ServerDecision): ReviewDetail {
     sources: [{ fileId: decision.fileId, line, rowId, decisionId: decision.decisionId }],
     createdAt: decision.createdAt, reviewedAt: reviewed ? decision.createdAt : null,
     candidates: candidatesOf(decision.suggestions), reason: decision.reason ?? '', history: [],
-    context: { fileId: decision.fileId, fileName: decision.fileId, previousRow: null, nextRow: null, row: { rowId, line, cells: cellsOf(row?.cells) } },
+    context: { fileId: decision.fileId, fileName: decision.fileId, previousRow: null, nextRow: null, row: { rowId, line, cells: sourceRowCells(row?.cells) } },
   }
 }
 
@@ -142,6 +141,9 @@ export async function getReview(id: string): Promise<ReviewDetail | null> {
   }
 }
 
+const decisionSource = (item: ServerDecision): SourceRef =>
+  ({ fileId: item.fileId, line: item.line ?? 0, rowId: item.sourceRowId ?? '', decisionId: item.decisionId })
+
 /**
  * 경력 파일 하나의 검토 결과. 팀장도 보는 읽기 화면이라 HR 전용인 묶음 API를 쓰지 않고 그 파일의 판정만으로 만든다.
  * 같은 묶음의 판정은 한 줄로 모으고, 이 파일에서 나온 횟수·행을 보여 준다.
@@ -157,7 +159,7 @@ async function serverFileReviews(fileId: string): Promise<ReviewItem[]> {
     // 판정이 끝난 행이 있으면 그 결과를, 아니면 검토 대기 행을 대표로 쓴다.
     const shown = decisions.find(item => item.status !== 'REVIEW_REQUIRED') ?? decisions[0]
     return { ...fromDecision(shown), id, occurrenceCount: decisions.length, memberIds: [...new Set(decisions.map(item => item.employeeId))],
-      sources: decisions.map(item => ({ fileId: item.fileId, line: item.line ?? 0, rowId: item.sourceRowId ?? '', decisionId: item.decisionId })) }
+      sources: decisions.map(decisionSource) }
   })
 }
 
@@ -240,7 +242,7 @@ function serverHistory(decisions: ServerDecision[]): ReviewHistoryEntry[] {
     const [first] = items
     const top = first.suggestions?.[0]
     const action: ReviewHistory['action'] = first.status === 'EXCLUDED' ? 'excluded' : first.standardId && first.standardId !== top?.standardId ? 'modified' : 'approved'
-    const sources: SourceRef[] = items.map(item => ({ fileId: item.fileId, line: item.line ?? 0, rowId: item.sourceRowId ?? '', decisionId: item.decisionId }))
+    const sources = items.map(decisionSource)
     return {
       key, reviewId: first.reviewClusterId ? `c:${first.reviewClusterId}` : `d:${first.decisionId}`, originalText: first.rawText,
       entityType: ENTITY[first.entityType], action, actor: first.actorUserName ?? '', at: first.createdAt, note: first.reason ?? '',
