@@ -1,0 +1,7 @@
+.dialog {
+  width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px);
+  padding: 18px; color: var(--ink); background: var(--card);
+  border: 1px solid var(--line); border-radius: var(--r-card);
+}
+.dialog::backdrop { background: rgb(0 0 0 / 23%); }
+.dialog h2 { margin: 0 0 18px; font-size: 20px; line-height: 29px; }

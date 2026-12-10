@@ -1,0 +1,402 @@
+[
+ {
+  "name": "SK",
+  "group": "SK그룹",
+  "abbr": "SK"
+ },
+ {
+  "name": "SK텔레콤",
+  "group": "SK그룹",
+  "abbr": "SKT"
+ },
+ {
+  "name": "SK브로드밴드",
+  "group": "SK그룹",
+  "abbr": "SKB"
+ },
+ {
+  "name": "SK하이닉스",
+  "group": "SK그룹",
+  "abbr": "SK hynix"
+ },
+ {
+  "name": "SK이노베이션",
+  "group": "SK그룹",
+  "abbr": null
+ },
+ {
+  "name": "SK플래닛",
+  "group": "SK그룹",
+  "abbr": null
+ },
+ {
+  "name": "SK스퀘어",
+  "group": "SK그룹",
+  "abbr": null
+ },
+ {
+  "name": "SK가스",
+  "group": "SK그룹",
+  "abbr": null
+ },
+ {
+  "name": "네이버",
+  "group": "네이버",
+  "abbr": "NAVER"
+ },
+ {
+  "name": "네이버클라우드",
+  "group": "네이버",
+  "abbr": null
+ },
+ {
+  "name": "카카오",
+  "group": "카카오",
+  "abbr": null
+ },
+ {
+  "name": "카카오페이",
+  "group": "카카오",
+  "abbr": null
+ },
+ {
+  "name": "카카오뱅크",
+  "group": "카카오",
+  "abbr": null
+ },
+ {
+  "name": "국민연금공단",
+  "group": null,
+  "abbr": "NPS"
+ },
+ {
+  "name": "국민건강보험공단",
+  "group": null,
+  "abbr": "NHIS"
+ },
+ {
+  "name": "건강보험심사평가원",
+  "group": null,
+  "abbr": "HIRA"
+ },
+ {
+  "name": "한국도로공사",
+  "group": null,
+  "abbr": "EX"
+ },
+ {
+  "name": "한국철도공사",
+  "group": null,
+  "abbr": "KORAIL"
+ },
+ {
+  "name": "한국토지주택공사",
+  "group": null,
+  "abbr": "LH"
+ },
+ {
+  "name": "경신",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "유라코퍼레이션",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "성우하이텍",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "에스엘",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "주성엔지니어링",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "유진테크",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "피에스케이",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "한미반도체",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "고영테크놀러지",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "파크시스템스",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "코스맥스",
+  "group": "코스맥스그룹",
+  "abbr": null
+ },
+ {
+  "name": "한국콜마",
+  "group": "콜마그룹",
+  "abbr": null
+ },
+ {
+  "name": "서울특별시",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "부산광역시",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "대전광역시",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "경기도",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "제주특별자치도",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "근로복지공단",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "한국산업인력공단",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "한국산업안전보건공단",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "한국장애인고용공단",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "한국고용정보원",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "한국장학재단",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "한국교육학술정보원",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "한국교육과정평가원",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "한국연구재단",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "한국환경공단",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "한국환경산업기술원",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "국립공원공단",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "모두투어",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "노랑풍선",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "참좋은여행",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "동방",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "선광",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "태웅로직스",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "메가스터디교육",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "디지털대성",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "크레버스",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "예스24",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "NEW",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "쇼박스",
+  "group": "오리온그룹",
+  "abbr": null
+ },
+ {
+  "name": "세스코",
+  "group": null,
+  "abbr": "CESCO"
+ },
+ {
+  "name": "한국철도시설공단",
+  "group": null,
+  "abbr": "KR"
+ },
+ {
+  "name": "대구광역시지하철건설본부",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "한국투자증권",
+  "group": "한국투자금융그룹",
+  "abbr": null
+ },
+ {
+  "name": "신한은행",
+  "group": "신한금융그룹",
+  "abbr": null
+ },
+ {
+  "name": "SK텔링크",
+  "group": "SK그룹",
+  "abbr": null
+ },
+ {
+  "name": "로엔엔터테인먼트",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "한국HP",
+  "group": null,
+  "abbr": "HP"
+ },
+ {
+  "name": "이마트",
+  "group": "신세계그룹",
+  "abbr": null
+ },
+ {
+  "name": "SK커뮤니케이션즈",
+  "group": "SK그룹",
+  "abbr": null
+ },
+ {
+  "name": "SK테크엑스",
+  "group": "SK그룹",
+  "abbr": null
+ },
+ {
+  "name": "국방부",
+  "group": null,
+  "abbr": "MND"
+ },
+ {
+  "name": "농심",
+  "group": "농심그룹",
+  "abbr": null
+ },
+ {
+  "name": "KT",
+  "group": "KT그룹",
+  "abbr": "KT"
+ },
+ {
+  "name": "아이센트",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "인천교통공사",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "한국전력공사",
+  "group": null,
+  "abbr": "KEPCO"
+ },
+ {
+  "name": "현대해상",
+  "group": null,
+  "abbr": null
+ },
+ {
+  "name": "LG화학",
+  "group": "LG그룹",
+  "abbr": null
+ },
+ {
+  "name": "SK AX",
+  "group": "SK그룹",
+  "abbr": "SK AX"
+ }
+]

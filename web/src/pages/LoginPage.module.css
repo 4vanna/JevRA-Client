@@ -1,0 +1,88 @@
+/* motion_template/로그인화면.html 기준 */
+.wrap {
+  display: grid;
+  min-height: calc(100dvh - var(--window-bar-height));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 556px);
+  background: var(--bg);
+  overflow-x: clip; /* 오른쪽에서 들어오는 카드가 가로 스크롤을 만들지 않게 */
+}
+.stage { position: relative; background: var(--bg); overflow: hidden; }
+
+.canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; animation: fade 1.2s ease both; }
+@keyframes fade { from { opacity: 0; } }
+/* macOS 앱: 로그인 화면엔 작업 화면의 상단 바가 없어 창 끌기 영역이 신호등 옆 60px뿐이라, 위쪽 한 줄을 끌기 영역으로.
+   Windows 는 전역 .window-bar(36px)가 이미 전체 폭 끌기 영역 */
+.drag { display: none; position: fixed; inset: 0 0 auto 0; z-index: 1; height: 36px; -webkit-app-region: drag; }
+:global(:root[data-desktop="mac"]) .drag { display: block; }
+.replay {
+  -webkit-app-region: no-drag;
+  position: absolute; right: 16px; top: 16px; z-index: 2;
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  background: none; border: 0; color: var(--ink); opacity: .55; cursor: pointer;
+}
+.replay:hover { opacity: 1; }
+
+.form {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: var(--panel-space) var(--panel-space) var(--panel-space) 0;
+  padding: 40px clamp(24px, 5vw, 64px) 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  background: var(--card);
+}
+.panels { display: grid; min-width: 0; }
+.panels > .form { grid-area: 1 / 1; will-change: transform, opacity; }
+/* 카드는 오른쪽에서 들어온다. keyframe은 transform만 써야 말 애니메이션으로 바쁜 메인 스레드 대신 GPU에서 돈다 */
+.enter { z-index: 1; animation: enter .6s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes enter { from { transform: translateX(calc(100% + var(--panel-space))); } }
+@media (prefers-reduced-motion: reduce) {
+  .canvas, .enter { animation: none; }
+}
+
+.formContent { margin-block: auto; }
+.heading { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -.025em; line-height: 1.2; }
+.heading img { width: 36px; height: 54px; flex-shrink: 0; object-fit: contain; }
+.sub { color: #3d3c39; font-size: 15px; margin: 10px 0 36px; }
+
+.field { margin-bottom: 18px; }
+.field label { display: block; font-size: 13px; color: #3d3c39; margin-bottom: 6px; font-weight: 500; }
+.field input {
+  width: 100%; height: 46px; padding: 0 14px; border-radius: 8px; outline: none;
+  border: 1px solid #e2e1dd; background: #f7f7f6; transition: border-color .15s, background .15s;
+}
+.field input::placeholder { color: #a8a7a1; font-weight: 400; }
+.field input:focus { border-color: #0b0b0b; background: #fff; }
+.field input.invalid { border-color: var(--bad); }
+
+.btn { height: 48px; width: 100%; border-radius: 999px; font-weight: 700; font-size: 15px; transition: transform .12s, background .15s; }
+.btn:active { transform: scale(.985); }
+.pri { background: #0b0b0b; color: #fff; border: 0; margin-top: 6px; }
+.pri:hover { background: #2a2a2a; }
+.or { display: flex; align-items: center; gap: 12px; margin: 20px 0 12px; color: var(--mute); font-size: 12px; }
+.or::before, .or::after { content: ''; flex: 1; border-top: 1px solid #e2e1dd; }
+/* Sign in with Slack: Slack 공식 버튼 가이드 기본 테마 (흰 배경·검은 글자·#DDDDDD 테두리, 높이 48px, 16px Lato bold, 로고 20px·간격 12px,
+   모서리 4px~버튼 높이, 다른 로그인 버튼과 같은 크기). 문구는 항상 "Sign in with Slack" */
+.slack {
+  display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; height: 48px;
+  border: 1px solid #ddd; border-radius: 24px; background: #fff; color: #000;
+  font: 700 16px Lato, 'Pretendard Variable', Pretendard, -apple-system, sans-serif; cursor: pointer; transition: transform .12s, box-shadow .15s;
+}
+.slack svg { width: 20px; height: 20px; flex-shrink: 0; }
+.slack:hover { box-shadow: 0 1px 4px rgb(0 0 0 / .12); }
+.slack:active { transform: scale(.985); }
+.slack:disabled { opacity: .6; cursor: default; }
+.slackHint { margin: 8px 0 0; color: var(--mute); font-size: 12px; line-height: 18px; }
+
+.foot {
+  display: grid; gap: 2px; margin-top: 24px;
+  text-align: center; color: var(--mute); font-size: 10px; line-height: 15px;
+}
+.credits { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 8px; }
+
+@media (max-width: 980px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); }
+  .stage { min-height: clamp(200px, 40dvh, 380px); }
+  .form { margin: 0 var(--panel-space) var(--panel-space); padding: 32px 20px 16px; }
+}

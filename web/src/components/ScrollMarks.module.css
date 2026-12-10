@@ -1,0 +1,16 @@
+/*
+ * 표시를 그리는 스크롤 상자의 세로 스크롤바 (Figma 08-1: 막대 #b8b8b8, 트랙 #f0f0f0).
+ * 표시(.rail)가 이 12px 자리에 겹쳐 그려지므로, ScrollMarks를 쓰는 스크롤 상자는 이 클래스를 composes 한다.
+ */
+.scroller { overflow-x: hidden; overflow-y: auto; }
+.scroller::-webkit-scrollbar { width: 12px; }
+.scroller::-webkit-scrollbar-track { background: #f0f0f0; border: 3px solid var(--card, #fff); border-radius: 6px; }
+.scroller::-webkit-scrollbar-thumb { background: #b8b8b8; border: 3px solid transparent; border-radius: 6px; background-clip: padding-box; }
+.scroller::-webkit-scrollbar-thumb:hover { background-color: #9a9a9a; }
+@supports not selector(::-webkit-scrollbar) { .scroller { scrollbar-width: thin; scrollbar-color: #b8b8b8 #f0f0f0; } }
+
+/* 스크롤바 옆 위치 표시: 감싼 요소(position: relative)의 오른쪽 12px 스크롤바 자리 */
+.rail { position: absolute; top: 1px; right: 1px; bottom: 1px; width: 12px; pointer-events: none; }
+.mark { position: absolute; right: 0; display: flex; width: 12px; height: 3px; padding: 0; border: 0; border-radius: 1px; pointer-events: auto; cursor: pointer; overflow: hidden; }
+/* 여러 색이면 나란히 나눠 그린다 (한 줄이 조건 여러 개의 근거일 때) */
+.mark > i { flex: 1; }

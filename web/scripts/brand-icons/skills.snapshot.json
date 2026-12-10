@@ -1,0 +1,2122 @@
+[
+ {
+  "name": "Java",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "Python",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "JavaScript",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "TypeScript",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "C",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "C++",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "C#",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "Go",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "Rust",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "Kotlin",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "Swift",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "Dart",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "Ruby",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "PHP",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "Scala",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "R",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "Julia",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "Perl",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "Lua",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "Objective-C",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "Groovy",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "Visual Basic .NET",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "COBOL",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "ABAP",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "SQL",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "PL/SQL",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "Transact-SQL",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "Bash",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "PowerShell",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "HTML",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "CSS",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Sass",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "React",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Vue.js",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Angular",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Next.js",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Nuxt",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Svelte",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "SvelteKit",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "jQuery",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Redux",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Zustand",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Pinia",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "TanStack Query",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "React Router",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Bootstrap",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Tailwind CSS",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Material UI",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Ant Design",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "D3.js",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Apache ECharts",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Chart.js",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "AG Grid",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Android SDK",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Jetpack Compose",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Android Jetpack",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "UIKit",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "SwiftUI",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Flutter",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "React Native",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": ".NET MAUI",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Electron",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Qt",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "WPF",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Windows Forms",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Nexacro",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "XPlatform",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "WebSquare5",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "eXBuilder6",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "Spring Framework",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Spring Boot",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Spring MVC",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Spring Security",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Spring Batch",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Spring Cloud",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Spring Data JPA",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Hibernate ORM",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "MyBatis",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Jakarta EE",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Apache Struts",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Quarkus",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Micronaut",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "전자정부 표준프레임워크",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Node.js",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Deno",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Bun",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": ".NET",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Express",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "NestJS",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Fastify",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Django",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Flask",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "FastAPI",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "ASP.NET Core",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Ruby on Rails",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Laravel",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Gin",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Echo",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Ktor",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "GraphQL",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "gRPC",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Protocol Buffers",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "OpenAPI",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Oracle Database",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "PostgreSQL",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "MySQL",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "MariaDB",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Microsoft SQL Server",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "IBM Db2",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Tibero",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "SAP HANA",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "SQLite",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "CockroachDB",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Amazon Aurora",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Amazon RDS",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Azure SQL Database",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Google Cloud SQL",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Altibase",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "CUBRID",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "MongoDB",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Redis",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Valkey",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Memcached",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Apache Cassandra",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Apache HBase",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Amazon DynamoDB",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Azure Cosmos DB",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Couchbase",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "etcd",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Elasticsearch",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "OpenSearch",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Apache Solr",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Neo4j",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "pgvector",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Milvus",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Qdrant",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Weaviate",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Chroma",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Pinecone",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "InfluxDB",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "TimescaleDB",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "ClickHouse",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "DuckDB",
+  "kind": "데이터베이스·검색"
+ },
+ {
+  "name": "Apache Hadoop",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "HDFS",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Apache Spark",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "PySpark",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Apache Flink",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Apache Hive",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Trino",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Presto",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Apache Iceberg",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Delta Lake",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Apache Hudi",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Apache Airflow",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Apache NiFi",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Kafka Connect",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Debezium",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Logstash",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Fluentd",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Fluent Bit",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "dbt Core",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Apache Sqoop",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Informatica PowerCenter",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Pentaho Data Integration",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Snowflake",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Google BigQuery",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Amazon Redshift",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Azure Synapse Analytics",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Databricks",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Microsoft Fabric",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Tableau",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Microsoft Power BI",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Apache Superset",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Metabase",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Looker",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "SAS",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "IBM SPSS Statistics",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "NumPy",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "pandas",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Polars",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "SciPy",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Matplotlib",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Seaborn",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "Plotly",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "JupyterLab",
+  "kind": "데이터 엔지니어링·분석"
+ },
+ {
+  "name": "PyTorch",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "TensorFlow",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Keras",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "scikit-learn",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "XGBoost",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "LightGBM",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "CatBoost",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "ONNX",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "ONNX Runtime",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "TensorRT",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "OpenVINO",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "NVIDIA Triton Inference Server",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "vLLM",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "llama.cpp",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Ollama",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "CUDA",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "cuDNN",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Hugging Face Transformers",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Sentence Transformers",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "LangChain",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "LangGraph",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "LlamaIndex",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Haystack",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Semantic Kernel",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "DSPy",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "PEFT",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "TRL",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "FAISS",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "MLflow",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Kubeflow",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "DVC",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Weights & Biases",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "BentoML",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "KServe",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Feast",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Ray",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Langfuse",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Ragas",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "OpenCV",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "spaCy",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "NLTK",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "KoNLPy",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "MeCab",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Tesseract OCR",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Whisper",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Amazon SageMaker AI",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Amazon Bedrock",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Azure AI Search",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Google Vertex AI",
+  "kind": "AI·머신러닝"
+ },
+ {
+  "name": "Amazon Web Services",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Microsoft Azure",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Google Cloud",
+  "kind": "클라우드"
+ },
+ {
+  "name": "NAVER Cloud Platform",
+  "kind": "클라우드"
+ },
+ {
+  "name": "NHN Cloud",
+  "kind": "클라우드"
+ },
+ {
+  "name": "KT Cloud",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Oracle Cloud Infrastructure",
+  "kind": "클라우드"
+ },
+ {
+  "name": "OpenStack",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Cloud Foundry",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Amazon EC2",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Amazon S3",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Amazon EKS",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Amazon ECS",
+  "kind": "클라우드"
+ },
+ {
+  "name": "AWS Lambda",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Amazon API Gateway",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Amazon CloudFront",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Amazon Route 53",
+  "kind": "클라우드"
+ },
+ {
+  "name": "AWS IAM",
+  "kind": "클라우드"
+ },
+ {
+  "name": "AWS KMS",
+  "kind": "클라우드"
+ },
+ {
+  "name": "AWS Glue",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Amazon Athena",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Amazon EMR",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Azure Virtual Machines",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Azure Blob Storage",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Azure Kubernetes Service",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Azure Functions",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Azure App Service",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Azure Data Factory",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Azure Key Vault",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Google Compute Engine",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Google Cloud Storage",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Google Kubernetes Engine",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Google Cloud Run",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Google Cloud Pub/Sub",
+  "kind": "클라우드"
+ },
+ {
+  "name": "Linux",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "Ubuntu",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "Debian",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "Red Hat Enterprise Linux",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "Rocky Linux",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "AlmaLinux",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "CentOS",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "SUSE Linux Enterprise Server",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "Windows Server",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "AIX",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "HP-UX",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "Solaris",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "Docker",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "Podman",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "containerd",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "Kubernetes",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "Red Hat OpenShift",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "Helm",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "Kustomize",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "Rancher",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "VMware vSphere",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "KVM",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "Proxmox VE",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "Hyper-V",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "Vagrant",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "Ceph",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "MinIO",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "GlusterFS",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "NFS",
+  "kind": "운영체제·인프라·가상화"
+ },
+ {
+  "name": "Git",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Apache Subversion",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "GitHub Actions",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "GitLab CI/CD",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Jenkins",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Azure Pipelines",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Tekton",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Argo CD",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Argo Rollouts",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Flux",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Spinnaker",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Terraform",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "OpenTofu",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Pulumi",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "AWS CloudFormation",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Ansible",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Puppet",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Chef",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Salt",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Apache Maven",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Gradle",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Ant",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "npm",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Yarn",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "pnpm",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "pip",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Poetry",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "uv",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "NuGet",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Vite",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "webpack",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Babel",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "Nexus Repository",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "JFrog Artifactory",
+  "kind": "DevOps·빌드·배포"
+ },
+ {
+  "name": "TCP/IP",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "HTTP",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "DNS",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "TLS",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "IPsec",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "OpenVPN",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "WireGuard",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Istio",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Linkerd",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Envoy",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "HAProxy",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "F5 BIG-IP",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Cisco IOS",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Juniper Junos OS",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "OAuth 2.0",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "OpenID Connect",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "SAML",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "LDAP",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Kerberos",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Keycloak",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Microsoft Entra ID",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Active Directory Domain Services",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "HashiCorp Vault",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Open Policy Agent",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Certbot",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "OpenSSL",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Wireshark",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Nmap",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Burp Suite",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "OWASP ZAP",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Trivy",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Snyk",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Aqua Security",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Falco",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Wazuh",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Suricata",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Snort",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "ModSecurity",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Fortinet FortiGate",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Palo Alto PAN-OS",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "AhnLab V3",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "AhnLab EPP",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "JUnit",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "TestNG",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Mockito",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "pytest",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "unittest",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Jest",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Vitest",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Mocha",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Chai",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "NUnit",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "xUnit.net",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Testcontainers",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "WireMock",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Selenium",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Playwright",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Cypress",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Appium",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Postman",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "REST Assured",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Apache JMeter",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "k6",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Gatling",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Locust",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Karate",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "SonarQube",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "ESLint",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Prettier",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Checkstyle",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "PMD",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "SpotBugs",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Ruff",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "mypy",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Black",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "JaCoCo",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Istanbul",
+  "kind": "테스트·품질"
+ },
+ {
+  "name": "Prometheus",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Grafana",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Loki",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Tempo",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "OpenTelemetry",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Jaeger",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Zipkin",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Elastic APM",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Kibana",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Splunk",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Datadog",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "New Relic",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Dynatrace",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Sentry",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Zabbix",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Nagios",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Scouter",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Jennifer",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Amazon CloudWatch",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Azure Monitor",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Google Cloud Monitoring",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "Thanos",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "VictoriaMetrics",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "NGINX",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Apache HTTP Server",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Apache Tomcat",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Oracle WebLogic Server",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "IBM WebSphere Application Server",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "JBoss EAP",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "WildFly",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "JEUS",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "WebtoB",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Microsoft IIS",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Apache Kafka",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "RabbitMQ",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Apache ActiveMQ",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "IBM MQ",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Apache Pulsar",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "NATS",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Apache RocketMQ",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Apache Camel",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "MuleSoft Anypoint Platform",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "WSO2 API Manager",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Kong Gateway",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Tyk",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "SAP ERP",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "SAP S/4HANA",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "SAP BTP",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "SAP BW/4HANA",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "SAP Fiori",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Oracle E-Business Suite",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Oracle Fusion Cloud ERP",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Salesforce Sales Cloud",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Microsoft Dynamics 365",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "ServiceNow",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "UiPath",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Automation Anywhere",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Microsoft Power Automate",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Camunda",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Pega Platform",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Bizagi",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "JasperReports",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "SAP Crystal Reports",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "OZ Report",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "UBI Report",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Clip Report",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Apache POI",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "iText",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "Visual Studio Code",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "Visual Studio",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "IntelliJ IDEA",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "Eclipse IDE",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "Android Studio",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "Xcode",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "DBeaver",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "Oracle SQL Developer",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "DataGrip",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "GitHub",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "GitLab",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "Bitbucket",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "Jira",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "Confluence",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "Redmine",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "Figma",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "Swagger UI",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "Stoplight",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "SAP",
+  "kind": "기술 공급사·제품군"
+ },
+ {
+  "name": "Microsoft",
+  "kind": "기술 공급사·제품군"
+ },
+ {
+  "name": "Oracle",
+  "kind": "기술 공급사·제품군"
+ },
+ {
+  "name": "IBM",
+  "kind": "기술 공급사·제품군"
+ },
+ {
+  "name": "NVIDIA",
+  "kind": "기술 공급사·제품군"
+ },
+ {
+  "name": "Atlassian",
+  "kind": "기술 공급사·제품군"
+ },
+ {
+  "name": "JetBrains",
+  "kind": "기술 공급사·제품군"
+ },
+ {
+  "name": "AhnLab",
+  "kind": "기술 공급사·제품군"
+ },
+ {
+  "name": "Fortinet",
+  "kind": "기술 공급사·제품군"
+ },
+ {
+  "name": "Palo Alto Networks",
+  "kind": "기술 공급사·제품군"
+ },
+ {
+  "name": "VMware",
+  "kind": "기술 공급사·제품군"
+ },
+ {
+  "name": "Red Hat",
+  "kind": "기술 공급사·제품군"
+ },
+ {
+  "name": "HashiCorp",
+  "kind": "기술 공급사·제품군"
+ },
+ {
+  "name": "Salesforce",
+  "kind": "기술 공급사·제품군"
+ },
+ {
+  "name": "TmaxSoft",
+  "kind": "기술 공급사·제품군"
+ },
+ {
+  "name": "NMS",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "EMS",
+  "kind": "모니터링·관측"
+ },
+ {
+  "name": "LTE 망장비",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "WCDMA 망장비",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "광전송망",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "MSPP",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "CMTS",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Router",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Switch",
+  "kind": "네트워크·보안"
+ },
+ {
+  "name": "Nexcore",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Proframe",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "SKT 내부 Framework",
+  "kind": "백엔드·프레임워크"
+ },
+ {
+  "name": "Tango-PF",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "TMS",
+  "kind": "기업용 솔루션·미들웨어"
+ },
+ {
+  "name": "MiPlatform",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "X-Internet",
+  "kind": "프론트엔드·모바일"
+ },
+ {
+  "name": "PowerBuilder",
+  "kind": "개발·협업 도구"
+ },
+ {
+  "name": "Delphi",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "Visual Basic",
+  "kind": "프로그래밍 언어"
+ },
+ {
+  "name": "Pro*C",
+  "kind": "프로그래밍 언어"
+ }
+]

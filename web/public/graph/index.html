@@ -1,0 +1,1531 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PM 인재 매니징</title>
+<!-- 원본: final_front/talent.html (614b35d). JevRA 그래프 페이지에 iframe으로 임베드, 오프라인용 d3 로컬 -->
+<script>
+// 그래프 안의 입력은 부모 창으로 올라가지 않으므로 앱 자동 로그아웃(#107)에 사용 중이라고 직접 알린다 (src/services/autoLogout.ts ACTIVITY_EVENT)
+['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(type => addEventListener(type, () => {
+  try { parent.dispatchEvent(new Event('jevra:activity')) } catch { /* 앱 밖에서 따로 열었을 때 */ }
+}, { capture: true, passive: true }));
+</script>
+<script src="d3.min.js"></script>
+<script src="profiles.js"></script>
+<script src="graph-data.js"></script>
+<script src="brand-icons.js"></script>
+<script>
+// local: 앱(부모 GraphPage)이 서버(Neo4j)에서 받은 그래프가 있으면 그것으로 (services/graph.ts). 이 파일만 따로 열면 목업 그대로
+try { if (parent !== window && parent.__JEVRA_GRAPH__) { window.STD = parent.__JEVRA_GRAPH__; window.LIVE = true; } } catch (e) { console.error(e); }  // LIVE: 서버 그래프 (노드를 누르면 부모가 관계를 불러옴)
+</script>
+<script src="api.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0&display=block" rel="stylesheet">
+<style>
+  /* JevRA 토큰 (Figma 01 / JevRA · Ambient home) */
+  :root { --paper:#fefefd; --grid:#f2f2f0; --card:#fff; --ink:#30332f; --mute:#757b75; --line:#e9eae7;
+          --shadow:0 12px 40px rgba(51,43,33,.07); --fill:#f5f5f2;
+          --n-job:#0d9488; --n-skill:#2f6fed; --n-company:#7c3aed; --n-project:#3f3f3f; --n-project-active:#f59e0b; --n-person:#16a34a; --n-person-active:#ea580c; --n-domain:#db2777; --n-cgroup:#4c1d95; --n-tkind:#1e3a8a;
+          --acc:var(--n-skill); --ok:#16a34a; --bad:#dc2626; --warn:#d97706; --vio:var(--n-company); --teal:var(--n-job); }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Noto Sans KR",-apple-system,"Apple SD Gothic Neo",sans-serif; color:var(--ink); min-height:100vh;
+         background:linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px) var(--paper);
+         background-size:32px 32px; }
+  header { position:fixed; top:0; left:0; right:0; z-index:10; display:flex; align-items:center; gap:24px; padding:32px 32px 0 40px; pointer-events:none; }
+  header > * { pointer-events:auto; }
+  .brand { font:600 25px/1.4 Inter,sans-serif; color:var(--ink); text-decoration:none; margin-right:auto; }
+  .cmdbar, .ctrls { display:flex; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:99px; }
+  .cmdbar { gap:8px; padding:8px; box-shadow:var(--shadow); }
+  /* 돋보기 → 알약이 왼쪽으로 늘어나며 검색창이 열림 */
+  .cmdbar input { width:0; padding:0; border:0; background:none; outline:none; visibility:hidden;
+                  transition:width .35s cubic-bezier(.2,.8,.2,1), padding .35s cubic-bezier(.2,.8,.2,1), visibility .35s; }
+  .cmdbar input:hover, .cmdbar input:focus { background:none; box-shadow:none; }  /* 알약 자체가 입력창이라 포커스 링 없음 */
+  .cmdbar.open input { width:min(340px, calc(100vw - 640px)); padding:0 4px 0 16px; visibility:visible; }
+  .act { display:flex; padding:14px; border-radius:99px; background:none; color:var(--ink); }
+  .act:hover, .act.on { background:var(--grid); }
+  .act svg, .ctrls svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px; margin-bottom:16px; box-shadow:var(--shadow); }
+  /* 입력: 테두리 없이 옅은 면, 포커스 때만 떠오름 */
+  label { display:block; font-size:12px; color:var(--mute); margin:14px 0 6px; }
+  input, textarea, select { width:100%; padding:10px 12px; border:1px solid transparent; border-radius:12px; font:inherit; font-size:14px; color:var(--ink);
+    background:var(--fill); outline:none; transition:background .15s, border-color .15s, box-shadow .15s; }
+  input:hover, textarea:hover, select:hover { background:#efefeb; }
+  input:focus, textarea:focus, select:focus { background:var(--card); border-color:var(--line); box-shadow:0 0 0 4px rgba(48,51,47,.05); }
+  textarea { resize:none; }
+  select { appearance:none; padding-right:32px; cursor:pointer;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23757b75' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 12px center; }
+  button { padding:8px 16px; border:0; border-radius:99px; background:var(--ink); color:#fff; font:inherit; font-size:14px; cursor:pointer; }
+  button.ghost { background:var(--card); color:var(--ink); border:1px solid var(--line); }
+  button:disabled { opacity:.4; cursor:default; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
+  /* 직무 · 기술: 체크박스 대신 눌러서 켜는 타일/칩 */
+  .posgrid, .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .posgrid label, .chips label { margin:0; display:flex; gap:8px; align-items:center; padding:6px 12px; border-radius:99px; background:var(--fill);
+    color:var(--ink); font-size:13px; cursor:pointer; user-select:none; transition:background .15s, color .15s; }
+  .posgrid label:hover, .chips label:hover { background:#efefeb; }
+  .posgrid input[type=checkbox], .chips input { display:none; }
+  .posgrid label:has(:checked), .chips label:has(:checked) { background:var(--ink); color:#fff; }
+  .posgrid input[type=number] { display:none; width:40px; padding:0 4px; border-radius:99px; background:rgba(255,255,255,.16); color:#fff; text-align:center; font-size:12px; }
+  .posgrid label:has(:checked) input[type=number] { display:block; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { color:var(--mute); font-weight:500; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:99px; font-size:12px; background:#eef2ff; color:var(--acc); white-space:nowrap; }
+  .tag.busy { background:#fef3c7; color:var(--warn); }
+  .tag.done { background:#dcfce7; color:var(--ok); }
+  .tag.bad { background:#fee2e2; color:var(--bad); }
+  .tag.gray { background:#f3f4f6; color:var(--mute); }
+  .tag.vio { background:#ede9fe; color:var(--vio); }
+  /* SPA: 그래프 캔버스는 항상 배경, 탭은 오른쪽 패널(#app) 내용만 바꿈 */
+  #cy { position:fixed; inset:0; width:100%; height:100%; cursor:pointer; touch-action:none; }
+  /* 오른쪽 컨테이너는 하나: 테두리는 고정, 안쪽만 스크롤. 페이지 안의 .card는 구분선으로만 나뉜 섹션 */
+  #app { position:fixed; z-index:5; top:120px; right:32px; bottom:88px; width:var(--pw, 400px); padding:20px; overflow:auto; overscroll-behavior:contain;
+         background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow); transition:width .35s cubic-bezier(.2,.8,.2,1); }
+  #app { scrollbar-width:thin; scrollbar-color:#dcdcd7 transparent; }
+  body.nopanel #app { display:none; }
+  #app .card { margin:0; padding:0; border:0; border-radius:0; box-shadow:none; background:none; }
+  #app .card + .card { margin-top:20px; padding-top:20px; border-top:1px solid var(--line); }
+  #app h2 { font-size:18px; margin:0 0 4px; }
+  #app .tablewrap { overflow-x:auto; }
+  /* 하단 버튼 줄은 스크롤해도 컨테이너 바닥에 붙어 있음 */
+  .foot { position:sticky; bottom:-20px; z-index:2; display:flex; gap:8px; justify-content:flex-end; align-items:center; flex-wrap:wrap;
+          margin:16px -20px 0; padding:12px 20px 16px; background:linear-gradient(rgba(255,255,255,0), var(--card) 14px); }
+  /* 사람 아이콘 섹션의 단계 전환: 컨테이너 맨 위에 붙어 있음 */
+  .seg { position:sticky; top:-20px; z-index:2; display:flex; gap:4px; margin:-20px -20px 16px; padding:16px 20px 12px; background:var(--card); }
+  .seg a { padding:6px 14px; border-radius:99px; color:var(--mute); text-decoration:none; font-size:13px; background:var(--fill); }
+  .seg a.on { background:var(--ink); color:#fff; }
+  .legend { position:fixed; z-index:5; left:40px; bottom:44px; display:flex; gap:16px; flex-wrap:wrap; font-size:10px; line-height:1.5; color:var(--mute); }
+  .legend span { display:flex; align-items:center; gap:6px; }
+  .legend i { width:8px; height:8px; border-radius:50%; }
+  .legend i.line { width:14px; height:2px; border-radius:1px; }
+  .legend .ms { font:16px/1 "Material Symbols Rounded"; color:var(--mute); }
+  .legend .br { flex-basis:100%; height:0; }
+  #tip { position:fixed; z-index:6; pointer-events:none; padding:6px 10px; border-radius:8px; background:var(--ink); color:#fff; font-size:12px; max-width:min(360px, calc(100vw - 24px)); white-space:normal; line-height:1.4; }
+  #tip[hidden] { display:none; } #tip small { color:#c9ccc7; margin-left:6px; }
+  .ctrls { position:fixed; z-index:5; right:40px; bottom:24px; gap:16px; padding:12px; color:var(--ink); }
+  .ctrls button { display:flex; padding:0; background:none; color:inherit; }
+  .ctrls b { font:500 11px/1.4 Inter,sans-serif; color:var(--mute); min-width:32px; text-align:center; }
+  #team { flex:0 1 auto; max-height:55%; }
+  #side { flex:1 1 auto; }
+  #side h4 { margin:16px 0 6px; font-size:13px; }
+  .slot { display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid var(--line); font-size:13px; }
+  .slot .who { flex:1; cursor:pointer; }
+  .slot .x { background:none; color:var(--mute); padding:0 4px; }
+  .raw { color:var(--mute); text-decoration:line-through dotted; }
+  .ctx { white-space:pre-wrap; font-size:12px; color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:6px 8px; margin:4px 0; }
+  .over { color:var(--bad); }
+  pre { background:#111827; color:#e5e7eb; padding:12px; border-radius:8px; font-size:12px; overflow:auto; }
+  .stars button { background:none; color:#d1d5db; padding:0 2px; font-size:18px; }
+  .stars button.on { color:#f59e0b; }
+  .muted { color:var(--mute); font-size:13px; }
+  @media (max-width:900px) {
+    header { padding:16px 16px 0; gap:12px; }
+    .grid2 { grid-template-columns:1fr; }
+    .cmdbar.open input { width:calc(100vw - 260px); }
+    #app { top:auto; left:16px; right:16px; bottom:76px; width:auto; height:50vh; } .ctrls { right:16px; bottom:16px; }
+  }
+  @media print { body { background:#fff; } header, .noprint, #cy, .legend { display:none !important; }
+    #app { position:static; width:auto; overflow:visible; border:0; box-shadow:none; } .card { border:0; box-shadow:none; } }
+  /* 임베드: 헤더·오른쪽 패널은 React 챗봇 패널이 대신함 */
+  header, #app, #more { display:none !important; }
+  body { min-height:0; overflow:hidden; }
+  /* 범례: 좁은 화면에서도 보이게 줄바꿈·축소 (오른쪽 아래는 챗봇 버튼 자리) */
+  .legend { left:12px; bottom:12px; max-width:calc(100% - 100px); gap:4px 12px; }
+  @media (max-width:700px) { .legend { font-size:9px; gap:2px 8px; } .legend .ms { display:none; } .legend .br { display:none; } }
+  /* 일시정지·배율: 왼쪽 위 작은 글자 */
+  .ctrls { left:16px; right:auto; top:12px; bottom:auto; gap:10px; padding:0; border:0; background:none; }
+  .ctrls button, .ctrls b { font:500 11px/1.4 Inter,"Noto Sans KR",sans-serif; color:var(--mute); min-width:0; }
+  .ctrls { align-items:center; gap:8px; }
+  .ctrls button { cursor:pointer; }
+  .ctrls button, .ctrls b { height:16px; line-height:16px; align-items:center; }  /* 아이콘·숫자 같은 줄 높이로 가운데 맞춤 */
+  .ctrls svg { width:12px; height:12px; stroke-width:2.4; }
+  .ctrls button:hover { color:var(--ink); }
+  /* local: 산점도 축 바꾸기 (오른쪽 위, 챗봇에 가리지 않게 right 를 inset 만큼) */
+  /* local: 오른쪽 위 도구 (챗봇에 가리지 않게 right 를 inset 만큼). 축 바꾸기(산점도일 때만) + 그래프·산점도 스위치 */
+  #tools { position:fixed; z-index:5; top:12px; right:16px; display:flex; gap:8px; align-items:center; transition:right .35s cubic-bezier(.2,.8,.2,1); }
+  #tools[hidden], #tools [hidden] { display:none; } .legend[hidden] { display:none; }
+  #axes { height:34px; padding:0 14px; border-radius:10px; background:#eef0f2; color:#6b7076; font:500 13px/1 "Noto Sans KR",sans-serif; cursor:pointer; }
+  #axes:hover { color:var(--ink); }
+  #view { display:flex; gap:2px; padding:3px; border-radius:10px; background:#eef0f2; }
+  #view button { display:grid; place-items:center; width:34px; height:28px; padding:0; border:0; border-radius:7px; background:none; color:#8a8f95; cursor:pointer; }
+  #view button:hover { color:var(--ink); }
+  #view button[aria-pressed="true"] { background:#fff; color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  #view svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="#1">JevRA</a>
+    <div class="cmdbar" id="cmdbar">
+    <input id="q" placeholder="검색어를 입력하세요" aria-label="인재 그래프 검색">
+    <button class="act" id="proj" title="프로젝트 계획 · 인재 등록" aria-label="프로젝트 계획"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></button>
+    <button class="act" id="plan" title="계획 확인 · 계획서 출력" aria-label="계획서"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+    <button class="act" id="find" title="인재 그래프 검색" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></button>
+  </div>
+</header>
+<canvas id="cy"></canvas>
+<div class="legend" id="legend" style="display:none"></div><!-- 범례는 숨김: 노드 아이콘·색으로 종류를 구분 -->
+<div id="tip" hidden></div>
+<div id="tools" hidden>
+  <button id="axes" title="축 바꾸기"></button>
+  <div id="view" role="group" aria-label="보기 방식">
+    <button data-v="graph" aria-pressed="false" aria-label="관계 그래프로 보기" title="관계 그래프">
+      <svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.3 7l7.3.7M7.1 8.3l2 7.4M16.3 10l-4.6 6"/></svg></button>
+    <button data-v="scatter" aria-pressed="false" aria-label="산점도로 보기" title="산점도">
+      <svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><circle cx="9" cy="14" r="1.6" fill="currentColor"/><circle cx="13" cy="9" r="1.6" fill="currentColor"/><circle cx="17" cy="12" r="1.6" fill="currentColor"/><circle cx="11" cy="16.5" r="1.6" fill="currentColor"/></svg></button>
+  </div>
+</div>
+<div class="ctrls noprint">
+  <button id="spin" aria-label="회전 일시정지" title="회전 일시정지"><svg viewBox="0 0 24 24"></svg></button>
+  <b id="zoom" title="휠로 확대/축소">100%</b>
+  <button id="more" aria-label="패널 숨기기/보기" title="패널 숨기기/보기"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+</div>
+<main id="app"></main>
+
+<script>
+const P = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
+const PJ = Object.fromEntries(PROJECTS.map(p => [p.id, p]));
+const man = n => n.toLocaleString() + '만원';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ROUTE_TAG = { '자동 반영': 'done', '재검토': 'busy', '사람 확인': 'bad' };
+const confTag = (c, r) => `<span class="tag ${ROUTE_TAG[r]}" title="Jev 확신도 · ${r}">${c.toFixed(2)} ${r}</span>`;
+
+// ponytail: 목업이라 상태는 localStorage 하나, 실제 구현 시 백엔드로
+const DEFAULT = { project: { name: 'SKT 에이닷 비즈 고도화 2차', desc: 'LLM 기반 멤버사 확산 기능 고도화', client: '에스케이텔레콤(주)', domain: '통신',
+                  months: 6, budget: 45000, roles: { 'AI': 2, 'Software Development': 2, 'Project Management': 1 }, techs: ['Python', 'LangChain', 'Kubernetes'] },
+                  selected: [], status: '작성중', showBusy: false, reviews: {}, closed: {} };
+let S;
+try { S = JSON.parse(localStorage.getItem('pm_talent')) || structuredClone(DEFAULT); } catch { S = structuredClone(DEFAULT); }
+const save = () => { try { localStorage.setItem('pm_talent', JSON.stringify(S)); } catch {} };
+
+// 커맨드 바: 사람 = 프로젝트 계획 · 인재 등록, 목록 = 계획 확인 · 출력, 검색 = 그래프 검색
+// ponytail: 관리자(#4, 평가 · 인재 등록)는 미구현 단계라 메뉴 없음. 해시로만 접근
+const proj = document.getElementById('proj'), plan = document.getElementById('plan');
+proj.onclick = () => location.hash = '#1';
+plan.onclick = () => location.hash = '#3';
+const bar = document.getElementById('cmdbar'), q = document.getElementById('q');
+const openSearch = () => { bar.classList.add('open'); q.focus(); };
+const closeSearch = () => { if (!q.value) bar.classList.remove('open'); };
+document.getElementById('find').onpointerdown = e => e.preventDefault();  // 검색창 blur로 먼저 닫히지 않게
+document.getElementById('find').onclick = () => bar.classList.contains('open') && !q.value ? bar.classList.remove('open') : openSearch();
+q.oninput = () => { G.focusNode = null; magnetize(q.value); };  // 검색하면 클릭으로 고른 노드는 해제
+q.onblur = closeSearch;
+q.onkeydown = e => { if (e.key === 'Escape') { q.value = ''; q.oninput(); q.blur(); } };
+
+const PAGES = { 1: ['프로젝트 계획', page1], 2: ['인재 등록', page2], 3: ['계획서', page3], 4: ['관리자', page4] };
+function route() {
+  const k = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : '1';
+  proj.classList.toggle('on', k === '1' || k === '2');
+  plan.classList.toggle('on', k === '3');
+  const app = document.getElementById('app');
+  app.dataset.page = k;
+  app.style.setProperty('--pw', PANEL_W[k] + 'px');
+  document.body.classList.remove('nopanel');
+  PAGES[k][1](app);
+  if (k === '1' || k === '2')
+    app.insertAdjacentHTML('afterbegin', `<nav class="seg noprint">${['1', '2'].map(t => `<a href="#${t}" class="${t === k ? 'on' : ''}">${t}. ${PAGES[t][0]}</a>`).join('')}</nav>`);
+  G.tx = center();  // 패널 폭이 바뀌면 그래프 중심이 부드럽게 따라감
+}
+const PANEL_W = { 1: 460, 2: 400, 3: 680, 4: 560 };
+// 오른쪽 패널을 뺀 영역의 가운데 (Figma에서도 궤도가 왼쪽에 치우쳐 있음)
+// local: 챗봇이 그래프를 가리면 먼저 왼쪽으로 옮기고, 왼쪽 끝까지 가도 모자랄 때만 축소 (place)
+const center = () => { place(); return G.tx; };
+// 노드 상세는 2번 패널에 있으므로, 다른 탭에서 노드를 누르면 2번으로 전환 (hashchange 없이 즉시)
+const goto = k => { if (location.hash !== '#' + k) { history.pushState(null, '', '#' + k); route(); } };
+addEventListener('hashchange', route);
+
+const cost = id => P[id].rate * S.project.months;
+const total = () => S.selected.reduce((s, id) => s + cost(id), 0);
+const fitTechs = p => S.project.techs.filter(t => p.techs.some(x => x.name === t));
+const sameClient = p => p.projects.some(x => x.client === S.project.client);
+
+// ---------- 1. 프로젝트 작성 ----------
+function page1(el) {
+  const pj = S.project;
+  const opt = (list, v) => list.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  el.innerHTML = `<div class="card">
+    <h2>프로젝트 계획</h2><p class="muted" style="margin:0">입력하는 즉시 저장됩니다.</p>
+    <label>프로젝트명</label><input id="name" value="${esc(pj.name)}">
+    <label>설명</label><textarea id="desc" rows="2">${esc(pj.desc)}</textarea>
+    <div class="grid2">
+      <div><label>고객사 (표준 목록)</label><select id="client">${opt(Object.keys(CLIENTS), pj.client)}</select></div>
+      <div><label>도메인</label><select id="domain">${opt(DOMAINS, pj.domain)}</select></div>
+      <div><label>기간 (개월)</label><input id="months" type="number" min="1" value="${pj.months}"></div>
+      <div><label>예산 (만원, 내부단가 × 기간 합계 기준)</label><input id="budget" type="number" step="1000" value="${pj.budget}"></div>
+    </div>
+    <label>필요 직무 · 인원</label>
+    <div class="posgrid">${JOBS.map(j => `<label>
+      <input type="checkbox" data-job="${j}" ${pj.roles[j] ? 'checked' : ''}>${j}
+      <input type="number" min="1" max="9" data-n="${j}" value="${pj.roles[j] || 1}" aria-label="${j} 인원"></label>`).join('')}</div>
+    <label>필요 기술 (정형 기술 목록)</label>
+    <div class="chips">${Object.keys(TECHS).map(t => `<label><input type="checkbox" data-tech="${t}" ${pj.techs.includes(t) ? 'checked' : ''}>${t}</label>`).join('')}</div>
+    <div class="foot"><button id="next">다음: 인재 등록 →</button></div>
+  </div>`;
+  el.oninput = () => {
+    const v = id => el.querySelector('#' + id).value;
+    const roles = {};
+    el.querySelectorAll('[data-job]:checked').forEach(c => roles[c.dataset.job] = +el.querySelector(`[data-n="${c.dataset.job}"]`).value || 1);
+    S.project = { name: v('name').trim() || '이름 없는 프로젝트', desc: v('desc'), client: v('client'), domain: v('domain'),
+                  months: +v('months') || 1, budget: +v('budget') || 0, roles,
+                  techs: [...el.querySelectorAll('[data-tech]:checked')].map(c => c.dataset.tech) };
+    S.selected = S.selected.filter(id => roles[P[id].job]);
+    save();
+  };
+  el.querySelector('#next').onclick = () => location.hash = '#2';
+}
+
+// ---------- 2. 인재 그래프 ----------
+// 철가루(작은 점) + 자석(검색 매칭 노드) 물리 그래프. d3-force + canvas
+let sim, G;
+const SPIN = 2 * Math.PI / (360 * 60);  // rad/tick, 360초에 한 바퀴 (60fps 기준)
+const css = getComputedStyle(document.documentElement), tok = k => css.getPropertyValue('--n-' + k).trim();
+const COLOR = { job: tok('job'), tech: tok('skill'), client: tok('company'), done: tok('project'), active: tok('project-active'), person: tok('person'), busy: tok('person-active') };
+// 노드 종류: 색 + 아이콘(Material Symbols) + 이름. 데이터는 standard.yml에서 만든 graph-data.js(STD)
+COLOR.domain = tok('domain'); COLOR.cgroup = tok('cgroup'); COLOR.tkind = tok('tkind'); COLOR.career = '#64748b'; COLOR.role = '#b45309'; COLOR.time = '#0891b2'; COLOR.team = '#475569';
+const KIND = { cgroup: ['고객사 그룹', 'corporate_fare'], tkind: ['기술 분류', 'stacks'], domain: ['도메인', 'category'], job: ['직무', 'work'], client: ['고객사', 'apartment'], proj: ['프로젝트', 'folder_open'], tech: ['기술', 'code'], person: ['구성원', 'person'], career: ['경력 기록', 'description'], role: ['역할', 'badge'], time: ['투입 시점', 'event'], team: ['팀', 'groups'] };
+// 도메인 10개 · 기술 분류 10개 아이콘 대응표 (Material Symbols Rounded)
+const NODE_ICON = {
+  domain: {
+    '통신': 'cell_tower', '제조 대내 Hi-Tech': 'memory', '유통/물류/서비스': 'local_shipping',
+    '제조 대내 Process': 'factory', '제조 대외': 'precision_manufacturing', '공공': 'account_balance',
+    '제1금융': 'payments', '제2금융': 'savings', '미디어/콘텐츠': 'movie', 'Global': 'public',
+  },
+  tkind: {
+    '프로그래밍 언어': 'code', '백엔드': 'dns', '프론트엔드·모바일': 'devices', '데이터·DB': 'database', 'AI': 'psychology',
+    '클라우드·인프라': 'cloud', '네트워크·보안': 'security', 'DevOps·운영': 'settings', '테스트·품질': 'verified', '아키텍처·관리': 'account_tree',
+  },
+};
+const DOMAIN_ICONS = Object.values(NODE_ICON.domain);
+const SKIP_MARK = new Set(['고객사 미상', '그룹 없음', '기타 그룹']);
+const groupKey = (n, prefix) => {
+  if (n.id.startsWith(prefix)) { const i = n.id.indexOf(':', prefix.length); if (i >= 0) return n.id.slice(i + 1); }
+  return n.label.replace(/\s*\(\d+\)$/, '');
+};
+function nodeIcon(n) {
+  if (n.type === 'domain') {
+    const k = groupKey(n, 'pcat:');
+    return NODE_ICON.domain[k] || (/^D\d{2}$/.test(n.id) && DOMAIN_ICONS[+n.id.slice(1) - 1]) || KIND.domain[1];
+  }
+  if (n.type === 'tkind') return NODE_ICON.tkind[groupKey(n, 'tcat:')] || KIND.tkind[1];
+  if (n.type === 'tech') return (n.cat && NODE_ICON.tkind[n.cat]) || KIND.tech[1];
+  return kindOf(n)[1];
+}
+function clientMark(n) {
+  if (!['client', 'cgroup', 'pcat'].includes(n.type)) return null;
+  const raw = n.type === 'cgroup' ? n.label : groupKey(n, 'pcat:');
+  if (raw === '__rest') return '그외';
+  if (!raw || SKIP_MARK.has(raw)) return null;
+  const alias = n.alias?.length ? n.alias : G.clientByName?.[raw]?.alias || [];
+  const en = alias.map(s => s.trim()).filter(s => /^[A-Za-z0-9][A-Za-z0-9 .&/-]*$/.test(s)).sort((a, b) => a.length - b.length)[0];
+  if (en) {
+    if (en.length <= 6) return en;
+    const first = en.split(/\s+/)[0];
+    if (first.length >= 2 && first.length <= 6 && en.includes(' ')) return first;
+  }
+  const name = raw.replace(/^\(주\)\s*|^주식회사\s*/, '').trim();
+  if (/^[A-Za-z0-9.&-]{1,6}$/.test(name)) return name;
+  const head = name.match(/^[A-Z0-9]{2,4}(?=[^A-Za-z]|$)/);
+  if (head) return head[0];
+  return name.replace(/\s+/g, '').slice(0, 2);
+}
+// Same normalization as scripts/build-brand-icons.mjs; preserve C++ and C#.
+const normalizeBrandName = name => name.normalize('NFKC').toLowerCase().replace(/[\s._-]+/g, '');
+const brandPathCache = new Map();
+function nodeBrand(n) {
+  if (n.type === 'tech') {
+    const entry = window.BRAND_ICONS?.tech?.[normalizeBrandName(n.label)];
+    return typeof entry === 'string' ? { d: entry } : entry;
+  }
+  if (['client', 'cgroup', 'pcat'].includes(n.type)) {
+    const name = n.type === 'cgroup' ? n.label : groupKey(n, 'pcat:');
+    return window.BRAND_ICONS?.client?.[name];
+  }
+}
+function drawBrandPath(ctx, d, x, y, size, stroke = 1.2) {
+  if (!d || typeof Path2D === 'undefined') return false;
+  if (!brandPathCache.has(d)) {
+    try { brandPathCache.set(d, new Path2D(d)); }
+    catch { brandPathCache.set(d, null); }
+  }
+  const path = brandPathCache.get(d);
+  if (!path) return false;
+  ctx.save();
+  ctx.translate(x - size / 2, y - size / 2);
+  ctx.scale(size / 24, size / 24);
+  ctx.fill(path);
+  // 선으로 된 가는 로고(Apache Airflow 등)도 보이게 같은 색 테두리로 살짝 두껍게 (기본 1.2, 세부 실루엣은 stroke로 조절)
+  if (stroke > 0) {
+    ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = stroke; ctx.lineJoin = 'round'; ctx.stroke(path);
+  }
+  ctx.restore();
+  return true;
+}
+function drawCenteredText(ctx, text, x, y) {
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  const metrics = ctx.measureText(text);
+  const offset = (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+  ctx.fillText(text, x, y + (Number.isFinite(offset) ? offset : 0));
+}
+// 관계 종류별 선 색 (양 끝 노드 종류로 정함)
+const REL = { 'person-proj': ['참여', '#16a34a'], 'job-person': ['직무', '#0d9488'], 'job-job': ['스킬셋', '#0d9488'], 'person-tech': ['보유 기술', '#2f6fed'], 'proj-tech': ['사용 기술', '#60a5fa'],
+  'client-proj': ['고객사', '#7c3aed'], 'domain-proj': ['도메인', '#db2777'], 'proj-role': ['역할', '#b45309'],
+  'cgroup-client': ['고객사 그룹', '#4c1d95'], 'tech-tkind': ['기술 분류', '#1e3a8a'],
+  'person-role': ['역할', '#b45309'], 'person-time': ['투입 가능', '#0891b2'], 'person-team': ['팀원', '#475569'], 'client-person': ['고객사 경험', '#7c3aed'], 'domain-person': ['도메인 경험', '#db2777'] };
+const relOf = l => { const a = l.source.type, b = l.target.type; return REL[a < b ? a + '-' + b : b + '-' + a] || ['관계', '#94a3b8']; };
+const nodeColor = n => n.sc?.fill || (n.color ? n.color : n.type === 'proj' ? (n.busy ? COLOR.active : COLOR.done) : n.type === 'person' ? (n.busy ? COLOR.busy : COLOR.person) : COLOR[n.type]);
+const kindOf = n => KIND[n.type];
+const hexA = (hex, a) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
+
+// 그래프는 앱 시작 시 한 번만 만들고 모든 탭의 배경으로 계속 돈다
+const ICON = { pause: '<path d="M9 6v12M15 6v12"/>', play: '<path d="M8 5.5v13l10-6.5z"/>' };
+function initGraph() {
+  const dot = (c, t, k) => `<span><i style="background:${COLOR[c]}"></i><span class="ms" style="color:${COLOR[c]}">${KIND[k][1]}</span>${t}</span>`;
+  document.getElementById('legend').innerHTML = dot('domain', '도메인', 'domain') + dot('job', '직무', 'job') + dot('cgroup', '고객사 그룹', 'cgroup') + dot('tkind', '기술 분류', 'tkind') + dot('client', '고객사', 'client')
+    + dot('done', '완료 프로젝트', 'proj') + dot('active', '진행중 프로젝트', 'proj') + dot('tech', '기술', 'tech')
+    + dot('person', '구성원', 'person') + dot('busy', '참여중 구성원', 'person') + '<span class="br"></span>'
+    + Object.values(REL).map(([t, c]) => `<span><i class="line" style="background:${c}"></i>${t}</span>`).join('');
+  const el = document;
+  el.querySelector('#spin svg').innerHTML = ICON.pause;
+  const canvas = el.querySelector('#cy'), dpr = devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  const nodes = STD.nodes.map(d => ({ id: d.id, label: d.l, type: d.t, busy: !!d.s, alias: d.a || [], ring: Math.random(), m: d.m }));  // ring: 가장자리 띠 안 자리(0 바깥 ~ 1 안쪽)
+  const links = [];
+  for (let k = 0; k < STD.links.length; k += 3) links.push({ source: nodes[STD.links[k]], target: nodes[STD.links[k + 1]], w: STD.links[k + 2] });
+  // 카테고리 노드: 고객사 그룹(SK그룹·카카오 …) → 고객사, 기술 분류(프로그래밍 언어·DB …) → 기술. 클릭하면 그 묶음을 봄
+  for (const [key, type, child] of [['group', 'cgroup', 'client'], ['kind', 'tkind', 'tech']]) {
+    const gi = STD.groups.findIndex(g => g.key === key);
+    const hubs = STD.groups[gi].labels.map((l, k) => nodes[nodes.push({ id: type + ':' + k, label: l, type, alias: [] }) - 1]);
+    STD.nodes.forEach((d, i) => {
+      const k = d.g[gi];
+      if (d.t === child && k >= 0 && hubs[k]) {
+        if (type === 'tkind') nodes[i].cat = hubs[k].label;
+        links.push({ source: hubs[k], target: nodes[i], w: 1 });
+      }
+    });
+  }
+  const adj = Object.fromEntries(nodes.map(n => [n.id, []]));
+  links.forEach(l => { adj[l.source.id].push(l.target); adj[l.target.id].push(l.source); });
+  nodes.forEach(n => n.deg = adj[n.id].length);
+  const clientByName = Object.fromEntries(nodes.filter(n => n.type === 'client').map(n => [n.label, n]));
+  G = { ctx: canvas.getContext('2d'), w, h, dpr, nodes, links, adj, byId: Object.fromEntries(nodes.map(n => [n.id, n])), clientByName, active: [], cx: w / 2, tx: w / 2, k: 1, paused: false, px: 0, py: 0, tpx: 0, tpy: 0 };
+
+  // 대기 화면 이정표 3개 동심원(안쪽 직무 · 중간 도메인 · 바깥 기술분류/고객사그룹): 고정(fx/fy) 없이 초기 자리와 물리로만 고르게 퍼지게
+  const HUB_RING = { job: 0, domain: 1, tkind: 2, cgroup: 2 };
+  const HUB_RATIO = [.145, .27, .39];
+  const D0 = Math.min(w, h);
+  const ringNodes = [[], [], []];
+  for (const n of nodes) {
+    if (n.type in HUB_RING) { n.hubRing = HUB_RING[n.type]; ringNodes[n.hubRing].push(n); }
+  }
+  // 바깥 고리는 고객사 그룹(3개)을 기술 분류(10개) 사이에 고르게 끼워 넣어 한쪽에 몰리지 않게
+  if (ringNodes[2].length) {
+    const cg = ringNodes[2].filter(n => n.type === 'cgroup'), tk = ringNodes[2].filter(n => n.type !== 'cgroup');
+    const mixed = [], step = cg.length ? tk.length / cg.length : Infinity;
+    let ci = 0;
+    tk.forEach((n, i) => { if (ci < cg.length && i >= Math.round(ci * step)) mixed.push(cg[ci++]); mixed.push(n); });
+    while (ci < cg.length) mixed.push(cg[ci++]);
+    ringNodes[2] = mixed;
+  }
+  const PHASE = [-Math.PI / 2, -Math.PI / 2 + Math.PI / 10, -Math.PI / 2 + Math.PI / 13];
+  ringNodes.forEach((list, ri) => list.forEach((n, i) => {
+    const a = PHASE[ri] + 2 * Math.PI * i / Math.max(1, list.length), r = D0 * HUB_RATIO[ri];
+    n.x = r * Math.cos(a); n.y = r * Math.sin(a);
+  }));
+  G.hubs = ringNodes.flat();
+
+  sim = d3.forceSimulation(nodes)
+    .force('charge', d3.forceManyBody())
+    .force('x', d3.forceX(0).strength(.03)).force('y', d3.forceY(0).strength(.03))
+    .force('collide', d3.forceCollide())
+    .force('link', d3.forceLink([]))
+    .force('radial', d3.forceRadial(Math.min(w, h) / 2 - 20))
+    // 누른 노드의 이웃·검색 결과 노드를 목표 자리(gx, gy) 쪽으로 살살 끌어당김. 핀으로 꽂지 않아 반발·충돌·선 물리와 자연스럽게 어울림
+    .force('group', () => {
+      const k = G.sc?.result && !G.sc?.axes ? (G.drag ? .04 : .12) : .18;
+      for (const n of G.nodes) if (n.gx != null && n !== G.drag) { n.vx += (n.gx - n.x) * k; n.vy += (n.gy - n.y) * k; }
+    })
+    // 대기 화면 이정표(30여 개)끼리만 작동하는 물리 힘: 작은 철가루는 가까이 흐르게 두고, 이정표 이름표끼리만 겹치지 않고 고리 위에 고르게 퍼짐
+    .force('hubSep', alpha => {
+      if (!G.idle || !G.hubs?.length) return;
+      const hs = G.hubs, a = Math.max(alpha, .12);
+      for (let i = 0; i < hs.length; i++) {
+        const p = hs[i];
+        if (p.hidden) continue;
+        for (let j = i + 1; j < hs.length; j++) {
+          const q = hs[j];
+          if (q.hidden) continue;
+          let dx = q.x - p.x, dy = q.y - p.y;
+          if (!dx && !dy) { dx = (Math.random() - .5) * .1; dy = (Math.random() - .5) * .1; }
+          // 같은 고리끼리는 서로 살짝 밀어 각도 간격이 균등해지게
+          if (p.hubRing === q.hubRing) {
+            const d = Math.hypot(dx, dy) + 20;
+            const push = (18 / d) * a;
+            const fx = (dx / d) * push, fy = (dy / d) * push;
+            if (p !== G.drag) { p.vx -= fx; p.vy -= fy; }
+            if (q !== G.drag) { q.vx += fx; q.vy += fy; }
+          }
+          // 이름표 폭·높이 기준 타원 반발: 글자끼리 겹치면 부드럽게 밀어냄
+          const minX = (p.hw || 34) + (q.hw || 34), minY = 46;
+          const nx = dx / minX, ny = dy / minY, e = Math.hypot(nx, ny);
+          if (e > 0 && e < 1) {
+            const f = (1 - e) * 1.6 * a;
+            const fx = (nx / e) * f * 2.2, fy = (ny / e) * f * 1.8;
+            if (p !== G.drag) { p.vx -= fx; p.vy -= fy; }
+            if (q !== G.drag) { q.vx += fx; q.vy += fy; }
+          }
+        }
+      }
+    })
+    .force('dust', alpha => {
+      const a = Math.max(alpha, .3);  // 힘의 세기(alpha)는 .3 아래로 안 떨어뜨림: 시뮬레이션이 식어도 가는 도중 멈추지 않고 끝까지 감
+      if (G.idle) {  // 선택 해제 후 1.5초: 대기 화면을 떠날 때 저장한 자리(saveHome)로 끌어당김 (그동안 회전한 만큼 돌려서). 그 뒤엔 원래 물리 그대로
+        if (performance.now() > (G.homeT || 0)) return;
+        const t = (G.rot || 0) - G.homeRot, cs = Math.cos(t), sn = Math.sin(t);
+        for (const n of G.nodes) {
+          if (!n.home || n === G.drag) continue;
+          const [hx, hy] = n.home;
+          n.vx += (hx * cs - hy * sn - n.x) * .12; n.vy += (hx * sn + hy * cs - n.y) * .12;
+        }
+        return;
+      }
+      // 검색·시나리오 중 철가루(G.dust): 전체 노드 계산 대신 여기서 (철가루 × 고른 노드)만 계산
+      // - 고른 노드 이름표 바깥 끝(edge) + 60px 띠로 끌어당기는 스프링
+      // - edge 안쪽에 있는 동안만 고른 노드에게 바깥쪽으로 밀림 (옆·안쪽 방향은 버림: 노드 사이에 뭉치거나 고리 안쪽에 갇히지 않게)
+      const sf = sim.force('charge').strength();
+      const c = G.core, m = c.length, X = new Float64Array(m), Y = new Float64Array(m), S = new Float64Array(m);
+      let edge = 0;
+      for (let j = 0; j < m; j++) { X[j] = c[j].x; Y[j] = c[j].y; S[j] = sf(c[j]) * a; edge = Math.max(edge, Math.hypot(X[j], Y[j]) + (c[j].room || c[j].r)); }  // 숫자 배열로: 철가루 2,500 × 고른 노드 수십 개 반복이라
+      for (const n of G.dust) {
+        const r = Math.hypot(n.x, n.y) || 1, ux = n.x / r, uy = n.y / r;
+        let p = 0;  // 미는 힘(forceManyBody 와 같은 식)의 바깥쪽 성분
+        for (let j = 0; r < edge && j < m; j++) {
+          if (!S[j]) continue;
+          const dx = X[j] - n.x, dy = Y[j] - n.y; let l = dx * dx + dy * dy;
+          if (!l) continue;
+          if (l < 1) l = Math.sqrt(l);
+          p += (dx * ux + dy * uy) * S[j] / l;
+        }
+        const k = Math.max(0, p) + (edge + 60 + (n.ring || 0) * 6 - r) * .1 * a;
+        n.vx += ux * k; n.vy += uy * k;
+      }
+    })
+    .alphaTarget(.02)  // 계속 미세하게 떨리는 철가루 느낌
+    .velocityDecay(.55)  // 기본(.4)보다 마찰을 키워 노드를 바꿀 때 덜 출렁이게
+    .stop();
+  G.core = nodes; G.dust = [];
+
+  // d3 타이머 대신 직접 돌림: 회전·그리기는 매 프레임, 물리 계산(sim.tick)은 자리 잡는 동안·끄는 중·검색 중엔 매 프레임,
+  // 자리 잡은 대기 화면은 3프레임에 한 번 (전체 노드 계산이라 가장 무거움. 미세한 떨림만 남은 상태라 눈에 띄는 차이 없음)
+  let frame = 0, lastT = performance.now();
+  (function loop() {
+    requestAnimationFrame(loop);
+    const now = performance.now(), dt = Math.max(4, Math.min(250, now - lastT));
+    lastT = now;
+    spin();
+    if (G.drag || !G.idle || sim.alpha() > sim.alphaTarget() + .005 || ++frame % 3 === 0) sim.tick();
+    if (G.sc?.axes) easeScenario(dt);
+    draw(dt);
+  })();
+  function spin() {
+    // 회전 속도는 목표값으로 서서히: 검색·선택·시나리오 중엔 천천히 멈추고, 해제하면 다시 천천히 돎
+    G.spinV = (G.spinV ?? SPIN) + ((G.paused || !G.idle ? 0 : SPIN) - (G.spinV ?? SPIN)) * .03;
+    if (G.spinV < SPIN * .002) return;
+    const c = Math.cos(G.spinV), s = Math.sin(G.spinV);
+    G.rot = (G.rot || 0) + G.spinV;  // 누적 회전각: 저장한 대기 화면 자리를 지금 각도로 돌릴 때 씀
+    for (const n of nodes) {
+      if (n === G.drag || (!G.idle && n.level < 3)) continue;  // 고른 노드는 회전에서 빼서 흔들리지 않게 (배경만 서서히 멈춤)
+      if (n.fx != null) [n.fx, n.fy] = [n.fx * c - n.fy * s, n.fx * s + n.fy * c];
+      else [n.x, n.y] = [n.x * c - n.y * s, n.x * s + n.y * c];
+    }
+  }
+
+  // 클릭 = 그 노드를 자석으로(관계 보기), 드래그 = 노드 끌기, 호버 = 이름·종류 + 관계 강조
+  let drag = null, moved = false;
+  const tip = el.querySelector('#tip');
+  const at = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left - G.cx - G.px) / G.k, (e.clientY - r.top - G.h / 2 - G.py) / G.k]; };
+  let pan = null;  // 빈 곳 드래그 = 그래프 옮기기
+  // 창·패널 크기가 바뀌면 캔버스 픽셀도 맞춤 (안 하면 늘어난 비트맵이 흐릿하게 보임)
+  new ResizeObserver(() => {
+    const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || (w * dpr === canvas.width && h * dpr === canvas.height)) return;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    Object.assign(G, { w, h, dpr }); G.tx = center(); refit(); relayoutScatter(); draw();
+  }).observe(canvas);
+  canvas.onwheel = e => {
+    e.preventDefault();
+    G.tk = null; G.autoFit = false;  // 직접 확대하면 자동 맞춤 중단
+    G.k = Math.min(4, Math.max(.3, G.k * Math.exp(-e.deltaY * .001)));
+    el.querySelector('#zoom').textContent = Math.round(G.k * 100) + '%';
+    draw();
+  };
+  el.querySelector('#spin').onclick = e => {
+    G.paused = !G.paused;
+    e.currentTarget.querySelector('svg').innerHTML = G.paused ? ICON.play : ICON.pause;
+    e.currentTarget.ariaLabel = e.currentTarget.title = G.paused ? '회전 재개' : '회전 일시정지';
+  };
+  el.querySelector('#more').onclick = () => { document.body.classList.toggle('nopanel'); G.tx = center(); };
+  const hit = (x, y) => nodes.filter(n => !n.hidden).reduce((b, n) => {
+    const d = Math.hypot(n.x - x, n.y - y) - n.r;
+    return d < 4 / G.k && (!b || d < b.d) ? { n, d } : b;
+  }, null)?.n;
+  canvas.onpointerdown = e => {
+    const [x, y] = at(e);
+    drag = G.drag = hit(x, y);
+    moved = false;
+    if (drag && G.sc?.pull) sim.force('link').strength(G.sc.pull);  // 챗봇 결과: 끄는 동안만 선이 이웃을 당김
+    if (!drag) pan = { x: e.clientX - G.px, y: e.clientY - G.py, sx: e.clientX, sy: e.clientY };
+    canvas.setPointerCapture(e.pointerId);
+  };
+  canvas.onpointermove = e => {
+    if (pan) {
+      if (!moved && Math.hypot(e.clientX - pan.sx, e.clientY - pan.sy) < 4) return;  // 살짝 흔들린 클릭은 클릭으로
+      moved = true; canvas.style.cursor = 'grabbing'; tip.hidden = true;
+      G.px = G.tpx = e.clientX - pan.x; G.py = G.tpy = e.clientY - pan.y; draw(); return;
+    }
+    const [x, y] = at(e);
+    if (!drag) {
+      G.hover = hit(x, y);
+      tip.hidden = !G.hover;
+      if (G.hover) {
+        const sub = G.hover.sc?.tip || kindOf(G.hover)[0] + ' · 연결 ' + G.hover.deg;
+        tip.innerHTML = G.hover.label ? `${esc(G.hover.label)}<small>${esc(sub)}</small>` : `<small style="margin-left:0">${esc(sub)}</small>`;
+        const pad = 12, maxX = Math.max(pad, G.w - (G.inset || 0) - pad), maxY = Math.max(pad, G.h - pad);
+        const w = tip.offsetWidth, h = tip.offsetHeight;
+        const left = e.clientX + 12 + w > maxX ? Math.max(pad, Math.min(e.clientX - 12 - w, maxX - w)) : Math.max(pad, e.clientX + 12);
+        const top = e.clientY + 12 + h > maxY ? Math.max(pad, Math.min(e.clientY - 12 - h, maxY - h)) : Math.max(pad, e.clientY + 12);
+        tip.style.left = left + 'px'; tip.style.top = top + 'px';
+      }
+      return;
+    }
+    moved = true; drag.fx = x; drag.fy = y; sim.alpha(.3);
+  };
+  canvas.onpointerleave = () => { G.hover = null; tip.hidden = true; };
+  canvas.onpointerup = e => {
+    if (!drag) {  // 빈 곳 클릭 = 관계 보기 해제 (드래그로 옮긴 거면 그대로)
+      const panned = moved; pan = null; canvas.style.cursor = '';
+      if (panned) return;
+      if (G.sc?.sel) scSelect(null);
+      else if (G.focusNode) { endScatter(); G.focusNode = null; magnetize(q.value); parent.postMessage({ type: 'expand', id: null }, '*'); }
+      return;
+    }
+    if (!moved && drag.sc && G.sc.axes) toRelation(drag);  // 산점도 사용자 점 → 대분류 관계 그래프로
+    else if (!moved && drag.sc) {  // 근거 줄기 강조 → 이미 고른 노드를 한 번 더 누르면 그 노드로 이어서 질문 (채팅 + 사람은 일반 노드 탐색)
+      if (G.sc.sel === drag && G.sc.result) parent.postMessage({ type: 'drill', id: drag.sc.id, nodeType: drag.type, label: drag.label }, '*');
+      else { scSelect(drag); if (G.sc.result) parent.postMessage({ type: 'pick', id: drag.sc.id }, '*'); }
+    }
+    else if (!moved) {  // 배경 노드도 클릭 가능 (시나리오 중이면 시나리오를 닫고 그 노드로)
+      // 관계가 오기 전엔 노드만 (기술·프로젝트·스킬셋·역할 묶음 노드도 부모가 펼침)
+      if (window.LIVE && (['person', 'proj', 'tech', 'client', 'domain', 'job', 'team'].includes(drag.type) || /^[tpsr]cat:/.test(drag.id))) (G.shown ||= {})[drag.id] = new Set();
+      G.focusNode = drag; magnetize(q.value);
+      parent.postMessage({ type: 'expand', id: drag.id, nodeType: drag.type, label: drag.label }, '*');  // 부모가 서버에서 관계를 불러와 'relations' 로 돌려줌
+    }
+    if (drag.level || (G.sc?.result && !drag.sc?.pin)) { drag.fx = drag.fy = null; }  // 단일 중심 자석만 놓은 자리에 고정
+    if (G.sc?.pull) { sim.force('link').strength(G.sc.restLink || 0); sim.alpha(.45); }  // 놓으면 기본 선 세기로 되돌리고 동심원 자리로 자연스럽게 복귀
+    drag = G.drag = null;
+  };
+
+  document.fonts.load('24px "Material Symbols Rounded"', 'person');
+  magnetize('');
+  // 첫 화면이 중앙에서 터지지 않고 이미 정돈된 상태로 열리도록 물리 몇 틱만 미리 계산
+  for (let i = 0; i < 30; i++) sim.tick();
+}
+
+// ---------- 2. 인재 구성 (오른쪽 패널) ----------
+function page2(el) {
+  el.innerHTML = `<div class="card" id="team"></div>
+    <div class="card" id="side"><p class="muted">점을 클릭하세요.</p>
+      <p class="muted">선택한 구성원은 주황 테두리. 검색어가 자유기술 표기(예: k8s, SKT)여도 정규화된 표준 실체로 연결됩니다.</p></div>`;
+  paint();
+}
+const search = t => { q.value = t; bar.classList.add('open'); magnetize(t); };
+
+// level 0 = 자석, 1 = 자석에 붙은 노드, 2 = 그 노드의 다른 연결, 3 = 나머지 철가루
+// 자석 = 검색어에 맞는 노드, 또는 클릭한 노드(G.focusNode)
+const MAX_MAGS = 4, L1_TOTAL = 40;  // 1단계 노드는 자석 전체 합쳐 약 40개 (자석 하나면 최대 40, 넷이면 각 10)  // 자석·1단계가 너무 많으면 관계가 안 보여서 연결 많은 순으로 자름
+// 검색·시나리오 중 나머지 노드는 고른 노드들 바깥(G.bandR)의 얇은 띠로: 노드 1~2개 폭(6px). 서로 부딪히지 않게 해서 띠가 두꺼워지지 않음
+// G.bandR 은 검색할 때 예상 배치(자석 반지름 + 1단계 거리 + 이름표 여백)로, 시나리오는 열 배치 바깥 끝으로 미리 정함
+const dustR = n => (G.bandR || Math.hypot(G.w, G.h) / 2) + (n.ring || 0) * 6;  // 시나리오로 추가된 노드는 ring 없음
+// 전체 노드 힘(charge·collide·x·y·radial)은 고른 노드(core)만. 철가루가 받는 힘은 'dust' 가 따로 계산. 대기 화면은 전체가 core
+// 대기 화면을 떠날 때 각 노드 자리를 저장 → 선택 해제하면 그 자리로 곧장 돌아감
+function saveHome() {
+  if (performance.now() < (G.homeT || 0)) return;  // 아직 돌아가는 중이면 제자리가 아니라 저장 안 함
+  G.home = true; G.homeRot = G.rot || 0;
+  for (const n of G.nodes) n.home = [n.x, n.y];
+}
+function useCore(core) {
+  const set = new Set(core);
+  G.core = core; G.dust = G.nodes.filter(n => !set.has(n));
+  for (const k of ['charge', 'collide', 'x', 'y', 'radial']) sim.force(k).initialize(core, sim.randomSource());
+}
+function magnetize(query) {
+  clearScenario(); G.bandR = null;
+  const { nodes, links, adj, w, h } = G;
+  const terms = query.split(/[\s,]+/).filter(Boolean).map(t => t.toLowerCase());
+  // 묶음 노드(기술·도메인·고객사·스킬셋·역할 묶음)는 그 노드를 볼 때만 (지나간 묶음이 대기 화면에 쌓이지 않게)
+  nodes.forEach(n => { n.hidden = (n.type === 'person' && !S.showBusy && n.busy) || /^[tpsr]cat:/.test(n.id); n.level = 3; n.via = null; n.gx = n.gy = null; });
+  // 표준명 부분일치 또는 자유기술 표기 변형 일치(정규화) → 자석
+  let mags = G.focusNode ? [G.focusNode] : nodes.filter(n => n.type !== 'person' && terms.some(t => {
+    if (n.label.toLowerCase().includes(t)) return true;
+    const a = n.alias.find(a => a.toLowerCase() === t || (t.length > 2 && a.toLowerCase().includes(t)));
+    if (a) n.via = a;
+    return !!a;
+  }));
+  G.magTotal = mags.length;
+  // 고객사·도메인·직무·기술 같은 표준 실체를 프로젝트보다 먼저, 그다음 연결 많은 순
+  const RANK = { cgroup: 0, tkind: 0, client: 0, domain: 1, job: 2, tech: 3, proj: 4, person: 5 };
+  mags = mags.sort((a, b) => RANK[a.type] - RANK[b.type] || b.deg - a.deg).slice(0, MAX_MAGS);
+  mags.forEach((n, i) => {
+    n.level = 0; n.hidden = false;
+    const a = 2 * Math.PI * i / mags.length, R = mags.length > 1 ? Math.min(w, h) / 4 : 0;
+    n.fx = R * Math.cos(a); n.fy = R * Math.sin(a);
+  });
+  nodes.forEach(n => { if (n.level) n.fx = n.fy = null; });
+  // 1단계: 자석마다 종류별로 관계가 강한 이웃 몇 개씩 (한 종류가 다 차지하지 않게), 합쳐서 MAX_L1개까지
+  const wOf = (a, b) => links.find(l => (l.source === a && l.target === b) || (l.source === b && l.target === a))?.w || 0;
+  mags.forEach(m => {
+    // 서버 그래프에서 누른 노드: 부모가 고른 이웃(관계 종류마다 몇 개씩)만 보여 줌. 불러오는 동안은 노드만
+    const shown = G.shown?.[m.id];
+    // 카드의 숫자와 화면이 같도록, 참여중 구성원 숨김 설정과 상관없이 보여 줌
+    // 종류끼리 모이게: 이웃을 종류 순서로 원 위에 차례로 놓고, 종류가 바뀌는 곳은 한 칸 비움
+    if (shown) {
+      const ORDER = ['proj', 'person', 'tkind', 'tech', 'client', 'domain', 'job', 'role', 'team'];
+      const list = [...shown].map(id => G.byId[id]).filter(x => x && x.level > 1)
+        .sort((a, b) => (ORDER.indexOf(a.type) + 1 || 99) - (ORDER.indexOf(b.type) + 1 || 99) || a.label.localeCompare(b.label));
+      // 반지름은 아래 선 길이(spread)와 같은 식: 둘이 다르면 서로 당기며 떨림
+      const slots = list.length + new Set(list.map(x => x.type)).size, R = Math.max(130, list.length * 80 / (2 * Math.PI));
+      let slot = 0;
+      list.forEach((x, i) => {
+        if (i && x.type !== list[i - 1].type) slot++;
+        // 같은 종류 안에서 안쪽·바깥쪽 두 줄로 엇갈리고 약간 흔들림 → 딱 맞춘 원이 아니라 덩어리처럼 (이름표도 덜 겹침)
+        const a = -Math.PI / 2 + 2 * Math.PI * (slot++ + (Math.random() - .5) * .3) / slots, r = R * (i % 2 ? .78 : 1.04) * (.95 + Math.random() * .1);
+        x.hidden = false; x.level = 1; x.gx = m.fx + r * Math.cos(a); x.gy = m.fy + r * Math.sin(a);
+      });
+      return;
+    }
+    const by = {};
+    adj[m.id].filter(x => !x.hidden && x.level > 1).sort((a, b) => wOf(m, b) - wOf(m, a)).forEach(x => (by[x.type] ||= []).push(x));
+    const max = Math.max(8, Math.floor(L1_TOTAL / mags.length)), per = Math.max(3, Math.ceil(max / Object.keys(by).length));
+    Object.values(by).flatMap(list => list.slice(0, per)).slice(0, max).forEach(x => x.level = 1);
+  });
+  // 2단계는 쓰지 않음: 검색한 노드와 직접 연결된 1단계 관계만 보여줌
+  const idle = !mags.length;
+  // 크기: 대기 화면에선 도메인·직무가 큰 점(이정표), 나머지는 작은 철가루
+  const hub = n => n.type === 'domain' || n.type === 'job' || n.type === 'cgroup' || n.type === 'tkind';  // 대기 화면 이정표
+  nodes.forEach(n => n.r = n.hidden ? 0 : idle ? (hub(n) ? 13 : n.type === 'client' || n.type === 'tech' ? 3 : 2) : [22, 12, 4, 2][n.level]);
+  // 이름표 폭: 겹침 방지 반지름에 넣어 글자끼리도 안 겹치게 (자석·1단계만)
+  G.ctx.font = '11px "Noto Sans KR",sans-serif';
+  const lw = n => G.ctx.measureText(n.label.length > 20 ? n.label.slice(0, 19) + '…' : n.label).width;
+  // 겹침 반지름은 이름표 폭 절반이되 최대 40px: 이름표 전체 폭을 쓰면 1단계 40개가 둘레에 다 못 들어가 계속 서로 밀며 흔들림
+  nodes.forEach(n => {
+    n.room = !idle && n.level < 2 && !n.hidden ? Math.max(n.r + 8, Math.min(lw(n) / 2 + 4, 40)) : 0;
+    if (hub(n)) n.hw = Math.max(24, Math.min(lw(n) / 2 + 8, 56));
+  });
+  G.manyLabels = false;  // 이름표 자리를 겹침 방지에 넣었으므로 1단계 이름표는 항상
+  if (idle && !G.idle && G.home) G.homeT = performance.now() + 1500;  // 선택 해제: 저장한 대기 화면 자리로
+  else if (!idle && G.idle) saveHome();
+  G.idle = idle;
+  G.active = links.filter(l => !l.source.hidden && !l.target.hidden && Math.min(l.source.level, l.target.level) === 0 && Math.max(l.source.level, l.target.level) === 1);
+
+  const l1 = {};  // 자석별 1단계 개수
+  G.active.forEach(l => { const m = l.source.level === 0 ? l.source : l.target; l1[m.id] = (l1[m.id] || 0) + 1; });
+  const spread = m => Math.max(130, (l1[m.id] || 0) * 80 / (2 * Math.PI));  // 둘레 = 개수 × 80px
+  const magOf = l => l.source.level === 0 ? l.source : l.target;
+  // 띠 반지름: 자석 배치 반지름 + 가장 먼 1단계 거리 + 이름표 여백. 처음부터 정해 두고 나중에 다시 흔들지 않음
+  G.bandR = (mags.length > 1 ? Math.min(w, h) / 4 : 0) + Math.max(130, ...mags.map(spread)) + 120;
+  sim.force('link').links(G.active).distance(l => Math.min(l.source.level, l.target.level) ? 60 : spread(magOf(l)))
+    .strength(l => Math.min(l.source.level, l.target.level) ? .1 : G.shown?.[magOf(l).id] ? .15 : .7);  // 서버 이웃은 선을 느슨하게 (자리는 'group' 힘이 잡음)
+  useCore(idle ? nodes : nodes.filter(n => n.level < 3));
+  sim.force('charge').strength(n => idle ? (hub(n) ? -25 : -1) : n.level < 2 ? -160 : n.level < 3 ? -30 : 0);  // 띠의 노드끼리는 밀지 않음 (띠가 얇게 유지)
+  sim.force('collide').radius(n => idle ? n.r + 1.5 : n.level < 3 ? n.room || n.r + 3 : 0).iterations(idle ? 1 : 3);
+  // 대기 화면: 3개 동심원(안쪽 직무 · 중간 도메인 · 바깥 고객사 그룹/기술 분류)으로 고르게 배치 (고정 없이 물리로만 유지)
+  const hubRatio = [.145, .27, .39];
+  sim.force('radial').radius(n => idle && hub(n) ? Math.min(G.w, G.h) * (hubRatio[n.hubRing] ?? .27) : dustR(n))
+    .strength(n => idle ? (hub(n) ? .14 : 0) : n.level === 3 ? .1 : 0);
+  // 검색·선택 중엔 떨림(alphaTarget)을 거의 0으로: 센 힘 때문에 계속 흔들려 보이던 것 방지. 회전은 그대로
+  sim.alphaTarget(idle ? .02 : .002).alpha(idle ? .8 : .45);
+  // 자리 잡은 뒤 자석·1단계가 화면(패널 왼쪽 영역)에 다 들어오게 확대율 자동 조정
+  G.autoFit = true; G.tpx = G.tpy = 0;  // 새 검색: 옮긴 위치 되돌리고 자동 맞춤
+  clearTimeout(G.fitT);
+  fitSoon();
+}
+// 보이는 영역(챗봇에 가리지 않은 부분)에 자석·1단계 노드가 다 들어오게 확대율 맞춤
+function fit() { place(); }
+// local: 위치·확대율을 함께 정함. 보이는 폭 = 전체 - 챗봇 폭(G.inset)
+//   1) 확대율: 대기 화면 1, 검색·결과는 세로·전체 폭에 들어가는 만큼 (직접 확대했으면 그 배율 그대로)
+//   2) 위치: 원래 가운데. 오른쪽 끝이 챗봇에 닿으면 닿지 않을 만큼 왼쪽으로
+//   3) 왼쪽 끝(여백 M)까지 가도 모자라면 그때만 축소해서 보이는 영역 가운데에
+function place() {
+  if (!G) return;
+  const M = 24, vis = G.nodes.filter(n => !n.hidden && (G.idle || n.level < 2) && Number.isFinite(n.x));
+  if (!vis.length) { G.tx = G.w / 2; return; }
+  if (G.sc?.axes) { G.tx = (G.w - (G.inset || 0)) / 2; if (G.autoFit) G.tk = 1; return; }  // local: 산점도 상자는 이미 보이는 영역 크기
+  // 'group' 힘·시나리오 목표로 가는 중인 노드는 지금 자리 대신 갈 자리(sc.x·gx)로 맞춤: 퍼지기 전에 맞추면 다 퍼진 뒤 화면 밖으로 나감
+  const px = n => n.sc?.x ?? n.gx ?? n.x, py = n => n.sc?.y ?? n.gy ?? n.y;
+  const mx = Math.max(...vis.map(n => Math.abs(px(n)) + (G.idle ? n.r : (n.room || n.r) + 40)));
+  const my = Math.max(...vis.map(n => Math.abs(py(n)) + n.r + 18));
+  const avail = G.w - (G.inset || 0), manual = !G.autoFit && G.tk == null;
+  let k = manual ? G.k : G.idle ? 1 : Math.min(G.sc && !G.sc.result ? 1 : 1.5, Math.max(.2, Math.min((G.w / 2 - M) / mx, (G.h / 2 - 84) / my)));
+  let tx = Math.min(G.w / 2, avail - M - mx * k);
+  if (tx - mx * k < M && !manual) { k = Math.max(.2, (avail - 2 * M) / (2 * mx)); tx = avail / 2; }
+  G.tx = tx;
+  if (!manual) G.tk = k;
+}
+// 창·챗봇 크기가 바뀌면 다시 맞춤 (직접 확대했으면 그대로)
+// 재배치 후 자동 맞춤: 0.5초 뒤 먼저 맞추고, 자리가 더 잡힌 1.5초에 한 번 더 보정 (직접 확대했으면 보정 안 함)
+function fitSoon() {
+  clearTimeout(G.fitT);
+  G.fitT = setTimeout(() => { fit(); G.fitT = setTimeout(() => G.autoFit && fit(), 1000); }, 500);
+}
+function refit() { if (!G.autoFit) return; clearTimeout(G.fitT); G.fitT = setTimeout(fit, 200); }
+
+// 선 하나: 평소 뼈대는 연하게, 자석 관계는 관계 종류 색으로 진하게, 호버한 노드의 관계는 가장 진하게
+function line(ctx, l, color, width) {
+  ctx.strokeStyle = color; ctx.lineWidth = width / G.k;
+  ctx.beginPath(); ctx.moveTo(l.source.x, l.source.y); ctx.lineTo(l.target.x, l.target.y); ctx.stroke();
+}
+function draw(dt = 16.67) {
+  const { ctx, w, h, dpr, nodes, active, adj } = G, hv = G.hover;
+  const f12 = 1 - Math.pow(.88, dt / 16.67), f08 = 1 - Math.pow(.92, dt / 16.67);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  G.cx += (G.tx - G.cx) * f12; G.px += (G.tpx - G.px) * f12; G.py += (G.tpy - G.py) * f12;
+  if (G.tk && Math.abs(G.tk - G.k) > .002) { G.k += (G.tk - G.k) * f08; document.getElementById('zoom').textContent = Math.round(G.k * 100) + '%'; }
+  ctx.translate(G.cx + G.px, h / 2 + G.py);
+  ctx.scale(G.k, G.k);
+  // 시나리오: 호버하거나 고른 노드가 지나는 근거 줄기(사람 단위)만 진하게
+  const f = G.sc && (hv?.sc ? scPeople(hv) : G.sc.focus);
+  const fNodes = f && new Set([...active.filter(l => f.has(l.p)).flatMap(l => [l.source, l.target]),
+    ...(G.sc.axes ? nodes.filter(n => n.sc && f.has(n.sc.id)) : [])]);  // 산점도는 선이 없어 고른 사람 점만
+  if (G.sc?.axes) drawAxes(ctx, G.sc.axes);
+  // 호버: 검색 중이면 지금 보이는 노드(철가루 제외)와의 관계만, 대기 화면이면 연결 많은 노드 40개까지
+  const hvNb = hv && !hv.sc ? adj[hv.id].filter(m => !m.hidden && (G.idle || m.level < 3)).sort((a, b) => b.deg - a.deg).slice(0, 40) : [];
+  const hvSet = hv && !hv.sc ? new Set([hv, ...hvNb]) : null;  // 시나리오 노드 호버는 근거 줄기 강조(f)로 처리
+  const order = [...nodes].sort((a, b) => b.level - a.level);  // 철가루를 먼저, 자석을 마지막에 그려 위로 오게
+  // 평소(대기 화면)엔 선 없음. 검색·클릭·호버할 때만 관계선
+  for (const l of active) {
+    if (l.color) {  // 시나리오 근거 선
+      const on = !f || f.has(l.p), soft = G.sc?.result && !f;  // 챗봇 결과는 평소 선을 옅게, 고르면 그 사람 선만 진하게
+      ctx.setLineDash(l.dash ? [5 / G.k, 4 / G.k] : []); line(ctx, l, hexA(l.color, on ? (soft ? .4 : .9) : .06), on && f ? l.w + 1 : l.w); ctx.setLineDash([]);
+      continue;
+    }
+    const near = Math.min(l.source.level, l.target.level) === 0;
+    line(ctx, l, hexA(relOf(l)[1], near ? .7 : .25), near ? 1.6 : .8);
+  }
+  for (const m of hvNb) line(ctx, { source: hv, target: m }, hexA(relOf({ source: hv, target: m })[1], .9), 1.6);
+  for (const n of order) node(n);
+  ctx.globalAlpha = 1;
+
+  function node(n) {
+    if (n.hidden) return;
+    const tr = hvSet?.has(n) && n.r < 5 ? 5 : n.r;  // 호버 이웃은 작아도 보이게
+    let ta = hvSet ? (hvSet.has(n) ? 1 : .15) : n.level === 3 && !G.idle ? .15 : n.level === 2 ? .6 : G.idle && tr < 5 ? .55 : 1;
+    if (fNodes && n.sc) ta = fNodes.has(n) ? 1 : .2;
+    // 크기·투명도는 목표값으로 서서히 바뀜 (검색·해제할 때 뚝 바뀌지 않게)
+    n.va = n.va == null ? ta : n.va + (ta - n.va) * .12; n.vr = n.vr == null ? tr : n.vr + (tr - n.vr) * .12;
+    const r = n.vr; ctx.globalAlpha = n.va;
+    ctx.fillStyle = nodeColor(n);
+    ctx.beginPath();
+    if (n.sc?.shape === 'diamond') { const d = r * 1.25; ctx.moveTo(n.x, n.y - d); ctx.lineTo(n.x + d, n.y); ctx.lineTo(n.x, n.y + d); ctx.lineTo(n.x - d, n.y); ctx.closePath(); }
+    else ctx.arc(n.x, n.y, r, 0, 2 * Math.PI);
+    ctx.fill();
+    const activeNode = !G.idle && (n.level < 2 || !!n.sc);
+    if (r * G.k >= (activeNode ? 6 : 8) && !G.sc?.axes) {  // 산점도 점엔 아이콘·테두리 없음  // 큰 노드엔 테두리 + 종류 아이콘
+      const ring = n === G.focusNode || n === hv || (n.sc && n === G.sc?.sel);
+      ctx.lineWidth = (ring ? 3 : 1.5) / G.k; ctx.strokeStyle = ring ? '#30332f' : '#fff'; ctx.stroke();
+      if (r * G.k >= (activeNode ? 7.5 : 10)) {
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const brand = nodeBrand(n);
+        const mark = brand?.mark || clientMark(n);
+        const drewLogo = drawBrandPath(ctx, brand?.d, n.x, n.y, r * 1.1, brand?.stroke);
+        if (!drewLogo && mark) {
+          const base = mark.length <= 1 ? r * .95 : mark.length === 2 ? r * .76 : mark.length === 3 ? r * .64 : mark.length === 4 ? r * .54 : r * .46;
+          ctx.font = `700 ${base}px Inter,"Noto Sans KR",sans-serif`;
+          const mw = ctx.measureText(mark).width, maxW = r * 1.58;
+          if (mw > maxW) ctx.font = `700 ${base * maxW / mw}px Inter,"Noto Sans KR",sans-serif`;
+          drawCenteredText(ctx, mark, n.x, n.y);
+        } else if (!drewLogo) {
+          ctx.font = `${r * 1.15}px "Material Symbols Rounded"`;
+          drawCenteredText(ctx, nodeIcon(n), n.x, n.y);
+        }
+      }
+    }
+    // 시나리오 배지: 노드 오른쪽 위 (사람 = 추천 순위, 경력 기록 = Jev 확신도)
+    if (n.sc?.badge) {
+      const b = n.sc, t = b.badge, bx = n.x + r * .8, by = n.y - r * .8, bh = 15;
+      ctx.font = '700 10px "Noto Sans KR",sans-serif';
+      const bw = Math.max(bh, ctx.measureText(t).width + 9);
+      ctx.fillStyle = b.bc; ctx.beginPath(); ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, bh / 2); ctx.fill();
+      ctx.lineWidth = 1.5 / G.k; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.fillStyle = b.bt || '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, bx, by + .5);
+    }
+    // 라벨: 자석·이정표는 항상, 1단계는 적을 때, 호버 노드와 그 이웃 (배경 노드는 라벨 없음)
+    const label = n.level === 0 || (G.idle && r >= 10) || n === hv || (hvSet?.has(n) && hvSet.size <= 40) || (!hvSet && n.level === 1 && !G.manyLabels) || n.sc?.lab;
+    if (label) {
+      ctx.globalAlpha = n.va; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      const t = n.sc ? n.sc.label : n.label.length <= 20 ? n.label : n.label.slice(0, 19) + '…', fs = (n.level === 0 || n === hv ? 12 : 11) / G.k;
+      ctx.font = `${n.level === 0 || n === hv ? 700 : 400} ${fs}px "Noto Sans KR",sans-serif`;
+      ctx.lineWidth = 3 / G.k; ctx.strokeStyle = 'rgba(254,254,253,.9)'; ctx.strokeText(t, n.x, n.y + r + 3 / G.k);
+      ctx.fillStyle = '#30332f'; ctx.fillText(t, n.x, n.y + r + 3 / G.k);
+    }
+  }
+}
+
+// 우측 상단: 팀 구성 목록 (직무별 슬롯 + 예산)
+function paint() {
+  const pj = S.project, t = total(), left = pj.budget - t;
+  document.getElementById('team').innerHTML = `
+    <div class="row" style="justify-content:space-between"><b>${esc(pj.name)}</b>
+      <span class="muted">${S.selected.length}/${Object.values(pj.roles).reduce((a, b) => a + b, 0)}명 · ${pj.months}개월</span></div>
+    <div class="muted" style="margin:4px 0">
+      <span class="tag vio" style="cursor:pointer" onclick="search('${esc(pj.client)}')">${esc(pj.client)}</span>
+      ${pj.techs.map(x => `<span class="tag" style="cursor:pointer" onclick="search('${x}')">${x}</span>`).join(' ')}</div>
+    <div style="margin:8px 0">${Object.entries(pj.roles).map(([job, n]) => {
+      const picked = S.selected.filter(id => P[id].job === job);
+      return [...picked.map(id => `<div class="slot"><span class="tag" style="background:#ccfbf1;color:var(--teal)">${job}</span>
+          <span class="who" onclick="showNode('${id}')">${id} <span class="muted">${P[id].grade}</span></span>
+          <span class="muted">${man(cost(id))}</span><button class="x" onclick="toggle('${id}')" aria-label="제외">✕</button></div>`),
+        ...Array(Math.max(0, n - picked.length)).fill(`<div class="slot"><span class="tag" style="background:#ccfbf1;color:var(--teal);cursor:pointer" onclick="search('${job}')">${job}</span><span class="who muted">비어 있음</span></div>`)].join('');
+    }).join('') || '<p class="muted">1페이지에서 직무를 선택하세요</p>'}</div>
+    <div class="row" style="font-size:13px"><span>인건비 <b>${man(t)}</b></span>
+      <span>잔액 <b class="${left < 0 ? 'over' : ''}">${man(left)}</b>${left < 0 ? ' <span class="over">초과</span>' : ''}</span></div>
+    <label style="display:flex;gap:6px;align-items:center;color:var(--ink)">
+      <input type="checkbox" style="width:auto" ${S.showBusy ? 'checked' : ''} onchange="S.showBusy=this.checked;save();magnetize(document.getElementById('q').value)"> 진행중 프로젝트 참여 인재 보기</label>
+    <div class="foot"><button class="ghost" onclick="autoPick()">자동 추천</button>
+      <button class="ghost" onclick="S.selected=[];save();paint()">초기화</button>
+      <button style="margin-left:auto" onclick="location.hash='#3'" ${S.selected.length ? '' : 'disabled'}>계획서로 →</button></div>`;
+}
+
+function toggle(id) {
+  S.selected = S.selected.includes(id) ? S.selected.filter(x => x !== id) : [...S.selected, id];
+  save(); paint(); showNode(id);
+}
+
+const personRow = p => `<tr style="cursor:pointer" onclick="showNode('${p.id}')"><td>${p.id}${p.busy ? ' <span class="tag busy">참여중</span>' : ''}</td>
+  <td>${p.job}</td><td>${p.grade}</td><td class="n">${man(p.rate)}</td></tr>`;
+const personTable = list => `<table><tr><th>구성원</th><th>직무</th><th>등급</th><th class="n">월 단가</th></tr>${list.map(personRow).join('')}</table>`;
+
+function showNode(id) {
+  goto(2);
+  G.focus = id;
+  const side = document.getElementById('side'), [type, key] = id.includes(':') ? id.split(':') : [P[id] ? 'person' : 'proj', id];
+  const visible = p => S.showBusy || !p.busy;
+  if (type === 'job') {
+    side.innerHTML = `<h3 style="margin-top:0">${key} <span class="muted">직무 (정형)</span></h3>
+      ${personTable(PEOPLE.filter(p => p.job === key && visible(p)).sort((a, b) => b.level - a.level))}`;
+  } else if (type === 'tech') {
+    const raws = [...new Set(PEOPLE.flatMap(p => p.projects.flatMap(x => x.techNorm.filter(t => t.std === key).map(t => t.raw))))];
+    const list = PEOPLE.filter(p => visible(p) && p.techs.some(t => t.name === key));
+    side.innerHTML = `<h3 style="margin-top:0">${key} <span class="muted">${TECHS[key].clas}</span></h3>
+      <p class="muted">자유기술에서 이 기술로 정규화된 표기: ${raws.map(r => `<span class="tag gray">${esc(r)}</span>`).join(' ') || '-'}</p>
+      <table><tr><th>구성원</th><th>직무</th><th>숙련도</th></tr>${list.map(p => `<tr style="cursor:pointer" onclick="showNode('${p.id}')">
+        <td>${p.id}${p.busy ? ' <span class="tag busy">참여중</span>' : ''}</td><td>${p.job}</td><td>${p.techs.find(t => t.name === key).lev}</td></tr>`).join('')}</table>`;
+  } else if (type === 'client') {
+    const rows = PEOPLE.flatMap(p => p.projects.filter(x => x.client === key).map(x => x));
+    const raws = [...new Set(rows.map(x => x.clientRaw))];
+    side.innerHTML = `<h3 style="margin-top:0">${esc(key)} <span class="muted">고객사 표준</span></h3>
+      <p class="muted">이 고객사로 묶인 반정형 표기: ${raws.map(r => `<span class="tag gray">${esc(r)}</span>`).join(' ')}</p>
+      <h4>프로젝트</h4><table>${PROJECTS.filter(p => p.client === key).map(p => `<tr style="cursor:pointer" onclick="showNode('${p.id}')">
+        <td>${esc(p.name)}</td><td><span class="tag ${p.status === '완료' ? 'done' : 'busy'}">${p.status}</span></td></tr>`).join('')}</table>`;
+  } else if (type === 'proj') {
+    const pj = PJ[key];
+    const rows = pj.members.map(m => [P[m], P[m].projects.find(x => x.std === key)]);
+    side.innerHTML = `<h3 style="margin-top:0">${esc(pj.name)}</h3>
+      <span class="tag ${pj.status === '완료' ? 'done' : 'busy'}">${pj.status}</span> <span class="tag vio">${esc(pj.client)}</span> <span class="tag gray">${pj.domain}</span>
+      <p class="muted">${pj.start} ~ ${pj.end} · PMS 공식 프로젝트명 (정규화 표준)<br>${pj.techs.map(t => `<span class="tag">${t}</span>`).join(' ')}</p>
+      <h4>구성원이 적은 표기 → 이 프로젝트로 정규화</h4>
+      <table><tr><th>구성원</th><th>프로젝트명 (자유기술)</th><th>확신도</th></tr>${rows.map(([p, x]) => `<tr style="cursor:pointer" onclick="showNode('${p.id}')">
+        <td>${p.id}</td><td>${esc(x.raw)}<div class="muted">${esc(x.role)}</div></td><td>${confTag(x.conf, x.route)}</td></tr>`).join('')}</table>`;
+  } else {
+    const p = P[key], picked = S.selected.includes(p.id), fit = fitTechs(p);
+    side.innerHTML = `<h3 style="margin:0">구성원 ${p.id} ${p.busy ? '<span class="tag busy">진행중 프로젝트 참여</span>' : ''}</h3>
+      <p class="muted">${p.job} · ${p.grade} · ${p.skillset} Lv.${p.level}<br>전체 경력 ${p.career}년 · 근속 ${p.tenure}년 · 직무별 경력 ${p.jobCareer}</p>
+      <div class="row"><div><div class="muted">내부단가 (월)</div><b style="font-size:20px">${man(p.rate)}</b></div>
+        <div><div class="muted">${S.project.months}개월 비용</div><b style="font-size:20px">${man(cost(p.id))}</b></div></div>
+      <p class="muted" style="font-size:11px">※ 단가는 제공 데이터에 없음. 목업은 직무등급 + 스킬셋 수준으로 계산</p>
+      <p>필요 기술 보유 ${fit.length}/${S.project.techs.length} ${fit.map(t => `<span class="tag">${t}</span>`).join(' ')}
+        ${sameClient(p) ? `<br><span class="tag vio">동일 고객사 수행 경험</span>` : ''}</p>
+      <button onclick="toggle('${p.id}')" ${!S.project.roles[p.job] ? 'disabled title="프로젝트에 필요 없는 직무"' : ''}>${picked ? '선택 해제' : '이 구성원 선택'}</button>
+
+      <h4>핵심역량 <span class="tag gray">LLM 요약</span></h4><p class="muted" style="margin:0">${esc(p.core)}</p>
+      <h4>보유기술 (정형 · 숙련도)</h4>
+      <div class="chips">${p.techs.map(t => `<span class="tag" title="${t.clas}">${t.name} · ${t.lev}</span>`).join('')}</div>
+
+      <h4>프로젝트 수행이력 (자유기술 → 정규화)</h4>
+      ${p.projects.map(x => `<div style="border-bottom:1px solid var(--line);padding:6px 0;font-size:13px">
+        <div><span class="raw">${esc(x.raw)}</span> → <a href="#2" onclick="event.preventDefault();showNode('${x.std}')"><b>${esc(PJ[x.std].name)}</b></a> ${confTag(x.conf, x.route)}</div>
+        <div class="muted">고객사 <span class="raw">${esc(x.clientRaw)}</span> → ${esc(x.client)} ${confTag(x.clientConf, x.clientRoute)}</div>
+        <div class="muted">${x.start} ~ ${x.end} · ${esc(x.domain)} · 역할 「${esc(x.role)}」</div>
+        <div class="muted">보유기술 「${esc(x.techRaw)}」 → ${x.techNorm.map(t => t.std ? `<span class="tag">${t.std}</span>` : `<span class="tag gray" title="기술 아님/무의미 값">${esc(t.raw)} 제외</span>`).join(' ')}</div>
+        <div class="muted">주요성과: ${esc(x.perf)}</div></div>`).join('')}
+
+      <h4>주요 경력 (발령/이동 이력)</h4>
+      ${p.careers.map(c => `<div style="font-size:13px"><b>${esc(c.team)}</b> <span class="muted">${c.start} ~ ${c.end}</span><div class="ctx">${esc(c.ctx)}</div></div>`).join('')}
+
+      <h4>자격 및 전문활동</h4>
+      <table>${p.certs.map(c => `<tr><td>${esc(c.name)}</td><td>${c.div}</td><td class="muted">${esc(c.inst)}</td><td class="n">${c.date}</td></tr>`).join('')}
+        ${p.acts.map(a => `<tr><td>${esc(a.name)}</td><td>${a.div}</td><td class="muted">${esc(a.type)}</td><td class="n">${a.date}</td></tr>`).join('')}
+        ${p.awards.map(a => `<tr><td>${esc(a.name)}</td><td>포상</td><td class="muted">${esc(a.inst)}</td><td class="n">${a.date}</td></tr>`).join('')}</table>
+      ${p.certs.length + p.acts.length + p.awards.length ? '' : '<p class="muted">없음</p>'}`;
+  }
+  const app = document.getElementById('app');
+  app.scrollTo({ top: side.offsetTop - 64, behavior: 'smooth' });  // seg 높이만큼 비움
+}
+
+// ponytail: 그리디 추천 (필요기술 숙련도 + 동일 고객사 + 스킬셋 수준 점수, 남은 슬롯 최소비용 남겨두기). 최적해 필요하면 knapsack으로
+function autoPick() {
+  const LEV = { 상: 3, 중: 2, 하: 1 };
+  const score = p => p.techs.filter(t => S.project.techs.includes(t.name)).reduce((s, t) => s + LEV[t.lev], 0) + (sameClient(p) ? 2 : 0) + p.level * .5;
+  const need = Object.entries(S.project.roles);
+  const pool = PEOPLE.filter(p => S.showBusy || !p.busy);
+  const minCost = Math.min(...pool.map(p => cost(p.id)));
+  let left = S.project.budget, slots = need.reduce((s, [, n]) => s + n, 0);
+  S.selected = [];
+  for (const [job, n] of need) for (let i = 0; i < n; i++) {
+    const best = pool.filter(p => p.job === job && !S.selected.includes(p.id) && cost(p.id) <= left - (slots - 1) * minCost)
+                     .sort((a, b) => score(b) - score(a))[0];
+    slots--;
+    if (best) { S.selected.push(best.id); left -= cost(best.id); }
+  }
+  save(); paint();
+}
+
+// ---------- 3. 계획서 ----------
+function page3(el) {
+  const pj = S.project, t = total();
+  const rows = S.selected.map(id => P[id]).sort((a, b) => a.job.localeCompare(b.job));
+  el.innerHTML = `<div class="card">
+    <div class="row"><h2 style="margin:0">${esc(pj.name)}</h2><span class="tag ${S.status === '작성중' ? '' : 'busy'}">${S.status}</span></div>
+    <p>${esc(pj.desc)}</p>
+    <div class="row" style="gap:28px"><div><div class="muted">고객사 · 도메인</div><b>${esc(pj.client)}</b> · ${pj.domain}</div>
+      <div><div class="muted">기간</div><b>${pj.months}개월</b></div>
+      <div><div class="muted">예산</div><b>${man(pj.budget)}</b></div>
+      <div><div class="muted">인건비 합계</div><b>${man(t)}</b></div>
+      <div><div class="muted">잔액</div><b class="${pj.budget < t ? 'over' : ''}">${man(pj.budget - t)}</b></div></div>
+    <p><span class="muted">필요 직무</span> ${Object.entries(pj.roles).map(([k, v]) => `<span class="tag">${k} ×${v}</span>`).join(' ')}
+      <br><span class="muted">필요 기술</span> ${pj.techs.map(x => `<span class="tag">${x}</span>`).join(' ')}</p>
+  </div>
+  <div class="card"><h3 style="margin-top:0">배치 인재 (${rows.length}명)</h3>
+    <div class="tablewrap"><table><tr><th>직무</th><th>구성원</th><th>등급 · 스킬셋</th><th class="n">경력</th><th>필요 기술 보유</th><th>근거</th><th class="n">월 단가</th><th class="n">기간 비용</th></tr>
+    ${rows.map(p => `<tr><td>${p.job}</td><td>${p.id}</td><td>${p.grade}<div class="muted">${p.skillset} Lv.${p.level}</div></td><td class="n">${p.career}년</td>
+      <td>${fitTechs(p).map(x => `<span class="tag">${x}</span>`).join(' ') || '-'}</td>
+      <td>${sameClient(p) ? `<span class="tag vio">동일 고객사</span> ` : ''}<span class="muted">이력 ${p.projects.length}건</span></td>
+      <td class="n">${man(p.rate)}</td><td class="n">${man(cost(p.id))}</td></tr>`).join('')}</table></div>
+    <p class="foot noprint">
+      <button class="ghost" onclick="location.hash='#2'">← 수정</button>
+      <button class="ghost" onclick="print()">계획서 저장 (PDF)</button>
+      <button id="submit" ${S.status !== '작성중' || !rows.length ? 'disabled' : ''}>${S.status === '작성중' ? '승인 신청' : S.status}</button></p>
+  </div>`;
+  el.querySelector('#submit').onclick = () => { S.status = '승인대기'; save(); route(); };
+}
+
+// ---------- 4. 관리자 ----------
+function page4(el) {
+  const mine = S.status !== '작성중' ? [{ id: 'MINE', name: S.project.name, status: S.status, members: S.selected }] : [];
+  const list = [...mine, ...PROJECTS.filter(p => p.status === '진행중').map(p => ({ ...p, status: S.closed[p.id] ? '마감' : p.status }))];
+  el.innerHTML = `<div class="card"><h2 style="margin-top:0">프로젝트 관리</h2>
+    <table><tr><th>프로젝트</th><th class="n">인원</th><th>상태</th><th></th></tr>
+    ${list.map(p => `<tr><td>${esc(p.name)}</td><td class="n">${p.members.length}</td>
+      <td><span class="tag ${p.status === '마감' ? 'done' : 'busy'}">${p.status}</span></td>
+      <td>${p.status === '승인대기' ? `<button onclick="approve()">승인</button>` : p.status === '진행중' ? `<button class="ghost" onclick="review('${p.id}')">마감 · 평가</button>` : ''}</td></tr>`).join('')}
+    </table></div><div id="rv"></div>`;
+}
+function approve() { S.status = '진행중'; save(); route(); }
+
+function review(pid) {
+  const members = pid === 'MINE' ? S.selected : PJ[pid].members;
+  const pj = pid === 'MINE' ? { name: S.project.name, client: S.project.client } : PJ[pid];
+  const rv = S.reviews[pid] ||= Object.fromEntries(members.map(id => [id, { rating: 3, comment: '' }]));
+  const box = document.getElementById('rv');
+  const draw = () => box.innerHTML = `<div class="card"><h3 style="margin-top:0">${esc(pj.name)} — 인재 평가</h3>
+    <table><tr><th>구성원</th><th>직무</th><th>평가</th><th>코멘트</th></tr>
+    ${members.map(id => `<tr><td>${id}</td><td>${P[id].job}</td>
+      <td class="stars">${[1, 2, 3, 4, 5].map(n => `<button class="${n <= rv[id].rating ? 'on' : ''}" data-id="${id}" data-r="${n}" aria-label="${n}점">★</button>`).join('')}</td>
+      <td><input data-c="${id}" value="${esc(rv[id].comment)}" placeholder="한 줄 평가"></td></tr>`).join('')}</table>
+    <p class="row" style="justify-content:flex-end"><button id="close">마감 승인 → 그래프DB 저장</button></p></div>`;
+  draw();
+  box.onclick = e => {
+    if (e.target.dataset.r) { rv[e.target.dataset.id].rating = +e.target.dataset.r; save(); draw(); }
+    if (e.target.id === 'close') {
+      if (pid === 'MINE') S.status = '마감'; else S.closed[pid] = true;
+      save();
+      const q = members.map(id => `MERGE (p:Person {id:'${id}'})
+MERGE (p)-[:HAS_JOB]->(:Job {name:'${P[id].job}'})
+MERGE (p)-[:PARTICIPATED {rating:${rv[id].rating}, comment:'${rv[id].comment.replace(/'/g, "\\'")}'}]->(pr)`).join('\n');
+      page4(document.getElementById('app'));
+      document.getElementById('rv').innerHTML = `<div class="card"><h3 style="margin-top:0">✅ 마감 완료 — 그래프DB 저장 (목업)</h3>
+        <pre>MERGE (pr:Project {name:'${esc(pj.name)}', status:'마감'})-[:FOR_CLIENT]->(:Client {name:'${esc(pj.client)}'})\n${esc(q)}</pre></div>`;
+    }
+  };
+  box.oninput = e => { if (e.target.dataset.c) { rv[e.target.dataset.c].comment = e.target.value; save(); } };
+}
+
+initGraph();
+route();
+
+// ---------- 부모(React 챗봇)와 연결 ----------
+// 받기: { type:'search', q } → 그래프 검색 / 보내기: { type:'search'|'node', mags, groups } 검색·클릭 결과 요약
+function report(type) {
+  const mags = G.nodes.filter(n => n.level === 0 && !n.hidden), groups = {};
+  G.nodes.filter(n => n.level === 1 && !n.hidden).sort((a, b) => b.deg - a.deg)
+    .forEach(n => (groups[kindOf(n)[0]] ||= []).push(n.label));
+  parent.postMessage({ type, q: q.value, total: G.magTotal || 0,
+    mags: mags.map(n => ({ label: n.label, kind: kindOf(n)[0], via: n.via, deg: n.deg })), groups }, '*');
+}
+// 발표 시나리오: 근거 줄기(프로젝트 → 경력 기록 → 기술 → 사람). 기술은 그래프의 기존 노드를 씀
+// 열 위치는 힘(forceX/Y)으로 끌어당기기만 해서 끌기·놓기·호버·클릭이 일반 노드처럼 동작. 프로젝트 노드만 고정
+function showScenario(sc) {
+  G.focusNode = null; q.value = ''; magnetize(''); clearTimeout(G.fitT);
+  const { nodes, w, h } = G;
+  G.sc = { added: [], focus: null, sel: null, result: !!sc.result };
+  const own = sc.nodes.map(d => {
+    let n = G.byId[d.id] || (d.type === 'tech' ? nodes.find(x => x.type === 'tech' && x.label === d.label) : null);
+    if (!n) { n = { id: 'sc:' + d.id, label: d.label, type: d.type, alias: [], deg: 0, color: d.color }; nodes.push(n); G.adj[n.id] = []; G.sc.added.push(n); }
+    n.sc = d; return n;
+  });
+  const by = Object.fromEntries(own.map(n => [n.sc.id, n]));
+  const gx = Math.min(300, (w - 240) / 3), gy = Math.min(150, (h - 200) / 3);
+  const X = n => n.sc.x ?? (n.sc.col - 1.5) * gx, Y = n => n.sc.y ?? n.sc.row * gy;  // 좌표(x·y)를 주면 그 자리, 아니면 열·행
+  nodes.forEach(n => { n.level = 3; n.r = 2; n.room = 0; n.gx = n.gy = null; });
+  own.forEach(n => {
+    n.level = n.sc.main ? 0 : 1; n.hidden = false; n.r = n.sc.r || (n.sc.main ? 22 : 14); n.fx = n.fy = null;
+    if (G.sc.added.includes(n)) { n.x = X(n) * .7; n.y = Y(n) * .7; }  // 목표 고리 안쪽에서 부드럽게 제자리로
+  });
+  own.filter(n => n.sc.pin ?? n.sc.main).forEach(n => { n.fx = X(n); n.fy = Y(n); });
+  // local: 끝 노드가 없는 선은 뺌 (같은 이름 노드 두 개가 기존 노드 하나에 붙으면 한쪽 ID 가 사라짐)
+  G.active = sc.links.filter(l => by[l.s] && by[l.t]).map(l => ({ source: by[l.s], target: by[l.t], color: l.color, dash: l.dash, w: l.w, p: l.p }));
+  sim.nodes(nodes);
+  const R = !!sc.result, isScatter = !!sc.scatter, isResultGraph = R && !isScatter;
+  const dist = l => Math.hypot(X(l.source) - X(l.target), Y(l.source) - Y(l.target));
+  G.ctx.font = '11px "Noto Sans KR",sans-serif';
+  const lw = n => G.ctx.measureText(n.sc ? n.sc.label : (n.label.length > 20 ? n.label.slice(0, 19) + '…' : n.label)).width;
+  if (isResultGraph) {
+    // 검색 결과 그래프도 일반 노드 탐색(magnetize)과 같은 물리 엔진 사용: 목표 자리(gx·gy)로 부드럽게 당기되 반발·충돌·스프링 선 유지
+    own.forEach(n => {
+      n.room = Math.max(n.r + 8, Math.min(lw(n) / 2 + 4, 40));
+      if (!(n.sc.pin ?? n.sc.main)) { n.gx = X(n); n.gy = Y(n); }
+    });
+  }
+  G.sc.restLink = isResultGraph ? .18 : 0;
+  G.sc.pull = isResultGraph ? .32 : 0;
+  sim.force('link').links(G.active).distance(R ? dist : gx * .9).strength(isResultGraph ? .18 : R ? 0 : .05);
+  sim.force('x').x(n => n.sc ? X(n) : 0).strength(n => n.sc ? (R ? 0 : .3) : .03);
+  sim.force('y').y(n => n.sc ? Y(n) : 0).strength(n => n.sc ? (R ? 0 : .3) : .03);
+  useCore(own);
+  sim.force('charge').strength(n => !n.sc ? 0 : isResultGraph ? -160 : !R ? -250 : 0);
+  sim.force('collide').radius(n => !n.sc ? 0 : isResultGraph ? (n.room || n.r + 8) : !R ? n.r + 22 : 0).iterations(isResultGraph ? 3 : 2);
+  G.bandR = sc.band || Math.hypot(1.5 * gx + 130, gy + 70);  // 배치 바깥 끝 + 이름표 여백
+  sim.force('radial').radius(n => dustR(n)).strength(n => n.sc ? 0 : .1);
+  if (G.idle) saveHome();
+  G.idle = false; G.manyLabels = false; G.tk = 1; G.autoFit = true; G.tpx = G.tpy = 0;
+  fitSoon();
+  sim.alphaTarget(.002).alpha(isResultGraph ? .5 : .8);
+}
+// 노드가 지나는 근거 줄기의 사람 id 묶음. 프로젝트는 전체(= 강조 없음)
+const scPeople = n => n.sc.main ? null : G.sc.axes ? new Set([n.sc.id]) : new Set(G.active.filter(l => l.source === n || l.target === n).map(l => l.p));
+function scSelect(n) {
+  if (!G.sc) return;
+  G.sc.sel = n; G.sc.focus = n && scPeople(n);
+  if (G.scatter) G.scatter.sel = n?.type === 'person' ? n.sc.id : null;  // local: 산점도 ↔ 관계 그래프 오가도 지금 고른 사람 유지
+}
+function clearScenario() {
+  if (!G.sc) return;
+  if (G.sc.axes) parent.postMessage({ type: 'view', mode: 'graph' }, '*');
+  for (const n of G.sc.added) { G.nodes.splice(G.nodes.indexOf(n), 1); delete G.adj[n.id]; }
+  // local: 선(과 n.sc 를 읽는 선 길이 함수)을 먼저 비움. 안 비우면 아래 sim.nodes() 가 선을 다시 초기화하다
+  // 지운 n.sc 를 읽어 예외 → 두 번째 질문부터 그래프가 안 나오던 버그
+  // local: 선 길이·세기 함수도 기본값으로. 남겨 두면 다음 magnetize 의 links() 초기화가 지운 n.sc 를 읽는 옛 dist 를 불러 예외
+  //        (산점도·결과 그래프에서 배경 노드를 눌러 관계 보기로 갈 때 노드 하나만 보이던 버그)
+  G.active = []; sim.force('link').links([]).distance(60).strength(.1);
+  G.nodes.forEach(n => { if (n.sc) { n.sc = null; n.fx = n.fy = null; n.gx = n.gy = null; n.room = 0; } });
+  sim.force('x').x(0).strength(.03); sim.force('y').y(0).strength(.03);
+  G.sc = null; sim.nodes(G.nodes);
+  document.getElementById('legend').hidden = false;  // 축 버튼은 산점도를 떠나도 남김 (관계 보기 → 산점도로 돌아가기)
+}
+// 창·챗봇 너비가 바뀌면 산점도 상자를 다시 맞춤 (끄는 동안은 0.2초 뒤 한 번, 고른 사람 유지)
+function relayoutScatter() {
+  if (!G?.sc?.axes) return;
+  clearTimeout(G.relT);
+  G.relT = setTimeout(() => { if (!G.sc?.axes) return; G.scatter.sel = G.sc.sel?.sc?.id ?? null; showScatter(G.scatter.graph); }, 200);
+}
+// 챗봇 결과: 관계 그래프를 먼저 보여 주고, 오른쪽 위 스위치로 산점도 (G.scatter 에 결과를 들고 있어 바로 전환)
+function showGraphView(graph) {
+  G.focusNode = null;
+  G.scatter = { graph, pair: G.scatter?.graph === graph ? G.scatter.pair : 0, sel: null };  // 새 결과는 첫 축 쌍부터
+  if (graph.lockGraph) { showScatter(graph); return; }   // 성장 확인: 관계 그래프 없이 비교 산점도만
+  showResult(graph);
+  setView('graph');
+}
+function endScatter() { G.scatter = null; document.getElementById('tools').hidden = true; parent.postMessage({ type: 'view', mode: 'graph' }, '*'); }  // 새 대화·시연 시나리오
+// 오른쪽 위 스위치: 지금 보기(graph·scatter) 표시. 축 바꾸기는 산점도일 때만
+function setView(v) {
+  document.getElementById('tools').hidden = false;
+  document.getElementById('axes').hidden = v !== 'scatter';
+  document.querySelectorAll('#view button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+  const sb = document.querySelector('#view button[data-v="scatter"]');   // 축이 하나뿐인 결과는 산점도 없이 목록만 (chat.ts noScatter)
+  sb.disabled = !!G.scatter?.graph.noScatter; sb.style.opacity = sb.disabled ? .35 : '';
+  const gb = document.querySelector('#view button[data-v="graph"]');   // 성장 확인: 관계 그래프 잠금
+  gb.disabled = !!G.scatter?.graph.lockGraph; gb.style.opacity = gb.disabled ? .35 : '';
+  parent.postMessage({ type: 'view', mode: v === 'scatter' ? 'scatter' : 'graph' }, '*');
+}
+document.querySelectorAll('#view button').forEach(b => b.onclick = () => {
+  if (!G.scatter || b.disabled) return;
+  if (G.focusNode) parent.postMessage({ type: 'expand', id: null }, '*');
+  if (b.dataset.v === 'scatter') { G.focusNode = null; showScatter(G.scatter.graph); return; }
+  const sel = G.sc?.sel?.sc?.id || G.scatter.sel;  // 산점도·관계 보기에서 고른 사람은 결과 그래프에서도 선택
+  showResult(G.scatter.graph);
+  const m = sel && G.nodes.find(x => x.sc?.id === sel);
+  if (m) scSelect(m);
+  setView('graph');
+});
+// ---------- 챗봇 목업 API (api.js) ----------
+// 챗봇 질문 → api.js 가 해석(조건·찾는 것·펼칠 정보·보여주는 방식)·검색 → 응답의 graph 를 그대로 그리고, 응답 전체를 부모(챗봇 패널)에 보냄
+const API = JevApi.build(STD);
+const BADGE = { rank: '#facc15', expand: '#30332f' };
+// 응답 graph(nodes · edges)를 동심원으로: 조건은 가운데, 결과(사람)는 안쪽 고리, 펼친 정보는 바깥 고리에서 이어진 사람 쪽 방향
+// 고리 반지름은 노드 사이가 최소 GAP px 이 되게 (이름표가 겹치지 않게). 선은 관계 종류 색, 사람 단위로 강조
+const GAP = 150;
+function showResult(graph) {
+  const type = Object.fromEntries(graph.nodes.map(n => [n.id, n.type]));
+  const people = graph.nodes.filter(n => n.role === 'result');
+  const pos = {}, ang = {};
+  let R = 0;
+  let sc;
+  if (people.length === 1) {
+    // 결과 구성원이 1명일 때는 그 사람을 중심(0,0)에 두고 조건·펼친 노드를 종류별로 한 고리에 모아 일반 노드 탐색과 같은 모양·배율로 보여 준다
+    const center = people[0];
+    const ORDER = ['proj', 'person', 'tkind', 'tech', 'client', 'domain', 'job', 'role', 'team'];
+    const others = graph.nodes.filter(n => n !== center).sort((a, b) =>
+      (ORDER.indexOf(a.type) + 1 || 99) - (ORDER.indexOf(b.type) + 1 || 99)
+      || (a.role === 'condition' ? 0 : 1) - (b.role === 'condition' ? 0 : 1)
+      || a.label.localeCompare(b.label));
+    pos[center.id] = [0, 0];
+    const slots = others.length + new Set(others.map(x => x.type)).size;
+    R = others.length ? Math.max(135, others.length * 82 / (2 * Math.PI)) : 0;
+    let slot = 0;
+    others.forEach((d, i) => {
+      if (i && d.type !== others[i - 1].type) slot++;
+      const a = -Math.PI / 2 + 2 * Math.PI * slot++ / Math.max(1, slots);
+      const r = R * (i % 2 ? .84 : 1.06);
+      pos[d.id] = [r * Math.cos(a), r * Math.sin(a)];
+    });
+    sc = graph.nodes.map(d => {
+      const maxLen = d.role === 'expand' ? 14 : 16;
+      const label = d.label.length > maxLen ? d.label.slice(0, maxLen - 1) + '…' : d.label;
+      const isCenter = d === center;
+      return {
+        id: d.id, type: d.type, label, x: pos[d.id][0], y: pos[d.id][1],
+        main: isCenter, pin: isCenter,
+        r: isCenter ? 22 : d.role === 'condition' ? 15 : 12,
+        tip: d.tip || `${d.label.length > maxLen ? d.label + ' · ' : ''}${(KIND[d.type] || ['관계'])[0]}${d.role === 'condition' ? ' · 조건' : d.role === 'expand' ? ' · 펼친 정보' : ''}`,
+        badge: d.rank ? String(d.rank) : d.badge || undefined, bc: d.rank ? BADGE.rank : BADGE.expand, bt: d.rank ? '#3d3300' : undefined,
+      };
+    });
+  } else {
+    // 사람 고리 순서: 펼친 정보를 많이 공유하는 사람끼리 이웃하게 (선이 고리를 가로지르지 않게). 순위는 배지로 보임
+    const nb = id => new Set(graph.edges.filter(e => e.source === id && graph.nodes.find(n => n.id === e.target)?.role === 'expand').map(e => e.target));
+    const chain = people.slice(0, 1);
+    while (chain.length < people.length) {
+      const last = nb(chain.at(-1).id), rest = people.filter(p => !chain.includes(p));
+      chain.push(rest.reduce((b, p) => [...nb(p.id)].filter(x => last.has(x)).length > [...nb(b.id)].filter(x => last.has(x)).length ? p : b));
+    }
+    const rings = [graph.nodes.filter(n => n.role === 'condition'), chain, graph.nodes.filter(n => n.role === 'expand')].filter(l => l.length);
+    rings.forEach((list, k) => {
+      const m = list.length;
+      const isExpand = list[0]?.role === 'expand';
+      const gap = isExpand ? 96 : 100;
+      R = k === 0 ? (m === 1 ? 0 : Math.max(68, m * 95 / (2 * Math.PI))) : Math.max(R + (isExpand ? 125 : 135), m * gap / (2 * Math.PI));
+      const near = list.map(d => {  // 바깥 고리: 이어진 안쪽 노드 각도의 평균 방향 (없으면 고르게)
+        const as = graph.edges.filter(e => e.target === d.id || e.source === d.id).map(e => ang[e.source === d.id ? e.target : e.source]).filter(a => a != null);
+        return d.role === 'expand' && as.length ? Math.atan2(as.reduce((s, a) => s + Math.sin(a), 0), as.reduce((s, a) => s + Math.cos(a), 0)) : null;
+      });
+      const even = i => -Math.PI / 2 + 2 * Math.PI * i / m;
+      if (near.every(a => a == null)) list.forEach((d, i) => ang[d.id] = even(i));
+      else {  // 고리에 같은 간격 자리를 만들고, 연결 많은 노드부터 원하는 방향에서 가장 가까운 빈자리에 (라벨 겹침 방지)
+        const S = Math.max(m, Math.floor(2 * Math.PI * R / gap)), free = new Set(Array.from({ length: S }, (_, i) => i));
+        const slot = i => -Math.PI / 2 + 2 * Math.PI * i / S, distA = (x, y) => Math.abs(Math.atan2(Math.sin(x - y), Math.cos(x - y)));
+        const deg = id => graph.edges.filter(e => e.source === id || e.target === id).length;
+        list.map((d, i) => [d.id, near[i] ?? even(i)]).sort((x, y) => deg(y[0]) - deg(x[0])).forEach(([id, want]) => {
+          const best = [...free].reduce((p, c) => distA(slot(c), want) < distA(slot(p), want) ? c : p);
+          free.delete(best); ang[id] = slot(best);
+        });
+      }
+      const stagger = R > 0 && list[0]?.role !== 'condition' && m >= 4;
+      list.forEach((d, i) => {
+        const r = stagger ? R * (i % 2 ? .92 : 1.06) : R;
+        pos[d.id] = [r * Math.cos(ang[d.id]), r * Math.sin(ang[d.id])];
+      });
+      if (!R) list.forEach(d => delete ang[d.id]);  // 가운데 노드는 방향이 없음 (바깥 고리를 고르게)
+    });
+    const singleCenter = rings[0]?.length === 1 ? rings[0][0] : null;
+    sc = graph.nodes.map(d => {
+      const maxLen = d.role === 'expand' ? 14 : 16;
+      const label = d.label.length > maxLen ? d.label.slice(0, maxLen - 1) + '…' : d.label;
+      return {
+        id: d.id, type: d.type, label, x: pos[d.id][0], y: pos[d.id][1],
+        main: d.role === 'condition' || d === singleCenter,
+        pin: d === singleCenter,
+        r: d === singleCenter ? 22 : d.role === 'condition' ? 18 : d.role === 'result' ? 14 : 12,
+        tip: d.tip || `${d.label.length > maxLen ? d.label + ' · ' : ''}${(KIND[d.type] || ['관계'])[0]}${d.role === 'condition' ? ' · 조건' : d.role === 'expand' ? ' · 펼친 정보' : ''}`,
+        badge: d.rank ? String(d.rank) : d.badge || undefined, bc: d.rank ? BADGE.rank : BADGE.expand, bt: d.rank ? '#3d3300' : undefined,
+      };
+    });
+  }
+  const links = graph.edges.map(e => {
+    const [a, b] = [type[e.source], type[e.target]], rel = REL[a < b ? a + '-' + b : b + '-' + a] || ['관계', '#94a3b8'];
+    return { s: e.source, t: e.target, color: rel[1], w: 1.2, p: type[e.source] === 'person' ? e.source : e.target };
+  });
+  showScenario({ nodes: sc, links, result: true, band: R + 90 });
+}
+// ---------- local: 산점도 ----------
+// 챗봇 결과를 동심원 대신 산점도로: 사람 노드 전체가 두 지표 좌표로 이동 (회색 = 전체 구성원, 초록 = 검색 결과, ◆ = 추천)
+// 축 추가 = seed.py 점수 + overview m 에 한 칸 + 아래 AXES·PAIRS 한 줄. 오른쪽 위 버튼으로 축 쌍을 돌려 봄
+// 지표 = 경력 기술서 값 (seed.py): 주력 스킬셋(직무별 경력이 가장 긴 것)의 Lv·직무별 경력, 보유기술 숙련도 평균(하1·중2·상3), 총 경력
+// grades: from 부터 한 칸씩인 단계 축, jitter: 같은 단계 점이 한 줄로 겹치지 않게 사번 기준으로 살짝 흩뜨림 (SkillLevel 차트와 같은 방식)
+const AXES = { level: { label: '주력 스킬셋 수준', grades: ['Lv.1', 'Lv.2', 'Lv.3', 'Lv.4', 'Lv.5'], from: 1, jitter: true },
+  skill: { label: '보유기술 숙련도', grades: ['하', '중', '상'], from: 1 },
+  years: { label: '주력 스킬셋 경력(년)', step: 5 }, career: { label: '총 경력(년)', step: 5 },
+  // 기술 질문: 그 기술을 쓴 프로젝트 이력 (chat.ts techMetrics). 이름은 질문 기술로 바꿔 씀
+  techYears: { label: '기술 사용 경력(년)', step: 'auto' }, techProjects: { label: '기술 사용 프로젝트 수', step: 'auto', int: true, jitter: true } };
+const PAIRS = [['years', 'level'], ['skill', 'level'], ['career', 'skill']];  // [x, y]. 첫 쌍 = 직무별 경력 × 스킬셋 수준
+const TECH_PAIRS = [['techYears', 'techProjects'], ['years', 'level'], ['skill', 'level']];  // 기술 질문: 첫 쌍 = 기술 사용 경력 × 프로젝트 수
+// 조건별 점수 축 (chat.ts → AI evaluate.py, 룰베이스): 조건 하나 = 0~1 축 하나. 첫 쌍 = 서버가 고른 순위 축 (후보끼리 차이가 큰 두 조건, y = 첫 축)
+// 검색 조건(method filter)은 모두 1이라 축에서 뺌. 나머지 쌍은 축 바꾸기 버튼으로
+const COND_AXIS = { fixed: true, lo: -.08, hi: 1.08, ticks: [0, .25, .5, .75, 1].map(v => [v, v.toFixed(2)]) };   // 연속값: 흩뜨리지 않고 실제 값 자리
+// 조건 종류별 축: 일반 조건 = 등급 구간(하 0~⅓·중 ⅓~⅔·상 ⅔~1, 같은 등급 안은 관련 프로젝트 수), 경력 = 후보 중 최대 대비, 투입 가능 = 0·1
+const GRADE = v => '하중상'[Math.max(0, Math.min(2, Math.floor(v * 3)))];
+const condAxis = c => c.kind === '경력' ? { ...COND_AXIS, label: `${c.label} (최대 대비)` }
+  : c.kind === '투입 가능' ? { ...COND_AXIS, label: c.label, ticks: [[0, '불가'], [1, '가능']], fmt: v => v >= .5 ? '가능' : '불가' }
+  : { ...COND_AXIS, label: `${c.label} 등급`, ticks: [[0, '하'], [1 / 3, '중'], [2 / 3, '상'], [1, '']], fmt: v => `${GRADE(v)} ${v.toFixed(2)}` };
+function condPairs(graph) {
+  const axes = { ...AXES, ...(graph.axisDefs || {}) };   // 질의마다 지역 사본 사용 (이전 질의 축이 전역 AXES에 남지 않게)
+  const cs = (graph.conds || []).filter(c => c.method !== 'filter');
+  cs.forEach(c => axes[c.key] = condAxis(c));
+  Object.entries(graph.axisLabels || {}).forEach(([k, label]) => { if (k.includes(':')) axes[k] = { ...COND_AXIS, label }; });   // 나눈 축 (경험량·최근성, 서버가 0~1로 맞춤)
+  const valid = new Set([...cs.map(c => c.key), ...Object.keys(graph.axisDefs || {}), ...Object.keys(graph.axisLabels || {}).filter(k => k.includes(':'))]);
+  const first = (graph.axes || []).filter(k => axes[k] && valid.has(k)), ks = [...first, ...cs.map(c => c.key).filter(k => !first.includes(k))].slice(0, 4), pairs = [];
+  for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) pairs.push([ks[j], ks[i]]);
+  return { pairs, axes };
+}
+const pairsOf = graph => {
+  const c = condPairs(graph);
+  return { pairs: c.pairs.length ? c.pairs : graph.focus?.via === '기술' && graph.focus.skillIds?.length ? TECH_PAIRS : PAIRS, axes: c.axes };
+};  // 첫 쌍 = 추천 기준
+const jitter = id => ((id.split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) % 1000) / 1000 - .5) * .36;
+// 축 상자 = 보이는 영역(챗봇에 가리지 않은 부분)을 꽉 채움. M: 모서리에서 축까지 (눈금·축 이름·범례·버튼 자리), pad: 축 선과 첫·끝 눈금 사이
+const SCAT = { M: { l: 52, r: 28, t: 64, b: 64 }, pad: 28,
+  all: 'rgba(150,155,163,.45)', hit: '#3aa776', rec: '#3d4249' };
+function scale(key, values, label, axisMap = AXES) {  // 지표 → 축: 등급은 칸 가운데에 점, 숫자는 0부터 step 단위. label: 질문 기준 스킬셋 이름
+  const a = { ...axisMap[key], ...(label ? { label } : {}) };
+  if (a.fixed) return { ...a, fmt: a.fmt ?? (v => v.toFixed(2)) };   // 조건별 점수 축: 0~1 고정
+  if (a.grades) { const f = a.from ?? 0, n = a.grades.length;
+    return { ...a, grade: true, lo: f - .5, hi: f + n - .5, ticks: a.grades.map((t, i) => [f + i, t]),
+      fmt: v => { const g = a.grades[Math.max(0, Math.min(n - 1, Math.round(v) - f))]; return a.jitter ? g : `${g} ${v.toFixed(1)}`; } }; }  // 평균처럼 연속값인 단계 축은 숫자도
+  const max = Math.max(...values), st = a.step === 'auto' ? (max > 10 ? 5 : max > 4 ? 2 : 1) : a.step;  // auto: 값 범위에 맞춘 눈금 간격
+  const hi = Math.ceil(max / st) * st || st;
+  return { ...a, lo: 0, hi, ticks: Array.from({ length: hi / st + 1 }, (_, i) => [i * st, String(i * st)]), fmt: v => a.int ? String(Math.round(v)) : v.toFixed(1) };
+}
+function showScatter(graph) {
+  G.scatter = { graph, pair: G.scatter?.graph === graph ? G.scatter.pair : 0, sel: G.scatter?.graph === graph ? G.scatter.sel : null };  // 같은 결과로 돌아오면 축·고른 사람 유지
+  const { pairs, axes: axisMap } = pairsOf(graph), [kx, ky] = pairs[G.scatter.pair % pairs.length], tech = kx.startsWith('tech') || ky.startsWith('tech');
+  // 지표: 서버가 내려준 graph.metrics가 있으면 그 대상만 표시 (배경 전 직원 n.m을 섞지 않음)
+  const mOf = n => graph.metrics ? graph.metrics[n.id] : n.m;
+  const known = new Set(G.nodes.map(n => n.id));
+  const extra = (graph.extraPoints || []).filter(p => !known.has(p.id)).map(p => ({ id: p.id, type: 'person', label: p.label, synthetic: true }));
+  const people = [...G.nodes.filter(n => n.type === 'person'), ...extra].filter(n => mOf(n) && Number.isFinite(mOf(n)[kx]) && Number.isFinite(mOf(n)[ky]));
+  if (!people.length) { showResult(graph); setView('graph'); return; }  // 지표 없음(시드 전) → 기존 동심원
+  const f = graph.focus, ss = f?.skillsetIds?.length, tn = f?.skillNames?.length ? f.skillNames[0] + (f.skillNames.length > 1 ? ` 외 ${f.skillNames.length - 1}` : '') : '';
+  const label = { level: ss ? '스킬셋 수준' : '주력 스킬셋 수준', years: ss ? '스킬셋 경력(년)' : '주력 스킬셋 경력(년)',
+    ...(tn ? { techYears: `${tn} 사용 경력(년)`, techProjects: `${tn} 사용 프로젝트 수` } : {}) };
+  const sx = scale(kx, people.map(n => mOf(n)[kx]), label[kx], axisMap), sy = scale(ky, people.map(n => mOf(n)[ky]), label[ky], axisMap);
+  const vw = G.w - (G.inset || 0), M = SCAT.M, P = SCAT.pad;  // 배율 1, 가운데 = 보이는 영역 가운데 (place)
+  const box = { L: -vw / 2 + M.l, R: vw / 2 - M.r, T: -G.h / 2 + M.t, B: G.h / 2 - M.b };
+  const X = v => box.L + P + (v - sx.lo) / (sx.hi - sx.lo) * (box.R - box.L - 2 * P),
+    Y = v => box.B - P - (v - sy.lo) / (sy.hi - sy.lo) * (box.B - box.T - 2 * P);
+  const hit = Object.fromEntries(graph.nodes.filter(d => d.role === 'result').map(d => [d.id, d]));
+  const sc = people.map(n => {
+    const d = hit[n.id], vx = mOf(n)[kx], vy = mOf(n)[ky];
+    const canInspect = !n.id.startsWith('anon:') && (!!G.byId[n.id] || (!!d && !graph.lockGraph));
+    const jitX = !d?.rec && sx.jitter ? jitter(n.id) * (sx.jitAmp ?? 1) : 0;
+    const jitY = !d?.rec && sy.jitter ? jitter(n.id + '.') * (sy.jitAmp ?? 1) : 0;
+    return { id: n.id, type: 'person', label: n.label, x: X(vx + jitX), y: Y(vy + jitY), lab: !!d,
+      r: d ? (d.rec ? 9 : 7) : 4, fill: d ? (d.rec ? SCAT.rec : SCAT.hit) : SCAT.all, shape: d?.rec ? 'diamond' : null,
+      badge: d?.rank ? String(d.rank) : undefined, bc: BADGE.rank, bt: '#3d3300',
+      tip: `${sx.label} ${sx.fmt(vx)} · ${sy.label} ${sy.fmt(vy)}${tech && mOf(n).techProf ? ` · 숙련도 ${'하중상'[mOf(n).techProf - 1]}` : ''}`
+        + `${d ? (d.rec ? ' · 추천' : ' · 검색 결과') : ''}${canInspect ? ' · 눌러서 관계 보기' : ''}` };
+  });
+  showScenario({ nodes: sc, links: [], result: true, scatter: true });
+  sim.force('x').strength(0); sim.force('y').strength(0);  // 자리는 easeScatter 가 잡음 (clearScenario 가 기본값으로 되돌림)
+  const rec = people.find(n => hit[n.id]?.rec);
+  const avgPool = graph.lockGraph && rec ? people.filter(n => n !== rec) : people;
+  const avg = k => avgPool.length ? avgPool.reduce((a, n) => a + mOf(n)[k], 0) / avgPool.length : 0;
+  G.sc.axes = { box, sx, sy, X, Y, mean: graph.noMean ? null : (graph.mean || [avg(kx), avg(ky)]), rec: rec && [mOf(rec)[kx], mOf(rec)[ky]],  // 십자선 = ◆ 자리
+    recRaw: rec && [mOf(rec)[kx], mOf(rec)[ky]],
+    grayLabel: graph.lockGraph ? '비교 구성원' : graph.conds?.length ? '나머지 후보' : '전체 구성원',
+    lockGraph: !!graph.lockGraph };
+  G.manyLabels = true;  // 회색 점 이름은 호버할 때만 (결과·추천은 lab)
+  G.nodes.forEach(n => { if (!n.sc) n.hidden = true; });  // 사람 아닌 노드·지표 없는 사람은 숨김
+  document.getElementById('legend').hidden = true;
+  setView('scatter');
+  const btn = document.getElementById('axes');
+  btn.textContent = `${sy.label} - ${sx.label}`;
+  btn.onclick = () => { G.scatter.pair = (G.scatter.pair + 1) % pairs.length; showScatter(G.scatter.graph); };
+  const keep = G.nodes.find(n => n.sc?.id === G.scatter.sel);  // 관계 그래프에서 고른 사람은 돌아와도 강조
+  if (keep) scSelect(keep);
+}
+// 산점도·결과 동심원 자리 잡기: 힘(forceX/Y)은 alpha 가 식으면 목표에 못 닿고 멈춰 노드가 겹치거나 축에서 어긋남
+// → 경과 시간(dt) 기준으로 목표(n.sc.x, n.sc.y)로 부드럽게 다가감. 끝까지 정확히 도착하고, 끄는 노드는 손을 따라감
+function easeScenario(dt = 16.67) {
+  if (G.drag && !G.sc?.axes) return;  // 관계 그래프에서 노드를 끄는 동안은 선 당김(G.sc.pull)이 동작하도록 양보
+  const k = 1 - Math.pow(.82, dt / 16.67);
+  for (const n of G.core) {
+    if (!n.sc || n === G.drag || n.sc.x == null || n.sc.y == null) continue;
+    n.x += (n.sc.x - n.x) * k; n.y += (n.sc.y - n.y) * k; n.vx = n.vy = 0;
+  }
+}
+// 산점도 사용자 점 클릭 · 검색 결과 사용자 노드 더블 클릭 → 일반 배경 노드 탐색과 같은 개인 관계 그래프(대분류 묶음 · 덩어리 배치 · 이전 관계 기록)
+// 배경 그래프에 없는 구성원도 노드를 등록해 관계 조회로 펼친다. 익명 점은 클릭 무시. 오른쪽 위 스위치로 검색 결과·산점도 복귀
+function toRelation(n) {
+  const id = n.sc.id, graph = G.scatter?.graph;
+  if (!id || id.startsWith('anon:')) return;
+  let target = G.byId[id];
+  G.hover = null; document.getElementById('tip').hidden = true;  // 툴팁 닫기
+  if (!target && n.type === 'person' && window.LIVE) {
+    target = { id, label: n.label || id, type: 'person', alias: [], ring: Math.random(), level: 0, r: 22, hidden: false, x: n.x || 0, y: n.y || 0, deg: 0 };
+    G.nodes.push(target); G.byId[id] = target; G.adj[id] = [];
+  }
+  if (!target) {
+    if (graph && !graph.lockGraph && graph.nodes.some(d => d.id === id && d.role === 'result')) {
+      G.scatter.sel = id;
+      showResult(graph);
+      const m = G.nodes.find(x => x.sc?.id === id);
+      if (m) scSelect(m);
+      parent.postMessage({ type: 'pick', id }, '*');  // 챗봇 카드도 선택
+      setView('graph');
+    }
+    return;
+  }
+  if (G.scatter) G.scatter.sel = id;
+  if (graph?.nodes.some(d => d.id === id && d.role === 'result')) {
+    parent.postMessage({ type: 'pick', id }, '*');  // 챗봇 카드도 선택
+  }
+  if (window.LIVE) (G.shown ||= {})[target.id] = new Set();  // 관계가 오기 전엔 노드만
+  G.focusNode = target; magnetize('');
+  parent.postMessage({ type: 'expand', id: target.id, nodeType: target.type, label: target.label }, '*');
+  if (G.scatter) setView('graph');  // 스위치(관계 그래프 · 산점도) 유지
+}
+// 산점도 축: 점선 격자, 평균선, 추천 십자선, 눈금(추천 값은 초록 알약), 축 이름, 범례. 글자·선 굵기는 확대율과 무관하게 (÷ G.k)
+function drawAxes(ctx, a) {
+  const { sx, sy, X, Y } = a, { L, R, T, B } = a.box, u = 1 / G.k;
+  const seg = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+  ctx.save(); ctx.globalAlpha = 1; ctx.lineWidth = u;
+  ctx.strokeStyle = '#e4e6e9'; ctx.setLineDash([2 * u, 3 * u]);
+  sx.ticks.forEach(([v]) => seg(X(v), T, X(v), B)); sy.ticks.forEach(([v]) => seg(L, Y(v), R, Y(v)));
+  if (a.mean) {
+    ctx.strokeStyle = '#a2a7ad'; ctx.setLineDash([6 * u, 4 * u]);  // 전체 평균
+    seg(X(a.mean[0]), T, X(a.mean[0]), B); seg(L, Y(a.mean[1]), R, Y(a.mean[1]));
+  }
+  ctx.setLineDash([]);
+  ctx.strokeStyle = '#cdd0d4'; ctx.lineWidth = 2 * u; seg(L, T, L, B); seg(L, B, R, B);
+  if (a.rec) { ctx.strokeStyle = hexA(SCAT.hit, .7); ctx.lineWidth = 1.5 * u; seg(L, Y(a.rec[1]), X(a.rec[0]), Y(a.rec[1])); seg(X(a.rec[0]), Y(a.rec[1]), X(a.rec[0]), B); }
+  ctx.font = `${12 * u}px "Noto Sans KR",sans-serif`; ctx.fillStyle = '#8a8f95';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; sx.ticks.forEach(([v, t]) => ctx.fillText(t, X(v), B + 8 * u));
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; sy.ticks.forEach(([v, t]) => ctx.fillText(t, L - 10 * u, Y(v)));
+  if (a.mean) { ctx.textAlign = 'left'; ctx.fillText('평균', X(a.mean[0]) + 4 * u, T + 6 * u); }
+  if (a.rec) {
+    const pill = (t, x, y) => {
+      ctx.font = `700 ${12 * u}px "Noto Sans KR",sans-serif`;
+      const w = Math.max(22 * u, ctx.measureText(t).width + 12 * u), h = 20 * u;
+      ctx.fillStyle = SCAT.hit; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y + .5 * u);
+    };
+    const at = (s, v, f) => f(s.jitter ? Math.round(v) : v);  // 정수 단계(흩뜨림)는 칸 가운데, 연속값은 실제 자리
+    const raw = a.recRaw;  // 알약 글자는 흩뜨리기 전 값
+    pill(sx.fmt(raw[0]), at(sx, a.rec[0], X), B + 15 * u);
+    pill(sy.fmt(raw[1]), L - 22 * u, at(sy, a.rec[1], Y));
+  }
+  ctx.font = `500 ${13 * u}px "Noto Sans KR",sans-serif`; ctx.fillStyle = '#6b7076'; ctx.textBaseline = 'bottom';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(sy.label, L - 40 * u, T - 22 * u);
+  ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(sx.label, R, B + 34 * u);
+  // 범례: 왼쪽 아래 (눈금 아래 한 줄). 오른쪽은 x축 이름
+  let x = L - 40 * u + 5 * u; const y = B + 44 * u;
+  ctx.font = `${12 * u}px "Noto Sans KR",sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const legendItems = a.lockGraph
+    ? [[a.grayLabel || '비교 구성원', SCAT.all], ['대상', SCAT.rec, 1]]
+    : [['검색 결과', SCAT.hit], [a.grayLabel || '전체 구성원', SCAT.all], ['추천', SCAT.rec, 1]];
+  for (const [t, c, dia] of legendItems) {
+    ctx.fillStyle = c; ctx.beginPath();
+    if (dia) { const d = 5 * u; ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath(); }
+    else ctx.arc(x, y, 4.5 * u, 0, 2 * Math.PI);
+    ctx.fill(); x += 10 * u;
+    ctx.fillStyle = '#6b7076'; ctx.fillText(t, x, y); x += ctx.measureText(t).width + 18 * u;
+  }
+  ctx.restore();
+}
+function chat(req) {
+  const r = API.chat(req);
+  if (r.type === 'query' && r.graph.nodes.length) showResult(r.graph);
+  else if (r.type === 'query') { G.focusNode = null; q.value = ''; magnetize(''); }  // 집계·결과 없음: 그래프는 대기 화면
+  parent.postMessage({ type: 'reply', reply: r }, '*');  // r.type(query·clarify·notice)이 메시지 type 을 덮지 않게 감쌈
+}
+// 서버에서 불러온 관계(노드를 누를 때)를 배경 그래프에 더함. 이미 있는 노드·선은 그대로
+function addRelations({ center, centerType, centerLabel, nodes, edges, show }) {
+  let c = G.byId[center];
+  if (!c && centerType && centerLabel) {
+    const type = KIND[centerType] ? centerType : 'person';
+    c = { id: center, label: centerLabel, type, alias: [], ring: Math.random(), level: 0, r: 22, hidden: false, x: 0, y: 0, deg: 0 };
+    G.nodes.push(c); G.byId[c.id] = c; G.adj[c.id] = [];
+  }
+  if (!c) return;
+  if (show) (G.shown ||= {})[center] = new Set(show);  // 누른 노드 주변에 보여 줄 이웃 (부모가 관계 종류마다 고른 것)
+  const cat = c.id.startsWith('tcat:') ? groupKey(c, 'tcat:') : null;
+  for (const d of nodes) {
+    if (G.byId[d.id]) {
+      if (cat && G.byId[d.id].type === 'tech' && !G.byId[d.id].cat) G.byId[d.id].cat = cat;
+      continue;
+    }
+    const type = KIND[d.type] ? d.type : 'tech';
+    const n = { id: d.id, label: d.label, type, alias: [], ring: Math.random(), level: 3, r: 2, hidden: false, x: c.x + (Math.random() - .5) * 40, y: c.y + (Math.random() - .5) * 40, ...(cat && type === 'tech' ? { cat } : {}) };
+    G.nodes.push(n); G.byId[n.id] = n; G.adj[n.id] = [];
+    if (type === 'client' && !n.id.startsWith('pcat:')) G.clientByName[n.label] ||= n;
+  }
+  for (const e of edges) {
+    const a = G.byId[e.source], b = G.byId[e.target];
+    if (!a || !b || a === b || G.adj[a.id].includes(b)) continue;
+    G.links.push({ source: a, target: b, w: 1 }); G.adj[a.id].push(b); G.adj[b.id].push(a);
+  }
+  G.nodes.forEach(n => n.deg = G.adj[n.id].length);
+  sim.nodes(G.nodes);
+  // 부모가 보낸 관계 = 지금 볼 노드 (클릭·넘기기·← → 기록). 그 노드를 가운데로 다시 펼침
+  // 산점도에서 사용자 점을 눌러 들어온 경우엔 스위치(산점도 복귀)를 유지
+  G.focusNode = c; magnetize(q.value);
+  if (G.scatter) setView('graph');
+}
+addEventListener('message', e => {
+  const t = e.data?.type;
+  if (t === 'chat') return chat(e.data);
+  if (t === 'inset') { G.inset = e.data.right; place(); relayoutScatter(); document.getElementById('tools').style.right = G.inset + 16 + 'px'; return; }
+  if (t === 'scFocus') return scSelect(G.nodes.find(n => n.sc?.id === e.data.id) || null);  // 챗봇 카드 클릭
+  // 순서 번호(seq)가 있는 그래프 상태 변경 메시지: 새 대화·새 질문 뒤에 늦게 도착한 이전 응답은 무시
+  if (typeof e.data?.seq === 'number') {
+    if (e.data.seq < (G.lastSeq || 0)) return;
+    G.lastSeq = e.data.seq;
+  }
+  if (t === 'relations') return addRelations(e.data);
+  // local: 서버 챗봇 응답의 그래프 (부모 GraphPage 가 services/chat.ts 로 받아 넘김)
+  if (t === 'result') { if (e.data.graph.nodes.length) showGraphView(e.data.graph); else { endScatter(); G.focusNode = null; q.value = ''; magnetize(''); } return; }
+  if (t === 'scenario') { endScatter(); return showScenario(e.data); }
+  if (t !== 'search') return;
+  endScatter();
+  if (!e.data.q) G.shown = {};
+  G.focusNode = null; search(e.data.q); report('search');
+});
+if (parent !== window) parent.postMessage({ type: 'ready' }, '*');
+</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+
+/* Figma 최종시안 · 00 디자인 시스템 */
+:root {
+  --primary: #141414;   /* 주요 행동 */
+  --ink:     #161616;   /* 기본 글자 */
+  --mute:    #6b6a66;
+  --bg:      #f5f5f5;   /* 화면 배경 */
+  --card:    #ffffff;   /* 카드 표면 */
+  --line:    #dedede;   /* 테두리 */
+  --menu:    #ffd978;   /* 현재 메뉴 */
+  --auto:    #f4f4f4;   /* 자동 반영 */
+  --recheck: #e8e8e8;   /* 재검토 */
+  --hr:      #ffc34d;   /* HR 확인 */
+  --bad:     #d92d20;
+  --r-card:  8px;
+  --r-ctl:   6px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font: 13px/20px 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+/* 사용자 워터마크 (components/Watermark.tsx): 모든 화면 위, 클릭·선택은 아래로 지나간다 */
+.watermark { position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; user-select: none; }
+
+/* 배포 빌드를 브라우저로 열었을 때 (main.tsx) */
+.desktop-only { margin: 0; min-height: 100vh; display: grid; place-items: center; color: var(--mute); }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .5; }
+a { color: inherit; }
+
+/* 화면 머리 */
+.page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+.page-title { font-size: 24px; line-height: 34px; font-weight: 700; margin: 0; }
+.page-sub { color: var(--mute); margin: 2px 0 0; }
+.crumb { font-size: 11px; line-height: 16px; color: var(--mute); margin-bottom: 4px; }
+.section-title { font-size: 16px; line-height: 24px; font-weight: 700; margin: 0; }
+.muted { color: var(--mute); }
+.small { font-size: 11px; line-height: 16px; font-weight: 500; }
+
+/* 카드 */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 20px; }
+
+/* 버튼 */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; padding: 0 12px; border-radius: var(--r-ctl);
+  border: 1px solid var(--line); background: var(--card); font-weight: 500; white-space: nowrap;
+}
+.btn:hover:not(:disabled) { border-color: var(--primary); }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: #2a2a2a; }
+
+/* 입력 */
+.input {
+  width: 100%; height: 36px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--auto); outline: none;
+}
+.input:focus { border-color: var(--primary); background: #fff; }
+.input.invalid { border-color: var(--bad); }
+textarea.input { height: auto; min-height: 72px; padding: 8px 12px; resize: vertical; }
+.label { display: block; font-size: 11px; line-height: 16px; font-weight: 500; color: var(--mute); margin-bottom: 4px; }
+
+/* 표 (행 높이 40) */
+.table { width: 100%; border-collapse: collapse; }
+.table th {
+  text-align: left; font-size: 11px; font-weight: 500; color: var(--mute);
+  background: var(--auto); padding: 0 12px; height: 32px;
+}
+.table td { padding: 0 12px; height: 40px; border-bottom: 1px solid var(--line); }
+.table tr.clickable { cursor: pointer; }
+.table tr.clickable:hover td { background: var(--bg); }
+
+/* 배지 */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px;
+  border-radius: 4px; font-size: 11px; font-weight: 500; white-space: nowrap; background: var(--auto);
+}
+.badge-auto    { background: #e7f6ec; color: #1a7f37; }
+.badge-recheck { background: #fff1db; color: #b45309; }
+.badge-human   { background: #fde8e7; color: var(--bad); }
+.badge-hr      { background: var(--hr); color: var(--ink); }
+.badge-type    { background: var(--recheck); }
+
+/* 상태 점 */
+.dot::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: middle; background: #f59e0b; }
+.dot-done::before { background: #1a7f37; }
+
+/* 아이콘 (Flaticon UIcons) */
+.fi { display: inline-flex; line-height: 1; }
+
+:root {
+  --window-bar-height: 0px;
+  --panel-space: 16px;
+  --panel-radius: 10px;
+  /* 작업 화면: 위는 사이드바 토글이 있는 상단 바(34px = macOS 신호등 버튼 줄 높이: 위 11 + 버튼 12 + 아래 11), 오른쪽·아래는 8px */
+  --workspace-top-space: 34px;
+  --workspace-edge: 8px;
+  --topbar-toggle-left: 12px;
+  --workspace-sidebar-width: 60px;  /* 메뉴 버튼(56px)이 들어가는 최소 폭 */
+  --workspace-sidebar-top: 6px;
+}
+:root[data-desktop] {
+  --window-bar-height: 36px;
+  --workspace-top-space: 0px;
+}
+.window-bar {
+  position: relative;
+  height: var(--window-bar-height);
+  background: var(--bg);
+  -webkit-app-region: drag;
+}
+
+/* macOS overlays the window controls on the left edge of the app. */
+:root[data-desktop="mac"] #root {
+  --window-bar-height: 0px;
+  --workspace-top-space: 34px;  /* 데스크톱 공통값(0)을 덮어씀: 신호등 버튼 줄이 상단 바 */
+  --topbar-toggle-left: 84px;  /* 신호등 버튼(x 12–64) 오른쪽, 20px 띄움 */
+}
+:root[data-desktop="mac"][data-fullscreen] #root { --topbar-toggle-left: 12px; }  /* 전체화면: 신호등 버튼 없음 */
+:root[data-desktop="mac"] .window-bar {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 1;
+  width: var(--workspace-sidebar-width);
+  height: 36px;
+  background: transparent;
+}
+
+.btn { transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease; }
+.btn:hover:not(:disabled) { box-shadow: 0 2px 5px rgb(0 0 0 / 8%); }
+.btn:not(.btn-primary):hover:not(:disabled) { background: var(--auto); }
+:where(button, a):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn { transition: none; }
+}

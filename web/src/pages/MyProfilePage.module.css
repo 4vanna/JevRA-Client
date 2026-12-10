@@ -1,0 +1,33 @@
+.page { display: flex; flex-direction: column; gap: 16px; min-height: 100%; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.columns { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 24px; }
+.profile, .history, .detail { min-width: 0; padding: 28px; }
+.identity { display: grid; justify-items: center; gap: 12px; padding: 42px 0; border-bottom: 1px solid var(--line); }
+.initial { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: var(--primary); color: white; font-size: 30px; font-weight: 700; }
+.identity strong { font-size: 22px; line-height: 30px; }
+.identity p { margin: 0; color: var(--mute); }
+.attributes, .fields { display: grid; gap: 24px; margin: 16px 0 0; }
+.attributes dt, .fields dt { color: var(--mute); font-size: 12px; }
+.attributes dd, .fields dd { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.submissions { padding: 0; margin: 12px 0 0; list-style: none; }
+.submissions li { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.submissions li + li { border-top: 1px solid var(--line); }
+.submissions li > div { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.link { text-decoration: none; }
+/* 07-1 제출 건 설명 */
+.status { font-size: 12px; line-height: 18px; color: #4b4b4b; }
+.back { align-self: flex-start; }
+.summary { background: var(--auto); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 20px; overflow-wrap: anywhere; }
+.detail { flex: 1; display: grid; align-content: start; gap: 24px; }
+.fields + .fields { border-top: 1px solid var(--line); padding-top: 16px; }
+@media (max-width: 760px) {
+  .columns { grid-template-columns: 1fr; gap: 12px; }
+  .profile, .history, .detail { padding: 16px; }
+  .submissions li { flex-wrap: wrap; }
+}
+
+.comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 760px) { .comparison { grid-template-columns: 1fr; } }
+
+.history { display: flex; flex-direction: column; }
+.retry { flex: 1; }

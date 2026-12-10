@@ -1,0 +1,47 @@
+.page { min-height: 100%; display: flex; flex-direction: column; }
+.reviewGrid, .historyGrid { display: grid; gap: 16px; flex: 1; min-height: 690px; align-items: stretch; }
+.reviewGrid { grid-template-columns: minmax(460px, 560px) minmax(0, 1fr); }
+.historyGrid { grid-template-columns: minmax(0, 1fr) 380px; }
+.panel { border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.panel h2 { font-size: 14px; line-height: 21px; margin: 0; }
+.panel h3 { font-size: 13px; margin: 0; }
+.actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.actions > :last-child { margin-left: auto; }
+.actions :global(.btn) { text-decoration: none; }
+.filters { display: flex; gap: 6px; justify-content: space-between; align-items: center; font-size: 11px; }
+.filters nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.filters input { max-width: 150px; height: 28px; font-size: 11px; }
+.chip, .activeChip { border: 0; border-radius: 4px; padding: 3px 8px; font-size: 11px; font-weight: 700; background: var(--auto); }
+.activeChip { background: var(--primary); color: white; }
+.tableWrap { overflow-x: auto; }
+.table { font-size: 12px; }
+.table th, .table td { padding: 7px 8px; height: auto; vertical-align: middle; overflow-wrap: anywhere; }
+.table th { white-space: nowrap; }
+.selected td { background: #fff6d6; }
+/* 행 어디를 눌러도 고른다. 원문 표기 링크는 키보드로 고를 때 쓴다. */
+.clickRow { cursor: pointer; }
+.clickRow:not(.selected):hover td { background: #fafafa; }
+.rowButton { border: 0; background: none; padding: 0; text-align: left; font-weight: 600; }
+.rowLink { color: inherit; font-weight: 600; text-decoration: none; }
+.rowLink:hover, .rowLink:focus-visible { text-decoration: underline; }
+.table small { display: block; color: var(--mute); font-size: 10px; }
+.pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--mute); font-size: 11px; }
+.pagination .btn { height: 26px; padding: 0 6px; font-size: 11px; }
+.pagination select, .filters select { border: 1px solid var(--line); border-radius: 4px; background: var(--card); padding: 3px; font-size: 11px; }
+.context, .reason, .box { background: #f7f7f7; border-radius: 6px; padding: 8px 10px; font-size: 11px; overflow-wrap: anywhere; }
+.context { display: flex; gap: 10px; }
+.context > span { min-width: 96px; color: var(--mute); }
+.context p { margin: 0; white-space: pre-wrap; }
+.context details { margin-top: 6px; }
+.reason { background: #fff3d6; color: #aa6400; margin: 0; line-height: 1.5; }
+.more { border: 0; background: none; color: var(--mute); text-align: left; padding: 0; font-size: 11px; }
+.compare { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+.box { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.box:last-child { background: #fff6d6; }
+.box span { color: var(--mute); font-size: 11px; }
+.info { display: grid; grid-template-columns: 70px 1fr; gap: 4px 8px; margin: 0; font-size: 12px; }
+.info dt { color: var(--mute); }
+.info dd { margin: 0; overflow-wrap: anywhere; }
+.note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 1200px) { .reviewGrid { grid-template-columns: minmax(380px, .9fr) minmax(0, 1.1fr); } .historyGrid { grid-template-columns: minmax(0, 1fr) 320px; } }
+@media (max-width: 960px) { .reviewGrid, .historyGrid { grid-template-columns: 1fr; min-height: 0; } .panel { min-height: 260px; } }
