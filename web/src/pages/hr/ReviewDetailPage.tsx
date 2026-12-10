@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { formatCareerDateTime } from '../../domain/careerDates'
 import { getReview, getReviewContexts, ReviewConflictError, serverReviewAction, submitReview } from '../../services/reviews'
 import { canRegisterStandard, getReviewStandards } from '../../services/standards'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
@@ -84,6 +85,6 @@ function Detail({ data: { item, standards, contexts }, registeredId, onSaved, on
     {exclude && <p className="small muted">표준 엔티티를 만들거나 연결하지 않고 원문을 보관합니다.</p>}
     <FieldError>{error}</FieldError>
     {stale && onStale && <button className="btn" onClick={onStale}>목록 새로 불러오기</button>}
-    {item.reviewedAt && <p className="small muted">최근 판정: {new Date(item.reviewedAt).toLocaleString('ko-KR')} · <Link to="/hr/review/history">판정 이력 보기</Link></p>}
+    {item.reviewedAt && <p className="small muted">최근 판정: {formatCareerDateTime(item.reviewedAt, 'full')} · <Link to="/hr/review/history">판정 이력 보기</Link></p>}
   </>
 }

@@ -1,3 +1,4 @@
+import { subjectParticle } from '../domain/koreanParticles'
 import { isCategory, type Category, type RegisterCategory } from '../config/standards'
 import type { EntityType } from '../types'
 import { ApiError, apiFetch } from './api'
@@ -81,18 +82,6 @@ async function serverAttributes(type: RegisterCategory, [, ...rest]: string[]): 
   }
   if (type === 'project') throw new Error('프로젝트 표준은 아직 이 화면에서 등록할 수 없습니다.')
   return {}
-}
-
-/**
- * 이름 끝소리에 받침이 있으면 '이', 없으면 '가'. 한글은 글자로, 숫자는 읽는 소리로(1 일 → 이, 2 이 → 가) 정한다.
- * 영어는 읽는 소리를 대략 따른다: -ng·-m·-n·-l(엔지니어링·파이썬)은 받침, 나머지(리액트·도커)는 받침 없음.
- */
-function subjectParticle(name: string): '이' | '가' {
-  const last = name.trim().at(-1) ?? ''
-  const code = last.charCodeAt(0) - 0xac00
-  if (code >= 0 && code < 11172) return code % 28 ? '이' : '가'
-  if (/[0-9]/.test(last)) return '2459'.includes(last) ? '가' : '이'
-  return /(ng|[mnl])$/i.test(name.trim()) ? '이' : '가'
 }
 
 export async function createStandard(type: RegisterCategory, fields: string[]): Promise<string> {
