@@ -45,14 +45,15 @@ test('Escape closes the focused row menu without closing the profile menu or mov
     Object.defineProperty(event, 'key', { value: 'Escape' })
     target.dispatchEvent(event)
     if (!event.cancelBubble) document.dispatchEvent(event)
+    return event
   }
 
   const profile = open('profile', true)
   const row = open('row', false)
-  pressEscape(row.panel)
+  assert.equal(pressEscape(row.panel).defaultPrevented, true)
   assert.deepEqual(closed, ['row'])
   assert.equal(document.activeElement, row.anchor)
-  pressEscape(new EventTarget())
+  assert.equal(pressEscape(new EventTarget()).defaultPrevented, false)
   assert.deepEqual(closed, ['row', 'profile'])
   assert.equal(document.activeElement, profile.anchor)
   cleanups.forEach(cleanup => cleanup?.())

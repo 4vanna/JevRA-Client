@@ -35,12 +35,18 @@ export function Menu({ children, anchor, onClose, position, closeOnOutsideEscape
     function outside(event: PointerEvent) {
       if (event.target instanceof Node && !panel?.contains(event.target) && !anchor?.contains(event.target)) close.current()
     }
+    function closeAndFocus() {
+      close.current()
+      anchor?.focus()
+    }
     function escape(event: KeyboardEvent) {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       event.preventDefault()
       event.stopPropagation()
-      close.current()
-      anchor?.focus()
+      closeAndFocus()
+    }
+    function escapeOutside(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.defaultPrevented) closeAndFocus()
     }
     function keyboard(event: KeyboardEvent) {
       if (event.key === 'Escape') {
@@ -58,12 +64,12 @@ export function Menu({ children, anchor, onClose, position, closeOnOutsideEscape
     document.addEventListener('pointerdown', outside)
     panel?.addEventListener('keydown', keyboard)
     anchor?.addEventListener('keydown', escape)
-    if (closeOnOutsideEscape) document.addEventListener('keydown', escape)
+    if (closeOnOutsideEscape) document.addEventListener('keydown', escapeOutside)
     return () => {
       document.removeEventListener('pointerdown', outside)
       panel?.removeEventListener('keydown', keyboard)
       anchor?.removeEventListener('keydown', escape)
-      if (closeOnOutsideEscape) document.removeEventListener('keydown', escape)
+      if (closeOnOutsideEscape) document.removeEventListener('keydown', escapeOutside)
     }
   }, [anchor, closeOnOutsideEscape])
   return <div ref={menu} className={styles.menu} style={position} role="menu">{children}</div>
