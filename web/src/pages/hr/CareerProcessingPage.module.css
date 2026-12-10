@@ -10,7 +10,9 @@
 .tableScroll td:nth-child(2) { width: 18%; font-size: 11px; color: var(--secondary-ink); }
 .tableScroll td:nth-child(3) { width: 38%; }
 .tableScroll td:last-child { font-size: 11px; }
-.selected { background: var(--processing-selected); }
+.selected { background: var(--processing-selected); color: var(--highlight-ink); }
+.tableScroll .selected td:nth-child(2) { color: var(--highlight-muted); }
+.selected .select:focus-visible { outline-color: var(--highlight-ink); }
 /* 행 어디를 눌러도 고른다. 대상 이름 버튼은 키보드로 고를 때 쓴다. */
 .clickRow { cursor: pointer; }
 .clickRow:not(.selected):hover { background: var(--row-hover); }
@@ -34,6 +36,7 @@
 .callout :global(.btn) { flex-shrink: 0; }
 .actions :global(.btn), .callout :global(.btn) { font-size: 12px; text-decoration: none; font-weight: 700; }
 .help { margin: 0; font-size: 11px; color: var(--quiet-ink); line-height: 17px; }
-.errorText { color: var(--stage-failed-ink); overflow-wrap: anywhere; }
+.errorText { color: var(--stage-failed-text); overflow-wrap: anywhere; }
+.selected .errorText { color: var(--stage-failed-ink); }
 @media (max-width: 1200px) { .columns { grid-template-columns: minmax(0, 1fr) 340px; } }
 @media (max-width: 940px) { .columns { grid-template-columns: 1fr; } .panel { min-height: 260px; } }

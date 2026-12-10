@@ -6,12 +6,13 @@
 .notice, .warning { flex-shrink: 0; border-radius: 5px; padding: 7px 12px; font-size: 11px; line-height: 16px; overflow-wrap: anywhere; }
 .success { background: var(--done-bg); color: var(--done-ink); }
 .warning { background: var(--selected-bg); color: var(--form-warning-ink); }
-.error { background: var(--bad-bg); color: var(--bad); }
+.error { background: var(--bad-bg); color: var(--bad-bg-ink); }
 /* E-02 md 반영 완료 */
 .filled { background: var(--form-filled-bg); color: var(--form-filled-ink); }
 /* E-08 승인 대기 중 제출한 내용 안내 */
 .submitted { background: var(--bg); color: var(--form-submitted-ink); }
-.lockBar { background: var(--form-locked-bg); }
+.lockBar { background: var(--form-locked-bg); color: var(--highlight-ink); }
+.lockBar p { color: var(--highlight-muted); }
 .lockBar strong { font-size: 13px; }
 .fieldError { font-size: 10px; color: var(--form-error-ink); }
 .submit p.required { color: var(--form-error-ink); }
@@ -20,7 +21,7 @@
 .contents > span { font-size: 10px; color: var(--form-muted); margin-bottom: 4px; }
 .contents button { border: 0; background: none; border-radius: var(--r-ctl); padding: 9px 10px; font-size: 12px; line-height: 16px; text-align: left; color: var(--secondary-ink); }
 .contents button:hover { background: var(--auto); }
-.contents button[aria-current="location"] { background: var(--form-current-bg); color: var(--ink); font-weight: 700; }
+.contents button[aria-current="location"] { background: var(--form-current-bg); color: var(--highlight-ink); font-weight: 700; }
 .contents small { font-size: 10px; color: var(--form-count-ink); }
 /* position: 안의 .srOnly(absolute)가 body 기준으로 튀어나가 문서 전체가 스크롤되지 않게 */
 .sections { position: relative; min-inline-size: 0; min-height: 0; overflow: auto; border: 0; margin: 0; padding: 0 14px 24px 0; }

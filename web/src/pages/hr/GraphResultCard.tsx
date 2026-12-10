@@ -63,7 +63,7 @@ export function RecCard({ c, on, onSelect, onExpand, full }: { c: Card; on: bool
         // local: color 가 있으면 종류(고객사·기술 …)를 글자 대신 색으로. 종류는 툴팁·스크린리더로
         <span key={x.kind ? x.kind + x.t : x.t} className={x.hit && !x.color ? styles.hit : ''} title={x.kind}
           aria-label={x.kind ? `${x.kind} ${x.t}` : undefined}
-          style={x.color ? { color: x.color, background: `${x.color}14`, boxShadow: `inset 0 0 0 1px ${x.color}33`, fontWeight: 600 } : undefined}>
+          style={x.color ? { color: `color-mix(in srgb, ${x.color} var(--graph-tag-color-weight), var(--ink))`, background: `${x.color}14`, boxShadow: `inset 0 0 0 1px ${x.color}33`, fontWeight: 600 } : undefined}>
           {x.t}{x.l && <> <small>{x.l}</small></>}</span>))}</p>}
       {c.jev && (
         <div className={styles.jev} title={c.jev.title}>

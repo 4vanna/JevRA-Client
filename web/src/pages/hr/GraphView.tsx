@@ -135,7 +135,7 @@ export function ReplyCard({ r, sel, onSelect, onExpand, onOption }: {
             {r.resolved?.map((x, i) => x.color && x.status === 'linked'
               // 연결된 조건은 제목 없이 색으로 (고객사 보라 · 기술 파랑 · 도메인 분홍 · 역할 갈색 …). 종류는 툴팁·스크린리더로
               ? <span key={i} title={x.kind} aria-label={`${x.kind} ${x.name}`}
-                  style={{ color: x.color, background: `${x.color}14`, boxShadow: `inset 0 0 0 1px ${x.color}33`, fontWeight: 600 }}>{x.name}</span>
+                  style={{ color: `color-mix(in srgb, ${x.color} var(--graph-tag-color-weight), var(--ink))`, background: `${x.color}14`, boxShadow: `inset 0 0 0 1px ${x.color}33`, fontWeight: 600 }}>{x.name}</span>
               : <span key={i}><small>{x.status === 'linked' || x.status === 'name' ? (x.kind ?? x.text) : '확인 못 함'}</small>{x.status === 'linked' || x.status === 'name' ? (x.name ?? x.text) : x.text}</span>
             )}
             {q.expand.length > 0 && <span><small>펼칠 정보</small>{q.expand.map(k => EXPAND[k] ?? k).join(' · ')}</span>}

@@ -7,9 +7,9 @@ import styles from './GraphPage.module.css'
 import { H, squarify, W, type Rect } from './treemapLayout'
 
 // 색 = 그래프 노드 색들 (public/graph/index.html --n-*, 칩 색). 분류(없으면 타일)마다 한 색, 첫 색은 그 분포 종류의 노드 색
-// 글자가 읽히게 흰색에 섞어 연하게. 이웃 색끼리 색상이 멀어지게 순서를 섞음
+// 글자가 읽히게 테마 표면색에 섞음. 이웃 색끼리 색상이 멀어지게 순서를 섞음
 const NODE = [graphNodeColor('tech'), graphNodeColor('domain'), graphNodeColor('job'), graphNodeColor('proj-active'), graphNodeColor('client'), graphNodeColor('person'), graphNodeColor('person-active'), graphNodeColor('time'), graphNodeColor('role'), graphNodeColor('tkind'), graphNodeColor('cgroup'), graphNodeColor('team')]
-const tint = (c: string) => `color-mix(in srgb, ${c} 38%, white)`
+const tint = (c: string) => `color-mix(in srgb, ${c} 38%, var(--tile-tint))`
 
 export type TreeItem = { id: string; label: string; n: number; group?: string; pct?: number }   // pct = 집계 대상 사람 중 비율
 const pos = (r: Rect) => ({ left: `${r.x / W * 100}%`, top: `${r.y / H * 100}%`, width: `${r.w / W * 100}%`, height: `${r.h / H * 100}%` })

@@ -12,6 +12,7 @@
 }
 /* 오른쪽 밖에서 밀려 들어오고, 닫힐 때 오른쪽 밖으로 다시 나간다 */
 .toast { animation: toastIn 240ms cubic-bezier(.2, .8, .2, 1); }
+:global(:root[data-theme="dark"]) .toast { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
 .leaving { animation: toastOut 200ms ease-in forwards; }
 @keyframes toastIn { from { transform: translateX(calc(100% + 32px)); opacity: 0; } }
 @keyframes toastOut { to { transform: translateX(calc(100% + 32px)); opacity: 0; } }
@@ -26,9 +27,11 @@
 .actionable { pointer-events: auto; max-width: 480px; }
 .toastAction { display: inline-block; margin-top: 4px; color: var(--menu); font-size: 11px; font-weight: 700; text-decoration: none; }
 .toastAction:hover { text-decoration: underline; }
+.toast :focus-visible { outline-color: var(--menu); }
 /* 토스트 오른쪽 버튼 (Figma E-07 [다시 제출]) */
 .toastButton { flex: none; align-self: center; margin-left: 6px; padding: 6px 12px; border: 0; border-radius: 6px; background: var(--card); color: var(--control-ink); font-size: 12px; font-weight: 700; cursor: pointer; }
 .toastButton:disabled { opacity: .5; cursor: not-allowed; }
+:global(:root[data-theme="dark"]) .toastButton { background: var(--auto); }
 
 .empty { padding: 48px 0; text-align: center; color: var(--mute); }
 

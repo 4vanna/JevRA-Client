@@ -21,7 +21,12 @@
   transition: background-color 150ms ease, border-color 150ms ease;
 }
 .task:is(:hover, :focus-visible) { background: var(--auto); border-color: var(--line-hover); }
-.taskHot { background: var(--task-highlight); border-color: var(--task-highlight-line); }
+.taskHot {
+  --ink: var(--highlight-ink);
+  --mute: var(--highlight-muted);
+  --bad: var(--bad-bg-ink);
+  background: var(--task-highlight); border-color: var(--task-highlight-line); color: var(--ink);
+}
 .taskHot:is(:hover, :focus-visible) { background: var(--task-highlight-hover); border-color: var(--task-highlight-line-hover); }
 .taskTitle { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; line-height: 20px; font-weight: 700; }
 .taskDescription { color: var(--mute); font-size: 12px; }
@@ -58,6 +63,7 @@
 }
 .search:focus-within { border-color: var(--primary); }
 .search input { width: 100%; border: 0; background: none; outline: none; font-size: 12px; }
+:global(:root[data-theme="dark"]) :is(.search, .kebab) img { filter: invert(1); }
 .tableScroll {
   flex: 1;
   min-height: calc(var(--user-header-height) + var(--user-row-height) + 2px);

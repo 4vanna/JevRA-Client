@@ -7,8 +7,9 @@ import { getSlackConfig, SLACK_CALLBACK, slackAuthorizeUrl, slackRedirectUri, ty
 import { takePendingPath, watchLinks } from '../services/deepLink'
 import { FieldError, Toast } from '../components/Feedback'
 import { Icon } from '../components/Icon'
+import { ThemeSwitch } from '../components/ThemeSwitch'
 import type { HorseHandle } from '../components/HorseCanvas'
-import logo from '../assets/logo.png'
+import logo from '../assets/login-logo.png'
 import styles from './LoginPage.module.css'
 
 // three.js와 말 모델이 커서 로그인 화면에서만 따로 내려받는다. 불러오는 동안에도 로그인 폼은 바로 쓸 수 있다.
@@ -96,6 +97,7 @@ export function LoginPage() {
   return (
     <div className={styles.wrap}>
       <div className={styles.drag} aria-hidden="true" />
+      <div className={styles.themeControl}><ThemeSwitch /></div>
       <section className={styles.stage}>
         <button
           className={styles.replay}
@@ -166,7 +168,7 @@ function Card({ sub, children }: { sub: string; children: ReactNode }) {
     <section className={`${styles.form} ${styles.enter}`}>
       <div className={styles.formContent}>
         <h1 className={styles.heading}>
-          <img src={logo} alt="" />
+          <img className={`${styles.logo} brand-mark`} src={logo} alt="" />
           JevRA
         </h1>
         <p className={styles.sub}>{sub}</p>
