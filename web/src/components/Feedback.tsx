@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from './Icon'
 import styles from './Feedback.module.css'
@@ -60,15 +60,27 @@ export function ToastStack({ children }: { children: ReactNode }) {
 }
 
 /** 조회 상태: 결과 없음 (목록·상세 영역) */
-export function EmptyState({ children = '표시할 항목이 없습니다.' }: { children?: string }) {
-  return <div className={styles.empty}>{children}</div>
+export function EmptyState({ children = '표시할 항목이 없습니다.', inline }: { children?: string; inline?: boolean }) {
+  return inline ? <span className={styles.emptyInline}>{children}</span> : <div className={styles.empty}>{children}</div>
 }
 
-export function RetryState({ title, onRetry }: { title: string; onRetry: () => void }) {
+export function RetryState({ title, onRetry, retryLabel = '다시 시도', inline, role = 'alert' }: {
+  title: string; onRetry?: () => void; retryLabel?: string; inline?: boolean; role?: 'alert' | 'status'
+}) {
+  const Tag = inline ? 'span' : 'div'
   return (
-    <div className={styles.retry}>
-      <div role="alert"><Warn /> {title}</div>
-      <button type="button" className="btn" onClick={onRetry}>다시 시도</button>
-    </div>
+    <Tag className={inline ? styles.retryInline : styles.retry}>
+      <span role={role}><Warn /> {title}</span>
+      {onRetry && <button type="button" className="btn" onClick={onRetry}>{retryLabel}</button>}
+    </Tag>
   )
+}
+
+export function LoadingState({ children = '불러오는 중…', inline, className, style }: {
+  children?: ReactNode; inline?: boolean; className?: string; style?: CSSProperties
+}) {
+  const Tag = inline ? 'span' : 'p'
+  return <Tag className={[styles.loading, inline && styles.inline, className].filter(Boolean).join(' ')} role="status" style={style}>
+    <span className={styles.spinner} aria-hidden="true" />{children}
+  </Tag>
 }

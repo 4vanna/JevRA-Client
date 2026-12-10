@@ -3,11 +3,15 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { getProfileFile, getProfileFiles, retryFileProcessing } from '../../services/files'
 import { onRowClick } from '../../components/onRowClick'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
-import { EmptyState, RetryState, Toast } from '../../components/Feedback'
+import { EmptyState, RetryState, Toast, LoadingState } from '../../components/Feedback'
 import { pageForIndex } from '../../domain/listPage'
 import { formatCareerDateTime } from '../../domain/careerDates'
 import { stageStatusLabels } from '../../domain/career'
 import { canRetryFile, fileContext, fileStageLabels, fileState, fileStateDescription, fileSummary, selectFilePage, type FileSource } from '../../domain/profileFiles'
+import { PageHeader } from '../../components/PageHeader'
+import { Chip } from '../../components/Chip'
+import { FilterTabs } from '../../components/FilterTabs'
+import { Pager } from '../../components/Pager'
 import styles from './CareerProcessingPage.module.css'
 
 /** 처리 중인 파일이 있으면 앞 요청이 끝난 뒤 이 시간만큼 기다렸다가 다시 불러온다. */
@@ -49,25 +53,22 @@ export function CareerProcessingPage() {
   }
   function refresh() { query.refresh(); change({ scenario: null }) }
   return <div className={styles.page}>
-    <header className={`page-head ${styles.header}`}><div><div className="crumb"><Link to="/hr">HR 대시보드</Link> / 경력 처리 현황</div><h1 className="page-title">경력 처리 현황</h1>
-      <p className="page-sub">팀장이 승인한 제출 건과 HR 일괄 이관 파일이 어디까지 처리됐는지 확인해요. 자동 재시도로 해결되지 않은 건은 [다시 처리]해요.</p></div>
-      <div className={styles.headerActions}><Link className="btn" to="/career/file-processing">파일 업로드</Link><Link className="btn" to="/hr">← HR 대시보드</Link></div>
-    </header>
+    <PageHeader title="경력 처리 현황" description="팀장이 승인한 제출 건과 HR 일괄 이관 파일이 어디까지 처리됐는지 확인해요. 자동 재시도로 해결되지 않은 건은 [다시 처리]해요." breadcrumb={<><Link to="/hr">HR 대시보드</Link> / 경력 처리 현황</>} actions={<>
+        <Link className="btn" to="/career/file-processing">파일 업로드</Link><Link className="btn" to="/hr">← HR 대시보드</Link>
+      </>} />
     <div className={styles.columns}>
       <section className={styles.panel} aria-label="경력 처리 목록">
-        {query.loading ? <p role="status">불러오는 중…</p> : listError ? <RetryState title="경력 처리 현황을 불러오지 못했습니다." onRetry={refresh} /> : <>
+        {query.loading ? <LoadingState /> : listError ? <RetryState title="경력 처리 현황을 불러오지 못했습니다." onRetry={refresh} /> : <>
           <div className={styles.summary} aria-label="처리 현황 요약">
-            <span className={styles.chip}>전체 {summary.total}건</span><span className={`${styles.chip} ${styles.done}`}>그래프 반영 {summary.applied}</span>
-            <span className={`${styles.chip} ${styles.review}`}>HR 검토 대기 {summary.hrReview}</span><span className={styles.chip}>처리 중 {summary.running}</span>
-            <span className={`${styles.chip} ${styles.failed}`}>실패 {summary.failed}</span>
+            <Chip>전체 {summary.total}건</Chip><Chip variant="done">그래프 반영 {summary.applied}</Chip>
+            <Chip variant="hr">HR 검토 대기 {summary.hrReview}</Chip><Chip>처리 중 {summary.running}</Chip>
+            <Chip variant="failed">실패 {summary.failed}</Chip>
           </div>
-          <nav className={styles.filters} aria-label="경력 파일 구분">
-            {([['', '전체'], ['submission', `승인된 제출 건 ${summary.submission}`], ['bulk', `일괄 이관 파일 ${summary.bulk}`]] as const).map(([value, label]) =>
-              <button key={value} className={source === value ? styles.active : ''} aria-pressed={source === value}
-                onClick={() => change({ source: value || null, page: null, fileId: null })}>{label}</button>)}
-          </nav>
+          <FilterTabs label="경력 파일 구분" value={source}
+            options={[['', '전체'], ['submission', `승인된 제출 건 ${summary.submission}`], ['bulk', `일괄 이관 파일 ${summary.bulk}`]]}
+            onChange={value => change({ source: value || null, page: null, fileId: null })} />
           {!result.items.length ? <EmptyState>접수된 경력 파일이 없습니다.</EmptyState> : <div className={styles.tableScroll}>
-            <table className={styles.table}><thead><tr><th>대상</th><th>접수</th><th>처리 단계</th><th>상태</th></tr></thead>
+            <table className={`table ${styles.table}`}><thead><tr><th>대상</th><th>접수</th><th>처리 단계</th><th>상태</th></tr></thead>
               <tbody>{result.items.map(file => <tr key={file.id} className={`${styles.clickRow} ${result.selected?.id === file.id ? styles.selected : ''}`}
                 onClick={event => onRowClick(event, () => change({ fileId: file.id }))}>
                 <td><button className={styles.select} aria-pressed={result.selected?.id === file.id} onClick={() => change({ fileId: file.id })}>{file.title}</button></td>
@@ -78,10 +79,7 @@ export function CareerProcessingPage() {
                 <td className={fileState(file) === 'failed' ? styles.errorText : ''}>{fileStateDescription(file)}</td>
               </tr>)}</tbody></table>
           </div>}
-          <footer className={styles.pager}><span>{result.page} / {result.pages} 페이지 · 최신 접수 순</span><div>
-            <button className="btn" disabled={result.page <= 1} onClick={() => change({ page: String(result.page - 1), fileId: null })}>이전</button>
-            <button className="btn" disabled={result.page >= result.pages} onClick={() => change({ page: String(result.page + 1), fileId: null })}>다음</button>
-          </div></footer>
+          <Pager page={result.page} pages={result.pages} onPage={page => change({ page: String(page), fileId: null })}><span>{result.page} / {result.pages} 페이지 · 최신 접수 순</span></Pager>
         </>}
       </section>
       <section className={styles.panel} aria-label="선택한 경력 처리 상세">
@@ -119,7 +117,7 @@ function ProcessingDetail({ fileId, detailError, failRetry, onRetryErrorConsumed
     } catch (error) { onRetryError(fileId, error instanceof Error ? error.message : '다시 처리하지 못했습니다.') }
     finally { lock.current = false; setSaving(false) }
   }
-  if (query.loading) return <p role="status">불러오는 중…</p>
+  if (query.loading) return <LoadingState />
   if (query.error || detailError) return <RetryState title="처리 상세를 불러오지 못했습니다." onRetry={() => { query.refresh(); onRefresh() }} />
   const file = query.data
   if (!file) return <EmptyState>경력 파일을 찾을 수 없습니다.</EmptyState>
@@ -133,7 +131,7 @@ function ProcessingDetail({ fileId, detailError, failRetry, onRetryErrorConsumed
       {file.manualRetries > 0 && <><dt>다시 처리</dt><dd>{file.manualRetries}회 · {date(file.lastAttemptAt)}</dd></>}
     </dl>
     <h3 className={styles.resultTitle}>처리 결과</h3>
-    <table className={`${styles.table} ${styles.results}`}><thead><tr><th>단계</th><th>결과</th></tr></thead>
+    <table className={`table ${styles.table} ${styles.results}`}><thead><tr><th>단계</th><th>결과</th></tr></thead>
       <tbody>{file.stages.filter(stage => stage.key !== 'approval' && stage.key !== 'upload').map(stage =>
         <tr key={stage.key}><td>{fileStageLabels[stage.key]}</td><td className={stage.status === 'failed' ? styles.errorText : ''}>
           {file.failure?.stage === stage.key ? `실패 · ${file.failure.reason}` : stage.result || (stage.key === 'hrReview' && stage.status === 'running' ? `검토 대기 ${file.pendingReviewCount}개` : stageStatusLabels[stage.status])}

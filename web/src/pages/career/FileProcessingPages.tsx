@@ -1,12 +1,15 @@
-import { slicePage } from '../../domain/listPage'
-import { useCallback, useRef, useState, type ChangeEvent } from 'react'
+import { useCallback, useState, type ChangeEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { checkUpload, getFileExtraction, getProfileFiles, uploadProfileFile } from '../../services/files'
 import { useAuth } from '../../contexts/AuthContext'
 import { fileContext } from '../../domain/profileFiles'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
-import { EmptyState, RetryState } from '../../components/Feedback'
+import { EmptyState, RetryState, LoadingState } from '../../components/Feedback'
 import arrow from '../../assets/figma/extraction-next.svg'
+import { PageHeader } from '../../components/PageHeader'
+import { FilePickButton } from '../../components/FilePickButton'
+import { Pager } from '../../components/Pager'
+import { slicePage } from '../../domain/listPage'
 import styles from './Workflow.module.css'
 
 const link = `btn ${styles.link}`
@@ -23,7 +26,6 @@ export function FileValidationPage() {
   const { user } = useAuth()
   const [picked, setPicked] = useState<Picked[]>([])
   const [sending, setSending] = useState(false)
-  const input = useRef<HTMLInputElement>(null)
   const hr = user?.role === 'hr'
   // 같은 직원에게 같은 내용을 두 번 고르면 뒤의 것은 중복 (서버도 같은 직원·같은 내용만 막는다)
   const duplicate = (row: Picked) => picked.findIndex(other => other.text === row.text && other.employeeId === row.employeeId) < picked.indexOf(row)
@@ -51,17 +53,12 @@ export function FileValidationPage() {
   const sendable = picked.filter(ready).length
   return (
     <div className={styles.page}>
-      <header className={styles.row}>
-        <div><h1 className="page-title">경력 업로드</h1><p className="page-sub">구성원의 경력 md 파일을 올리면 바로 정규화를 시작해요. 올리기 전에 형식·용량·중복을 확인해요.</p></div>
-        <Link className={`${link} btn-primary`} to="/career/extraction">항목 추출 결과 보기 <img src={arrow} alt="" /></Link>
-      </header>
+      <PageHeader title="경력 업로드" description="구성원의 경력 md 파일을 올리면 바로 정규화를 시작해요. 올리기 전에 형식·용량·중복을 확인해요." actions={<Link className={`${link} btn-primary`} to="/career/extraction">항목 추출 결과 보기 <img src={arrow} alt="" /></Link>} />
       <Link className={link} to="/hr/processing">← 경력 처리 현황</Link>
       <div className={`${styles.reviewLayout} ${styles.batchLayout}`}>
         <section className="card"><h2 className="section-title">올릴 파일</h2>
           {!hr ? <p className={styles.sampleSummary}>경력 파일은 HR만 올릴 수 있어요.</p> : <>
-            {/* 경력 입력 화면처럼 버튼이 숨긴 입력을 연다 (label 로 감싸면 Tab 으로 이동되지 않음) */}
-            <button type="button" className="btn" disabled={sending} onClick={() => input.current?.click()}>md 파일 고르기</button>
-            <input ref={input} type="file" accept=".md,text/markdown" multiple hidden onChange={event => void pick(event)} />
+            <FilePickButton accept=".md,text/markdown" multiple busy={sending} onChange={event => void pick(event)}>md 파일 고르기</FilePickButton>
             {!picked.length ? <p className={styles.sampleSummary}>고른 파일이 없습니다. JevRA 경력 템플릿으로 작성한 md를 골라 주세요.</p>
               : <div className={styles.tableArea}><table className="table">
                 <thead><tr><th scope="col">파일</th><th scope="col">직원 사번</th><th scope="col">형식·용량</th><th scope="col">결과</th></tr></thead>
@@ -99,11 +96,8 @@ export function ExtractionPage() {
   const active = requested ?? items[0]?.id ?? ''
   const context = active ? fileContext(active) : ''
   return <div className={styles.page}>
-    <header className={styles.row}>
-      <div><h1 className="page-title">프로필 항목 추출 결과</h1><p className="page-sub">원문에서 경력 항목과 출처를 확인합니다.</p></div>
-      {active && <Link className={`${link} btn-primary`} to={`/career/normalization?${context}`}>정규화 결과 보기 <img src={arrow} alt="" /></Link>}
-    </header>
-    {files.loading ? <p role="status">불러오는 중…</p> : files.error ? <RetryState title="경력 파일을 불러오지 못했습니다." onRetry={files.refresh} />
+    <PageHeader title="프로필 항목 추출 결과" description="원문에서 경력 항목과 출처를 확인합니다." actions={active && <Link className={`${link} btn-primary`} to={`/career/normalization?${context}`}>정규화 결과 보기 <img src={arrow} alt="" /></Link>} />
+    {files.loading ? <LoadingState /> : files.error ? <RetryState title="경력 파일을 불러오지 못했습니다." onRetry={files.refresh} />
       : <label className={styles.fileSelect}>경력 파일 <select className="input" value={active} onChange={event => setParams({ fileId: event.target.value })}>
         {!items.length && <option value="">처리된 경력 파일 없음</option>}
         {requested && !items.some(file => file.id === requested) && <option value={requested}>파일을 찾을 수 없음</option>}
@@ -117,7 +111,7 @@ export function ExtractionPage() {
 function ExtractionDetail({ fileId }: { fileId: string }) {
   const query = useServiceQuery(useCallback(() => getFileExtraction(fileId), [fileId]))
   const [page, setPage] = useState(1)
-  if (query.loading) return <p role="status">불러오는 중…</p>
+  if (query.loading) return <LoadingState />
   if (query.error) return <RetryState title="추출 결과를 불러오지 못했습니다." onRetry={query.refresh} />
   if (!query.data) return <EmptyState>경력 파일을 찾을 수 없습니다.</EmptyState>
   const { file, rows, markdown, decisions } = query.data
@@ -137,9 +131,7 @@ function ExtractionDetail({ fileId }: { fileId: string }) {
               "{d.rawText}" → <b>{d.standardName ?? '표준 없음'}</b> <span className="muted">{DECISION_LABEL[d.status] ?? d.status}</span></div>)}</td>}
           </tr>)}</tbody>
         </table></div>
-        <div className={styles.extractionPager}><span>총 {rows.length}개 · {current} / {pages} 페이지</span>
-          <button className="btn" disabled={current <= 1} onClick={() => setPage(current - 1)}>이전</button>
-          <button className="btn" disabled={current >= pages} onClick={() => setPage(current + 1)}>다음</button></div>
+        <Pager page={current} pages={pages} onPage={setPage}><span>총 {rows.length}개 · {current} / {pages} 페이지</span></Pager>
       </>}
       <Link className={link} to={`/hr/review?${fileContext(fileId)}&status=pending`}>정규화 검토로</Link>
     </section>

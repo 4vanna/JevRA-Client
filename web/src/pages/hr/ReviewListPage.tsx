@@ -6,11 +6,15 @@ import { pageForIndex, selectPageRow, slicePage } from '../../domain/listPage'
 import { fileSummary } from '../../domain/profileFiles'
 import { onRowClick } from '../../components/onRowClick'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
-import { EmptyState, RetryState } from '../../components/Feedback'
+import { EmptyState, RetryState, LoadingState } from '../../components/Feedback'
 import { ENTITY_LABEL, MAIN_ENTITY_TYPES } from './reviewLabels'
 import { REVIEW_STATUS } from '../../domain/reviews'
 import type { EntityType } from '../../types'
 import { ReviewDetailPanel } from './ReviewDetailPage'
+import { PageHeader } from '../../components/PageHeader'
+import { Chip } from '../../components/Chip'
+import { FilterTabs } from '../../components/FilterTabs'
+import { Pager } from '../../components/Pager'
 import styles from './ReviewWorkspace.module.css'
 
 export function ReviewListPage() {
@@ -51,25 +55,26 @@ export function ReviewListPage() {
   const files = (result.data?.files ?? []).filter(file => !fileId || file.id === fileId)
   const summary = fileSummary(files)
   return <div className={styles.page}>
-    <header className="page-head"><div><div className="crumb"><Link to="/hr">HR 대시보드</Link> / 정규화 검토</div><h1 className="page-title">정규화 검토</h1>
-      <p className="page-sub">같은 원문은 한 번에 판정해요.</p></div>
-      <div className={styles.actions}><Link className="btn" to="/hr/review/history">판정 이력</Link><Link className="btn" to="/hr">← HR 대시보드</Link></div>
-    </header>
+    <PageHeader title="정규화 검토" description="같은 원문은 한 번에 판정해요." breadcrumb={<><Link to="/hr">HR 대시보드</Link> / 정규화 검토</>} actions={<>
+        <Link className="btn" to="/hr/review/history">판정 이력</Link><Link className="btn" to="/hr">← HR 대시보드</Link>
+      </>} />
     {fileId && <p className="small muted">선택한 경력 파일의 검토 항목 · <Link to={`/hr/processing?${new URLSearchParams({ fileId })}`}>경력 처리 현황으로</Link></p>}
     <div role="status">{notice}</div>
     <div className={styles.reviewGrid}>
       <section className={styles.panel} aria-label="검토 대상 목록">
-        <div className={styles.actions}><span className="badge">처리 중 {summary.running}파일</span>
-          <span className="badge badge-recheck">검토 대기 {all.filter(item => item.status === 'pending').length}개</span>
-          <span className="badge badge-human">처리 실패 {summary.failed}파일</span></div>
-        <div className={styles.filters}><nav aria-label="엔티티 유형">{(['', ...MAIN_ENTITY_TYPES, 'other'] as const).map(value => <button key={value} aria-pressed={type === value} className={type === value ? styles.activeChip : styles.chip} onClick={() => { setType(value); setPage(1) }}>{value === 'other' ? '그 외' : value ? ENTITY_LABEL[value] : '전체'}</button>)}</nav>
+        <div className={styles.actions}><Chip>처리 중 {summary.running}파일</Chip>
+          <Chip variant="review">검토 대기 {all.filter(item => item.status === 'pending').length}개</Chip>
+          <Chip variant="failed">처리 실패 {summary.failed}파일</Chip></div>
+        <div className={styles.filterRow}><FilterTabs label="엔티티 유형" value={type}
+          options={(['', ...MAIN_ENTITY_TYPES, 'other'] as const).map(value => [value, value === 'other' ? '그 외' : value ? ENTITY_LABEL[value] : '전체'])}
+          onChange={value => { setType(value); setPage(1) }} />
           <input type="search" className="input" aria-label="원문 표기 검색" placeholder="원문 표기 검색" value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} /></div>
-        <div className={styles.filters}><label>검토 상태 <select value={status} onChange={event => { setStatus(event.target.value); setPage(1) }}><option value="all">전체</option><option value="pending">검토 대기</option><option value="done">검토 완료</option></select></label></div>
-        {result.loading ? <p role="status">불러오는 중…</p> : result.error ? <RetryState title="검토 목록을 불러오지 못했습니다." onRetry={result.refresh} /> : !items.length ? <EmptyState>검토 대상이 없습니다.</EmptyState> : <div className={styles.tableWrap}><table className={`table ${styles.table}`}>
+        <div className={styles.filterRow}><label>검토 상태 <select value={status} onChange={event => { setStatus(event.target.value); setPage(1) }}><option value="all">전체</option><option value="pending">검토 대기</option><option value="done">검토 완료</option></select></label></div>
+        {result.loading ? <LoadingState /> : result.error ? <RetryState title="검토 목록을 불러오지 못했습니다." onRetry={result.refresh} /> : !items.length ? <EmptyState>검토 대상이 없습니다.</EmptyState> : <div className={styles.tableWrap}><table className={`table ${styles.table}`}>
           <thead><tr><th>원문 표기</th><th>유형</th><th>발생</th><th>1순위 후보</th><th>확신도</th></tr></thead><tbody>{visible.map(item => <tr key={item.id} className={`${styles.clickRow} ${selected === item.id ? styles.selected : ''}`} onClick={event => onRowClick(event, () => setParams(selectionParams(item.id)))}>
-            <td><Link className={styles.rowLink} to={`?${selectionParams(item.id)}`} aria-current={selected === item.id ? 'true' : undefined}>{item.originalText}</Link><small>{REVIEW_STATUS[item.status]}</small></td><td>{ENTITY_LABEL[item.entityType]}</td><td>{item.occurrenceCount}건</td><td>{item.standardId ? `${item.standardId} ${item.standardCandidate}` : '— 신규 후보'}</td><td><span className={`badge ${item.confidence < .6 ? 'badge-human' : 'badge-recheck'}`}>{item.confidence.toFixed(2)}</span></td>
+            <td><Link className={styles.rowLink} to={`?${selectionParams(item.id)}`} aria-current={selected === item.id ? 'true' : undefined}>{item.originalText}</Link><small>{REVIEW_STATUS[item.status]}</small></td><td>{ENTITY_LABEL[item.entityType]}</td><td>{item.occurrenceCount}건</td><td>{item.standardId ? `${item.standardId} ${item.standardCandidate}` : '— 신규 후보'}</td><td><Chip variant={item.confidence < .6 ? 'failed' : 'review'}>{item.confidence.toFixed(2)}</Chip></td>
           </tr>)}</tbody></table></div>}
-        <footer className={styles.pagination}><label>정렬 <select value={sort} onChange={event => { setSort(event.target.value); setPage(1) }}><option value="count">발생 건수 많은 순</option><option value="confidence">확신도 낮은 순</option><option value="recent">최신순</option></select></label><span>{currentPage} / {pages} 페이지</span><button className="btn" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1, true)}>이전</button><button className="btn" disabled={currentPage >= pages} onClick={() => setPage(currentPage + 1, true)}>다음</button></footer>
+        <Pager page={currentPage} pages={pages} onPage={page => setPage(page, true)}><label>정렬 <select value={sort} onChange={event => { setSort(event.target.value); setPage(1) }}><option value="count">발생 건수 많은 순</option><option value="confidence">확신도 낮은 순</option><option value="recent">최신순</option></select></label><span>{currentPage} / {pages} 페이지</span></Pager>
       </section>
       <section className={styles.panel} aria-label="선택 항목 상세">{selected ? <ReviewDetailPanel key={`${selected}:${params.get('standard')}`} id={selected} registeredId={params.get('standard')} onSaved={savedId => { setParams(selectionParams(savedId), { replace: true }); setNotice('판정 결과를 저장했습니다.'); result.refresh() }} onStale={result.refresh} /> : <EmptyState>목록에서 검토할 원문을 선택해 주세요.</EmptyState>}</section>
     </div>

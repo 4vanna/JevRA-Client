@@ -8,6 +8,8 @@ import { useScrollNav } from '../hooks/useScrollNav'
 import { useServiceQuery } from '../hooks/useServiceQuery'
 import { getEvidenceResult, getProfileMarkdown } from '../services/profiles'
 import { ScrollMarks } from './ScrollMarks'
+import { StepNav } from './StepNav'
+import { LoadingState } from './Feedback'
 import styles from './ProfileMarkdown.module.css'
 
 const emph = (s: string, k: string): ReactNode[] => s.split(/(\*\*[^*]+\*\*|(?<!\w)_[^_]+_(?!\w))/).map((x, i) =>
@@ -22,7 +24,7 @@ const S: Record<string, CSSProperties> = {
   // 열 많은 표는 칸 너비를 지키고 가로 스크롤 (좁은 채팅창에 억지로 맞추면 글자가 한 자씩 쪼개짐)
   wrap: { overflowX: 'auto', margin: '6px 0 10px' },
   table: { borderCollapse: 'collapse', fontSize: 11 },
-  cell: { border: '1px solid var(--line, #e5e5e0)', padding: '4px 6px', verticalAlign: 'top', textAlign: 'left',
+  cell: { border: '1px solid var(--line)', padding: '4px 6px', verticalAlign: 'top', textAlign: 'left',
     minWidth: '5em', maxWidth: '22em', wordBreak: 'keep-all', overflowWrap: 'break-word' },
 }
 
@@ -61,7 +63,7 @@ function renderMarkdown(md: string, marks?: Marks): ReactNode[] {
       i = next
       if (!rows.length) continue
       const [head, ...body] = rows
-      out.push(<div key={k} style={S.wrap}><table style={S.table}>
+      out.push(<div key={k} style={S.wrap}><table className="table" style={S.table}>
         <thead><tr>{head.cells.map((c, j) => <th key={j} style={S.cell}>{inline(c, `${k}h${j}`)}</th>)}</tr></thead>
         <tbody>{body.map(r => {
           const m = marked(r.line, marks)
@@ -124,10 +126,10 @@ export function ProfileMarkdown({ id, fallback, evidence }: { id: string; fallba
     lines: new Map(lines.map(item => [item.line, item.targets])), order: new Map(lines.map((item, index) => [item.line, index])), current,
   } : undefined, [lines, current])
 
-  if (query.loading) return <p role="status" style={S.doc}>경력 기술서를 불러오는 중…</p>
+  if (query.loading) return <LoadingState style={S.doc}>경력 기술서를 불러오는 중…</LoadingState>
   if (query.error || !profile) return <>{fallback}</>
   const doc = renderMarkdown(profile.markdown, marks)
-  if (!evidence?.length) return <section style={{ ...S.doc, paddingTop: 12, marginTop: 12, borderTop: '1px solid var(--line, #e5e5e0)' }} aria-label="경력 기술서">{doc}</section>
+  if (!evidence?.length) return <section style={{ ...S.doc, paddingTop: 12, marginTop: 12, borderTop: '1px solid var(--line)' }} aria-label="경력 기술서">{doc}</section>
 
   // 범례: 조건마다 근거 줄 수
   const legend = evidence.map(target => ({ target, count: lines.filter(item => item.targets.includes(target)).length })).filter(item => item.count)
@@ -141,13 +143,9 @@ export function ProfileMarkdown({ id, fallback, evidence }: { id: string; fallba
             <i style={{ background: `${target.color ?? '#2f6fed'}59`, borderColor: target.color ?? '#2f6fed' }} />{target.kind} {count}줄
           </span>
         ))}
-        {lines.length > 0 && <span className={styles.nav}>
-          <span className="small muted">근거 {Math.min(current, lines.length - 1) + 1} / {lines.length}</span>
-          <button type="button" className="btn" onClick={() => move(-1)}>↑ 이전</button>
-          <button type="button" className="btn" onClick={() => move(1)}>↓ 다음</button>
-        </span>}
+        {lines.length > 0 && <StepNav label="근거" current={Math.min(current, lines.length - 1) + 1} total={lines.length} onMove={move} />}
       </div>
-      {found.loading && <p role="status" className="small muted">추천 근거를 원문에서 찾는 중…</p>}
+      {found.loading && <LoadingState className="small muted">추천 근거를 원문에서 찾는 중…</LoadingState>}
       {!found.loading && projectLookupFailed && lines.length > 0 && <p className="small muted">구성원 상세 조회에 실패해 원문에서 찾은 근거만 표시했어요.</p>}
       {!found.loading && projectLookupFailed && !lines.length && <p className="small muted">구성원 상세 조회에 실패해 원문만 보여 드려요.</p>}
       {!found.loading && !projectLookupFailed && !lines.length && <p className="small muted">원문에서 추천 근거 줄을 찾지 못해 원문만 보여 드려요.</p>}

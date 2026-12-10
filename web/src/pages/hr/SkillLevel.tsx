@@ -1,3 +1,4 @@
+import { LoadingState, EmptyState, RetryState } from '../../components/Feedback'
 import { useCallback, useMemo } from 'react'
 import { extractCompareEvidence, type EvidenceTarget } from '../../domain/evidence'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
@@ -70,15 +71,15 @@ function SourceBasis({ r, onExpand }: { r: LevelResult; onExpand?: (c: Card) => 
           <button type="button" className={styles.lvEvidenceBtn} onClick={openFull}>원문 크게 보기</button>
         )}
       </div>
-      {query.loading && <p className={styles.lvEvidenceEmpty} role="status">경력 기술서 원문에서 산정 근거를 찾는 중…</p>}
+      {query.loading && <LoadingState className={styles.lvEvidenceEmpty}>경력 기술서 원문에서 산정 근거를 찾는 중…</LoadingState>}
       {!query.loading && query.error && (
-        <p className={styles.lvEvidenceEmpty}>경력 기술서 원문을 불러오지 못해 비교 기준 값만 표시했어요.</p>
+        <RetryState title="경력 기술서 원문을 불러오지 못해 비교 기준 값만 표시했어요." onRetry={query.refresh} inline />
       )}
       {!query.loading && !query.error && !query.data && (
-        <p className={styles.lvEvidenceEmpty}>승인된 경력 기술서 원문이 없어 비교 기준 값으로 표시했어요.</p>
+        <EmptyState inline>승인된 경력 기술서 원문이 없어 비교 기준 값으로 표시했어요.</EmptyState>
       )}
       {!query.loading && query.data && !items.length && (
-        <p className={styles.lvEvidenceEmpty}>원문에서 일치하는 항목을 찾지 못했어요. 원문 크게 보기로 전체 내용을 확인할 수 있어요.</p>
+        <EmptyState inline>원문에서 일치하는 항목을 찾지 못했어요. 원문 크게 보기로 전체 내용을 확인할 수 있어요.</EmptyState>
       )}
       {!query.loading && items.length > 0 && (
         <ul className={styles.lvEvidenceList}>
