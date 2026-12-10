@@ -1,6 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react'
-import { Toast } from '../../components/Feedback'
-import { Modal } from '../../components/Modal'
+import { Toast, RetryState } from '../../components/Feedback'
+import { Modal, ModalActions } from '../../components/Modal'
 import { getStandardOptions } from '../../services/standards'
 import { ApiError } from '../../services/api'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
@@ -8,7 +8,6 @@ import type { UserRow } from '../../services/users'
 import { USER_ROLES } from '../../domain/users'
 import { ROLE_LABEL } from '../../domain/profile'
 import type { UserRole } from '../../types'
-import styles from './HrDashboard.module.css'
 
 const names = { team: '팀', job: '직무', title: '직책' } as const
 export type UserAction = keyof typeof names | 'role' | 'delete'
@@ -67,7 +66,7 @@ export function UserActionModal({ action, user, choices, onClose, onSave }: {
               <option value="">{names[editedField]} 없음</option>
               {options.map(option => <option key={option}>{option}</option>)}
             </select>
-            {optionsQuery.error && <p className="small" role="alert">{names[editedField]} 목록을 불러오지 못해 일부만 보여요. <button type="button" className="btn" onClick={optionsQuery.refresh}>다시 불러오기</button></p>}
+            {optionsQuery.error && <RetryState title={`${names[editedField]} 목록을 불러오지 못해 일부만 보여요.`} retryLabel="다시 불러오기" onRetry={optionsQuery.refresh} inline />}
           </>
         ) : action === 'role' ? (
           <>
@@ -82,12 +81,12 @@ export function UserActionModal({ action, user, choices, onClose, onSave }: {
           <p className="muted">{action === 'delete' ? '삭제하면 사용자 목록에서 제거됩니다.' : '변경 사항은 사용자 목록에 반영됩니다.'}</p>
         )}
         {error && <Toast title={error} onClose={() => setError('')} />}
-        <div className={styles.modalActions}>
+        <ModalActions>
           <button className="btn" type="button" disabled={saving} onClick={onClose}>취소</button>
           <button className="btn btn-primary" type="submit" disabled={saving}>
             {saving ? '저장 중…' : action === 'delete' ? '삭제' : '저장'}
           </button>
-        </div>
+        </ModalActions>
       </form>
     </Modal>
   )

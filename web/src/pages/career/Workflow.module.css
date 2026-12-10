@@ -8,7 +8,7 @@
   border: 1px solid var(--line); border-radius: var(--r-card); padding: 10px;
   background: var(--auto); text-align: left;
 }
-.queue button[aria-pressed="true"] { background: #fff0cb; }
+.queue button[aria-pressed="true"] { background: var(--queue-selected); }
 .queue small { grid-column: 1 / -1; color: var(--mute); }
 .review { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .reviewBody { background: var(--auto); border: 1px solid var(--line); border-radius: var(--r-card); padding: 14px; flex: 1; }
@@ -16,14 +16,14 @@
 .field textarea { min-height: 64px; }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .actions :global(.small) { align-self: center; }
-.reasonNote { margin: 0; padding: 8px 10px; border-radius: var(--r-ctl); font-size: 12px; background: #fff1c7; }
+.reasonNote { margin: 0; padding: 8px 10px; border-radius: var(--r-ctl); font-size: 12px; background: var(--change-level-bg); }
 .modalForm { display: grid; gap: 12px; }
 .modalForm textarea { min-height: 96px; }
-.modalDesc { margin: 0; font-size: 13px; color: #414141; }
+.modalDesc { margin: 0; font-size: 13px; color: var(--description-ink); }
 .levels { display: grid; gap: 2px; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--auto); }
 .levels p { margin: 0; font-size: 12px; color: var(--mute); }
 .levels p.levelChanged { color: var(--ink); font-weight: 700; }
-.reviewDesc { margin: 0; font-size: 12px; font-weight: 500; line-height: 18px; color: #505050; }
+.reviewDesc { margin: 0; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--review-description-ink); }
 .fileSelect { display: flex; align-items: center; gap: 10px; }
 .fileSelect select { max-width: 480px; }
 .extractionLayout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -31,7 +31,6 @@
 .source { max-height: 560px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; padding: 12px; background: var(--auto); border-radius: var(--r-ctl); }
 .extractionPanel .tableArea { max-height: 560px; overflow: auto; }
 .extractionPanel td { padding-block: 10px; vertical-align: top; overflow-wrap: anywhere; }
-.extractionPager { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 @media (max-width: 760px) { .reviewLayout { grid-template-columns: 1fr; } }
 
 .batchLayout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }

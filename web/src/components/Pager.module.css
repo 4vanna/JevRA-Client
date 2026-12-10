@@ -1,0 +1,7 @@
+.pager { font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap; gap: 8px;  align-items: center; min-height: 40px; padding-inline: 4px; flex-shrink: 0; color: var(--mute); font-size: 11px; }
+.bottom { margin-top: auto; }
+.pages { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; }
+.pages button { min-width: 28px; height: 28px; border: 0; border-radius: 4px; background: none; color: var(--ink); }
+.pages button:hover:not(:disabled):not([aria-current]) { background: var(--auto); }
+.pages button[aria-current] { background: var(--primary); color: var(--card); }
+.pager select { border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--card); padding: 3px; }
