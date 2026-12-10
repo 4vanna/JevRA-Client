@@ -5,3 +5,5 @@
 }
 .dialog::backdrop { background: rgb(0 0 0 / 23%); }
 .dialog h2 { margin: 0 0 18px; font-size: 20px; line-height: 29px; }
+
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
