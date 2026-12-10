@@ -1,7 +1,7 @@
 {
   "name": "web",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.4.1",
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
@@ -58,14 +58,14 @@
     "directories": {
       "output": "release"
     },
+    "icon": "build/icon.png",
     "mac": {
       "target": "dmg",
       "identity": "-",
       "artifactName": "${productName}-${version}-mac-${arch}.${ext}"
     },
     "win": {
-      "target": "nsis",
-      "icon": "public/app-icon.png"
+      "target": "nsis"
     },
     "nsis": {
       "artifactName": "${productName}-${version}-win-${arch}.${ext}"
