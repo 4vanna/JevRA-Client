@@ -13,10 +13,6 @@ export function currentStandardId(item: Pick<ReviewItem, 'status' | 'correctedSt
   return item.status === 'excluded' ? null : item.correctedStandardId ?? item.standardId
 }
 
-export function reviewStatus(action: ReviewHistory['action']): ReviewItem['status'] {
-  return action === 'excluded' ? 'excluded' : action === 'modified' ? 'modified' : 'approved'
-}
-
 /** 표준명: 표준 목록 > 후보 > 1순위 후보명 */
 export function standardName(item: Pick<ReviewItem, 'standardId' | 'standardCandidate'> & { candidates?: ReviewDetail['candidates'] }, standards: string[][], id: string | null) {
   if (!id) return undefined

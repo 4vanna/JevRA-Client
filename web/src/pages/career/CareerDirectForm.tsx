@@ -12,7 +12,7 @@ import { Modal, ModalActions } from '../../components/Modal'
 import { getStandards } from '../../services/standards'
 import { CareerFileError, getCareer, getCareerDraft, saveCareerDraft, getCareerTemplate, submitCareerTemplate, sameMarkdownMessage, type CareerDraft } from '../../services/career'
 import { markdownUploadProblem } from '../../domain/markdownUpload'
-import { approvedMarkdown, currentSubmission, hasCareerRows, latestCareerEntries, revisionReasonOf, statusOf, submissionEntries } from '../../domain/career'
+import { approvedMarkdown, currentSubmission, latestCareerEntries, revisionReasonOf, statusOf } from '../../domain/career'
 import { populatedEntries, submissionMarkdown } from '../../domain/careerTemplate'
 import { CareerSubmitError, CareerValidationError, SameCareerError, countMissingRequired, type CareerFieldError } from '../../domain/careerValidation'
 import { checkDraft, countRows, fieldInputId, formMessageId, removedRow, shownKey, withEmptyRows, type RemovedRow } from './careerDraft'
@@ -237,7 +237,7 @@ function TemplateForm({ userId, revisionId, record, draft, catalog }: InitialDat
       </div>
     </div>
     {locked && <div className={`${styles.notice} ${styles.submitted}`}>{current.createdAt ? `${formatCareerDay(current.createdAt)}에 제출한` : '제출한'} 내용이에요 · 팀장이 처리하면 다시 고칠 수 있어요</div>}
-    {revision && <div className={styles.warning}>보완 요청 · {revisionReasonOf(revision) || '제출 내용을 보완해 주세요.'}{revision.kind === 'file' && !hasCareerRows(submissionEntries(revision)) && <p>이전 제출 파일: {revision.name} · 기존 파일 내용이 없어 템플릿 업로드 또는 직접 작성이 필요해요.</p>}</div>}
+    {revision && <div className={styles.warning}>보완 요청 · {revisionReasonOf(revision) || '제출 내용을 보완해 주세요.'}</div>}
     {message && <div id={formMessageId} role={message.kind === 'error' ? 'alert' : 'status'} className={`${styles.notice} ${styles[message.kind]}`}>{message.text}</div>}
     <div className={styles.workspace}>
       <nav className={styles.contents} aria-label="입력 항목"><span>입력 항목</span>{areas.map(area => <button key={area.id} type="button" aria-current={active === area.id ? 'location' : undefined} onClick={() => jump(area.id)}>{area.title}</button>)}</nav>

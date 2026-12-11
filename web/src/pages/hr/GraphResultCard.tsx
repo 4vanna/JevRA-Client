@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Icon } from '../../components/Icon'
 import { useState, type ReactNode } from 'react'
 import { sections, type CareerEntries, type Section } from '../../config/careerFields'
@@ -61,9 +62,9 @@ export function RecCard({ c, on, onSelect, onExpand, full }: { c: Card; on: bool
       {c.fit && <p className={styles.fit}><small>{c.fit[0]}</small> {c.fit[1]}</p>}
       {c.chips.length > 0 && <p className={styles.skills}>{c.chips.map(x => (
         // local: color 가 있으면 종류(고객사·기술 …)를 글자 대신 색으로. 종류는 툴팁·스크린리더로
-        <span key={x.kind ? x.kind + x.t : x.t} className={x.hit && !x.color ? styles.hit : ''} title={x.kind}
+        <span key={x.kind ? x.kind + x.t : x.t} className={x.color ? styles.conditionTag : x.hit ? styles.hit : ''} title={x.kind}
           aria-label={x.kind ? `${x.kind} ${x.t}` : undefined}
-          style={x.color ? { color: `color-mix(in srgb, ${x.color} var(--graph-tag-color-weight), var(--ink))`, background: `${x.color}14`, boxShadow: `inset 0 0 0 1px ${x.color}33`, fontWeight: 600 } : undefined}>
+          style={x.color ? { '--tag-color': x.color } as CSSProperties : undefined}>
           {x.t}{x.l && <> <small>{x.l}</small></>}</span>))}</p>}
       {c.jev && (
         <div className={styles.jev} title={c.jev.title}>

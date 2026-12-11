@@ -123,9 +123,7 @@ function ProcessingDetail({ fileId, detail, onRefresh, onDetailRetry, onResult, 
     <h2 className={styles.detailTitle}>{file.title}</h2>
     <dl className={styles.meta}>
       <dt>{file.source === 'submission' ? '최종 승인' : '업로드'}</dt><dd>{file.actor && `${file.actor} · `}{date(file.receivedAt)}</dd>
-      {file.source === 'bulk' ? <><dt>원문 해시</dt><dd>{file.sha256 ? <span title={file.sha256}>{file.sha256}</span> : '정보 없음'}{file.duplicate !== undefined && ` (${file.duplicate ? '중복' : '중복 아님'})`}</dd></>
-        : <><dt>자동 재시도</dt><dd>{file.retries}회</dd></>}
-      {file.manualRetries > 0 && <><dt>다시 처리</dt><dd>{file.manualRetries}회 · {date(file.lastAttemptAt)}</dd></>}
+      <dt>자동 재시도</dt><dd>{file.retries}회</dd>
     </dl>
     <h3 className={styles.resultTitle}>처리 결과</h3>
     <table className={`table ${styles.table} ${styles.results}`}><thead><tr><th>단계</th><th>결과</th></tr></thead>

@@ -1,12 +1,13 @@
+import { ChatComposer, type ChatComposerHandle } from './ChatComposer'
 import { LoadingState, RetryState } from '../../components/Feedback'
-import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { graphNodeColor } from '../../domain/graphNodeColor'
 import styles from './GraphPage.module.css'
 import { RecCard, type Card } from './GraphResultCard'
 import { ReplyCard, type Option, type Reply } from './GraphView'
 import { askChat, newConversation, type ChatGraph } from '../../services/chat'
 import { ApiError, NetworkError } from '../../services/api'
-import { domainNames, hasRelations, loadClientRelations, loadDomainRelations, loadGraph, loadJobRelations, loadNode, loadPersonRelations, loadProjectRelations, loadRelations, loadTeamRelations, loadTechRelations, localNeighbors, projectMetadata, RELATION_KINDS, techCategories, type Relations } from '../../services/graph'
+import { domainNames, hasRelations, getCachedGraph, loadClientRelations, loadDomainRelations, loadGraph, loadJobRelations, loadNode, loadPersonRelations, loadProjectRelations, loadRelations, loadTeamRelations, loadTechRelations, localNeighbors, projectMetadata, RELATION_KINDS, techCategories, type Relations } from '../../services/graph'
 import { FALLBACK_TECH_CATEGORY } from '../../config/techCategories'
 import { Icon } from '../../components/Icon'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
@@ -40,26 +41,6 @@ const related = (a: Rel, b: Rel) => {
   })
 }
 
-// 입력칸 placeholder 로 차례대로 타이핑되는 예시 질문 (그대로 입력하면 해당 기능이 동작)
-// 지금 서버 챗봇이 답하는 질문만 (발표용 고정 질문 SCENARIO_Q·LEVEL_Q 는 예시에서 뺌, 입력하면 고정 답은 그대로)
-const EXAMPLES = ['Java 쓰는 PL', '한국철도공사 프로젝트 해 본 사람', '5월에 투입 가능한 자바 개발자', '금융 도메인 인력 기술 구성']
-const DEFAULT_PH = '찾는 인재 조건을 입력하세요'
-// 입력이 비어 있는 동안 예시를 한 글자씩 쓰고, 잠시 보여준 뒤 다음 예시로
-function useExamplePlaceholder(active: boolean) {
-  const [ph, setPh] = useState(DEFAULT_PH)
-  useEffect(() => {
-    if (!active) return
-    let n = 0, c = 0, t: number
-    const tick = () => {
-      const ex = EXAMPLES[n % EXAMPLES.length]
-      if (c <= ex.length) { setPh(ex.slice(0, c++) || ' '); t = window.setTimeout(tick, 55) }
-      else { t = window.setTimeout(() => { n++; c = 0; tick() }, 2200) }
-    }
-    t = window.setTimeout(tick, 600)
-    return () => clearTimeout(t)
-  }, [active])
-  return active ? ph : DEFAULT_PH
-}
 // 고른 노드를 한 번 더 누르면 보내는 이어지는 질문 (사람은 프로젝트·기술·역할 이력, 프로젝트는 참여자, 나머지는 그 경험이 있는 사람)
 const DRILL: Record<string, (n: { id: string; label: string }) => string> = {
   person: n => `${n.id} 참여 프로젝트와 보유 기술, 역할 이력 보여줘`,
@@ -69,7 +50,6 @@ export function GraphPage() {
   const frame = useRef<HTMLIFrameElement>(null)
   const log = useRef<HTMLDivElement>(null)
   const [messages, setMessages] = useState<Message[]>([])
-  const [input, setInput] = useState('')
   const [waiting, setWaiting] = useState(false)
   const [sel, setSel] = useState<string | null>(null) // 결과에서 고른 사람 (그래프 ↔ 카드 공유)
   const [open, setOpen] = useState(false) // 처음엔 그래프만, 말풍선 버튼으로 채팅을 그래프 위에 띄움
@@ -77,9 +57,9 @@ export function GraphPage() {
   const [full, setFull] = useState<Card | null>(null) // 채팅창 전체로 크게 본 사람 카드
   const [customPending, setCustomPending] = useState<unknown>(null) // 되묻기 "기타 (직접 입력)" 선택 시 보관할 pending
   const [viewMode, setViewMode] = useState<'graph' | 'scatter'>('graph') // 산점도에서는 왼쪽 관계 히스토리를 숨겨 그래프와 엄격 구분
-  const inputRef = useRef<HTMLTextAreaElement>(null)
-  const placeholder = useExamplePlaceholder(open && !input && !messages.length && !customPending) // 첫 질문 전까지만 예시
-  const graph = useServiceQuery(loadGraph)
+  const inputRef = useRef<ChatComposerHandle>(null)
+
+  const graph = useServiceQuery(loadGraph, { initialData: getCachedGraph() })
   const conversation = useRef(newConversation()) // 서버 챗봇 대화 (새 대화 버튼으로 새로)
   // 누른 노드 기록 (← → 로 다시 보기). 받은 이웃·보던 쪽까지 그대로 두어 서버를 다시 부르지 않음. open = 카드를 보이는지 (빈 곳 클릭·챗봇 질문 때 닫아도 기록은 남김)
   const [nav, setNav] = useState<{ list: Rel[]; at: number; open: boolean }>({ list: [], at: -1, open: false })
@@ -156,7 +136,7 @@ export function GraphPage() {
     const convId = conversation.current.id
     setCustomPending(null)
     setMessages(list => [...list, { role: 'user', text: q }])
-    setInput('')
+    inputRef.current?.clear()
     setWaiting(true)
     setSel(null)
     relTurn.current++   // 챗봇 결과가 그래프를 바꾸므로 노드 관계 표시는 닫음
@@ -379,7 +359,6 @@ export function GraphPage() {
     setSel(next)
     frame.current?.contentWindow?.postMessage({ type: 'scFocus', id: next }, '*')
   }
-  const submit = (e: FormEvent) => { e.preventDefault(); ask(input) }
   // local: 크게 보기·분포 답 → 채팅창을 화면의 70%로 넓힘 (경력 기술서 MD·트리맵). 작게 보기·다른 답이면 원래 너비로
   const page = useRef<HTMLDivElement>(null), narrow = useRef<number | null>(null)
   function widen() { // 화면의 70%로 (원래 너비는 기억해 둠)
@@ -495,14 +474,8 @@ export function GraphPage() {
             <button type="button" onClick={() => setCustomPending(null)}>취소</button>
           </div>
         )}
-        <form className={styles.composer} onSubmit={submit}>
-          <textarea ref={inputRef} rows={1} value={input} placeholder={customPending ? '원하는 조건이나 대상을 직접 입력해 주세요' : placeholder} aria-label="질문 입력"
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(input) } }} />
-          <button className={styles.send} type="submit" disabled={!input.trim() || waiting} aria-label="전송" title="전송">
-            <Icon name="paper-plane" size={17} />
-          </button>
-        </form>
+        <ChatComposer ref={inputRef} waiting={waiting} exampleActive={open && !messages.length && !customPending}
+          customPending={customPending != null} onSend={ask} />
       </aside>
     </div>
   )

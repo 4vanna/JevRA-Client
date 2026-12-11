@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { graphNodeColor } from '../../domain/graphNodeColor'
 import type { CareerEntries } from '../../config/careerFields'
 import styles from './GraphPage.module.css'
@@ -20,7 +21,7 @@ export type Reply = {
   results?: Result[]
   recommend?: string   // 추천 1명 (산점도 ◆, 카드 '추천')
   score?: Score        // AI 조건별 평가 (룰베이스 축 값: 순위·근거·산점도 축·안내)
-  aggregates?: { kind: string; field: string; name: string; items: { id: string; label: string; n: number; pct: number; group?: string }[] }[]
+  aggregates?: { kind: string; name: string; items: { id: string; label: string; n: number; pct: number; group?: string }[] }[]
   compare?: { basis?: CompareBasis; skillset: { id: string; name: string; job: string }; target: Holder; holders: Holder[]; average?: CompareAverage; evidenceNames?: string[] }
   compareNotice?: string
 }
@@ -134,8 +135,8 @@ export function ReplyCard({ r, sel, onSelect, onExpand, onOption }: {
           <p className={styles.std}>
             {r.resolved?.map((x, i) => x.color && x.status === 'linked'
               // 연결된 조건은 제목 없이 색으로 (고객사 보라 · 기술 파랑 · 도메인 분홍 · 역할 갈색 …). 종류는 툴팁·스크린리더로
-              ? <span key={i} title={x.kind} aria-label={`${x.kind} ${x.name}`}
-                  style={{ color: `color-mix(in srgb, ${x.color} var(--graph-tag-color-weight), var(--ink))`, background: `${x.color}14`, boxShadow: `inset 0 0 0 1px ${x.color}33`, fontWeight: 600 }}>{x.name}</span>
+              ? <span key={i} className={styles.conditionTag} title={x.kind} aria-label={`${x.kind} ${x.name}`}
+                  style={{ '--tag-color': x.color } as CSSProperties}>{x.name}</span>
               : <span key={i}><small>{x.status === 'linked' || x.status === 'name' ? (x.kind ?? x.text) : '확인 못 함'}</small>{x.status === 'linked' || x.status === 'name' ? (x.name ?? x.text) : x.text}</span>
             )}
             {q.expand.length > 0 && <span><small>펼칠 정보</small>{q.expand.map(k => EXPAND[k] ?? k).join(' · ')}</span>}
@@ -147,10 +148,9 @@ export function ReplyCard({ r, sel, onSelect, onExpand, onOption }: {
       {lv && <LevelAnswer r={lv} onExpand={onExpand} />}
       {aggregates.map(ag => (
         <section key={ag.kind} className={styles.block}>
-          <h4>{r.total}명의 {ag.name} 분포{ag.field && ` · 막대를 누르면 그 ${ag.name}를 가진 사람`}</h4>
+          <h4>{r.total}명의 {ag.name} 분포</h4>
           {/* 분포 = 트리맵 (면적 = 사람 수, 기술·고객사는 분류별 색) */}
-          <Treemap items={ag.items} color={KIND_COLOR[ag.kind] ?? graphNodeColor('tech')} onPick={ag.field
-            ? c => onOption({ label: c.label, searchType: 'employee_search', view: 'graph', expand: [], where: { [ag.field]: [c.id] } }, q) : undefined} />
+          <Treemap items={ag.items} color={KIND_COLOR[ag.kind] ?? graphNodeColor('tech')} />
         </section>
       ))}
       {isAggregateView && !hasAggregates && !showBanner && (
