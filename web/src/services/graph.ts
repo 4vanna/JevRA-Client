@@ -267,8 +267,8 @@ export async function loadRelations(id: string, type: string, kind: RelationKind
     const added = page.nodes.filter(n => !all.nodes.some(x => x.id === n.id))
     all.nodes.push(...added)
     all.edges.push(...page.edges)
-    // 새 이웃 없이 다음 쪽만 계속 알려 주면(같은 쪽 반복 등) 끝없이 부르지 않고 멈춘다
-    if (!added.some(n => n.id !== id) || page.cursor === cursor) break
+    // 이미 본 이웃만 있어도 다음 쪽을 읽는다. 커서가 진행하지 않을 때만 반복 요청을 멈춘다.
+    if (page.cursor === cursor) break
     cursor = page.cursor
   }
   return all

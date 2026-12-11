@@ -532,7 +532,7 @@ test('node relations: counts and properties from the node, up to the limit of on
   assert.deepEqual(Array.from(all.nodes, n => `${n.type}:${n.id}`), ['person:V174'])
   assert.deepEqual(server.calls.filter(c => c.pathname.endsWith('/neighbors')).map(c => c.query.cursor ?? '-'), ['-', 'c2'])
   assert.deepEqual({ ...server.calls.at(-1).query }, { limit: '10', cursor: 'c2', types: 'PARTICIPATED_IN' })
-  // 새 이웃 없이 다음 쪽만 계속 알려 줘도 끝없이 부르지 않는다
+  // 같은 커서를 계속 돌려줘도 끝없이 부르지 않는다
   server.route = ({ pathname }) => pathname === '/api/v1/graph/nodes/PROJECT:P0080/neighbors' ? json(200, {
     nodes: [{ id: 'EMPLOYEE:V174', type: 'EMPLOYEE', label: 'V174' }], edges: [], nextCursor: 'again' }) : undefined
   const before = server.calls.length
@@ -2105,4 +2105,21 @@ test('compare evidence uses same-job rows only when no named skillset matches, w
   assert.equal(fallback[0].text, '직무: Architect · 스킬셋: Application Architect · 직무별 경력: 4년')
   const exact = extractCompareEvidence(markdown, { basis: 'SKILLSET', name: 'Back-end', job: 'Architect' })
   assert.deepEqual(plain(exact.map(item => item.line)), [9])
+})
+
+test('relation pagination continues past repeated neighbours when the cursor advances', async () => {
+  const { server, graph } = await loggedIn()
+  const node = id => ({ id: `EMPLOYEE:${id}`, type: 'EMPLOYEE', label: id })
+  const edge = role => ({ source: 'PROJECT:P0079', target: 'EMPLOYEE:V026', type: role })
+  const pages = {
+    first: { nodes: [node('V026')], edges: [edge('PM')], nextCursor: 'c2' },
+    c2: { nodes: [node('V026')], edges: [edge('PL')], nextCursor: 'c3' },
+    c3: { nodes: [node('V174')], edges: [], nextCursor: null },
+  }
+  server.route = ({ pathname, query }) => pathname === '/api/v1/graph/nodes/PROJECT:P0079/neighbors'
+    ? json(200, pages[query.cursor ?? 'first']) : null
+  const result = await graph.loadRelations('P0079', 'proj', graph.RELATION_KINDS.proj[0], 20)
+  assert.deepEqual(plain(result.nodes.map(node => node.id)), ['V026', 'V174'])
+  assert.deepEqual(plain(result.edges.map(edge => edge.type)), ['PM', 'PL'])
+  assert.equal(server.calls.filter(call => call.pathname.endsWith('/neighbors')).length, 3)
 })
