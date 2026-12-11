@@ -100,6 +100,8 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
     height: 800,
+    minWidth: 1280,   // 화면은 1280×800 기준으로 설계돼 있어 더 작게 줄이지 못하게 한다
+    minHeight: 800,
     title: 'JevRA',
     backgroundColor,
     titleBarStyle: 'hidden',
