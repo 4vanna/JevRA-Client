@@ -33,35 +33,60 @@
 
 <br />
 
-## 핵심 기능
+## 핵심 기능 · 실제 앱 시연
 
-> 아래 영상은 목업 제거 전 버전(`a769ab3`)의 개발용 목업 모드에서 실제 화면을 조작해 녹화했습니다. 현재 버전은 서버 API를 사용하며 목업 실행 모드는 제공하지 않습니다. 경력 변경 비교·팀장 승인, HR 검토·재처리, 그래프 탐색을 보여 주며 실제 서버의 정규화·DB·그래프 동기화를 검증하는 영상은 아닙니다. 그래프 영상의 자연어 질문은 입력 화면까지 시연합니다.
 
-### 1. 자연어 인재 검색과 관계 그래프
+설치된 Electron 앱을 실제 서버에 연결해 촬영했습니다. 대기·반복 조작 구간은 잘라내거나 배속 편집했으며, 화면의 인원수·추천 결과는 촬영 시점의 데이터입니다. 미리보기를 누르면 고해상도 MP4를 열 수 있습니다.
 
-[![관계 그래프 탐색과 질의 입력 시연 미리보기](docs/media/talent-graph.gif)](docs/media/talent-graph.mp4)
+[전체 시연 보기 · 약 28초](docs/media/drafts/jevra-talent-preview-v2.mp4)
 
-[▶ 전체 시연 영상 (MP4)](docs/media/talent-graph.mp4)
+### 1. 자연어 조건 해석과 인재 검색
 
-자연어로 조건을 입력하면 서버 응답을 검색 결과와 그래프에 연결합니다. 구성원·프로젝트·기술의 관계를 펼쳐 보고, 응답에 따라 추천 근거·조건별 점수·분포·비교 정보를 확인할 수 있습니다.
+“Java 쓰는 PL”처럼 기술과 역할을 자연어로 입력하면 조건에 맞는 구성원을 찾습니다. 촬영에서는 166명의 후보 중 상위 10명과 추천도를 확인하고, 검색 조건과 후보가 관계 그래프에 함께 연결되는 모습을 보여줍니다.
 
-관련 구현: [그래프 화면](web/src/pages/hr/GraphPage.tsx) · [질의 응답 변환](web/src/services/chat.ts) · [그래프 데이터 연결](web/src/services/graph.ts)
+[![자연어 조건으로 인재를 검색하고 추천 결과를 확인하는 시연](docs/media/demos/talent-search.gif)](docs/media/demos/talent-search.mp4)
 
-### 2. 경력기술서 작성과 제출 검토
+[▶ 검색·추천 영상 · 약 6초](docs/media/demos/talent-search.mp4)
 
-[![경력 변경 비교와 팀장 승인 시연 미리보기](docs/media/career-review.gif)](docs/media/career-review.mp4)
+### 2. 추천 이유와 경력 원문 근거 확인
 
-[▶ 전체 시연 영상 (MP4)](docs/media/career-review.mp4)
+구성원을 선택하면 조건별 평가와 관련 관계를 확인할 수 있습니다. 경력기술서를 크게 열어 Java 활용 근거를 확인하고, 다음 근거로 이동해 PL 수행 이력까지 원문과 대조합니다.
+
+[![추천 구성원의 조건별 평가와 경력 원문 근거를 확인하는 시연](docs/media/demos/recommendation-evidence.gif)](docs/media/demos/recommendation-evidence.mp4)
+
+[▶ 추천 이유·원문 근거 영상 · 약 7초](docs/media/demos/recommendation-evidence.mp4)
+
+### 3. 산점도로 후보 비교
+
+같은 검색 결과를 산점도로 전환해 Java·PL 조건에 대한 후보별 평가를 비교합니다. 목록의 순위뿐 아니라 후보가 각 조건에서 어떤 위치에 있는지 시각적으로 확인합니다.
+
+[![Java와 PL 조건별 평가를 산점도로 비교하는 시연](docs/media/demos/candidate-comparison.gif)](docs/media/demos/candidate-comparison.mp4)
+
+[▶ 후보 비교 영상 · 약 4초](docs/media/demos/candidate-comparison.mp4)
+
+### 4. 후속 질문과 보완 질문으로 조건 구체화
+
+기존 검색에 투입 가능 조건을 추가하면 필요한 월을 보완 질문으로 확인합니다. “이번 달”을 선택한 뒤 Java·PL 조건을 유지하면서 후보가 166명에서 48명으로 좁혀지는 흐름을 보여줍니다.
+
+[![투입 가능 월을 확인하고 기존 조건을 유지하며 후보를 좁히는 시연](docs/media/demos/conversation-refinement.gif)](docs/media/demos/conversation-refinement.mp4)
+
+[▶ 대화형 조건 구체화 영상 · 약 6초](docs/media/demos/conversation-refinement.mp4)
+
+### 5. 조직 역량과 기술 분포 분석
+
+“금융 도메인 인력 기술 구성”을 질문해 해당 인력의 기술 구성을 분석합니다. 촬영에서는 78명의 기술 분포를 트리맵으로 확인하며, 기술별 인원과 구성 비중을 한 화면에서 살펴봅니다.
+
+[![금융 도메인 인력의 기술 구성을 트리맵으로 확인하는 시연](docs/media/demos/skill-distribution.gif)](docs/media/demos/skill-distribution.mp4)
+
+[▶ 조직 역량·기술 분포 영상 · 약 6초](docs/media/demos/skill-distribution.mp4)
+
+### 6. 경력기술서 작성과 제출 검토
 
 구성원은 템플릿 폼에 경력을 입력하거나 Markdown 파일을 불러와 수정하고, 임시 저장·다운로드·제출을 할 수 있습니다. 팀장은 승인된 경력과 제출 내용의 변경 사항을 비교해 보완을 요청하거나 HR로 전송하고, 구성원은 마이페이지에서 진행 상태를 확인합니다.
 
 관련 구현: [경력 입력](web/src/pages/career/CareerUploadPage.tsx) · [제출 변경 비교](web/src/pages/career/SubmissionDiff.tsx) · [팀장 검토](web/src/pages/career/ManagerPages.tsx)
 
-### 3. HR 경력 처리 현황과 정규화 검토
-
-[![HR 처리 현황과 정규화 검토 시연 미리보기](docs/media/hr-processing.gif)](docs/media/hr-processing.mp4)
-
-[▶ 전체 시연 영상 (MP4)](docs/media/hr-processing.mp4)
+### 7. HR 경력 처리 현황과 정규화 검토
 
 HR은 파일별 처리 단계와 실패 사유를 확인하고, 재처리 가능한 실패 건을 다시 요청할 수 있습니다. 추출 원문과 정규화 검토를 오가며 표준 후보를 판정하고, 필요한 표준을 등록합니다. 선택한 파일은 URL의 `fileId`로 유지합니다.
 
@@ -75,11 +100,11 @@ HR은 파일별 처리 단계와 실패 사유를 확인하고, 재처리 가능
 | 자동 확정·HR 검토 필요 항목이 섞인 파일 | 그 파일의 검토 대기가 모두 해소될 때까지 자동 확정 항목도 함께 대기 |
 | 마지막 HR 검토 완료 | 자동 확정·HR 확정 항목을 확정 경력 DB에 반영한 뒤 그래프 동기화. 제외 항목은 반영하지 않음 |
 
-예를 들어 100개 중 98개가 자동 확정이고 2개가 검토 대상이면, 2개를 모두 처리한 뒤 확정된 항목을 함께 반영합니다. 그래프 동기화만 실패한 경우 확정 경력 DB 저장은 유지되고 그래프 반영을 재시도합니다. 이 흐름은 서버 구현 기준이며 영상에 사용한 과거 개발용 목업의 즉시 반영 동작과 구분합니다.
+예를 들어 100개 중 98개가 자동 확정이고 2개가 검토 대상이면, 2개를 모두 처리한 뒤 확정된 항목을 함께 반영합니다. 그래프 동기화만 실패한 경우 확정 경력 DB 저장은 유지되고 그래프 반영을 재시도합니다. 이 흐름은 서버 구현을 기준으로 설명합니다.
 
 관련 구현: [처리 현황](web/src/pages/hr/CareerProcessingPage.tsx) · [정규화 검토](web/src/pages/hr/ReviewListPage.tsx) · [표준 관리](web/src/pages/hr/StandardsPage.tsx)
 
-### 4. 역할별 데스크톱 작업 환경
+### 8. 역할별 데스크톱 작업 환경
 
 HR·팀장·PM·일반 구성원에게 역할에 맞는 메뉴와 화면을 제공합니다. Electron 앱에서 이메일·비밀번호 또는 Slack으로 로그인하며, `jevra://` 딥링크로 로그인 콜백과 알림의 대상 화면을 연결합니다.
 
