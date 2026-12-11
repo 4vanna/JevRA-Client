@@ -241,8 +241,11 @@ export async function loadRelations(id: string, type: string, kind: RelationKind
   let cursor: string | null | undefined
   while (all.nodes.filter(n => n.id !== id).length < limit && cursor !== null) {
     const page = await loadMoreRelations(id, type, kind, cursor ?? undefined)
-    all.nodes.push(...page.nodes.filter(n => !all.nodes.some(x => x.id === n.id)))
+    const added = page.nodes.filter(n => !all.nodes.some(x => x.id === n.id))
+    all.nodes.push(...added)
     all.edges.push(...page.edges)
+    // 새 이웃 없이 다음 쪽만 계속 알려 주면(같은 쪽 반복 등) 끝없이 부르지 않고 멈춘다
+    if (!added.some(n => n.id !== id) || page.cursor === cursor) break
     cursor = page.cursor
   }
   return all

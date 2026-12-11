@@ -235,13 +235,17 @@ test('existing drafts at the career storage key reopen and save per user', async
   assert.deepEqual(plain(await career.getCareerDraft('E01')), { entries: {} })
 })
 
-test('a malformed draft is reported without overwriting the stored career', async () => {
+test('an unreadable draft opens as no draft without overwriting the stored career', async () => {
   const { career, store } = app()
   const key = 'jevra.career.direct.E01'
   const stored = JSON.stringify({ draft: { entries: { projects: [{ id: 42 }] } } })
   store.set(key, stored)
-  await assert.rejects(career.getCareerDraft('E01'), { name: 'CareerStorageError' })
+  assert.equal(await career.getCareerDraft('E01'), null)
   assert.equal(store.get(key), stored)
+  store.set(key, '{"draft":')
+  assert.equal(await career.getCareerDraft('E01'), null)
+  await career.saveCareerDraft('E01', { entries: {} })
+  assert.deepEqual(JSON.parse(store.get(key)).draft, { entries: {} })
 })
 
 test('sidebar preferences use the existing key and tolerate failed writes', () => {

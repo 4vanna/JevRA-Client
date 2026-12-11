@@ -76,3 +76,17 @@ test('elapsed skill metrics use the current Korea date across midnight', async t
   assert.equal(koreaToday(), '2027-01-01')
   assert.equal(metricsFor(people, basis).A.techYears, 0.1)
 })
+
+test('levelResult judges against the server average shown when no peers share the experience band', async () => {
+  const { levelResult } = await import('../src/pages/hr/skillLevelData.ts')
+  const ss = { id: 'SS10', name: 'Software Architect', job: 'Architect' }
+  const others = [
+    { id: 'P1', years: 1, level: 1 },
+    { id: 'P2', years: 2, level: 2 },
+    { id: 'P3', years: 3, level: 3 },
+  ]
+  const r = levelResult(ss, { id: 'T1', years: 20, level: 3 }, others, 'SKILLSET', { level: 4, years: null })
+  assert.equal(r.band.n, 0)
+  assert.equal(r.overall.mean, 4)
+  assert.equal(r.tone, 'low')
+})

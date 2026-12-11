@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, net, protocol, powerMonitor, shell } from 'electron'
+import { app, BrowserWindow, dialog, Menu, net, protocol, powerMonitor, shell } from 'electron'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isBlockedKey } from './keys'
@@ -129,6 +129,16 @@ function createWindow() {
       }
     })
   }
+
+  // 경력 입력에 임시 저장하지 않은 내용이 있으면 화면이 닫기를 막는다(beforeunload). Electron은 묻지 않고 막기만 하므로
+  // 앱 안 이동 경고(CareerDirectForm)와 같은 문구로 묻고, 나가기를 고르면 그대로 닫는다
+  win.webContents.on('will-prevent-unload', event => {
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'question', buttons: ['계속 작성', '나가기'], defaultId: 0, cancelId: 0,
+      message: '저장하지 않고 나갈까요?', detail: '임시 저장하지 않은 입력 내용은 사라져요.',
+    })
+    if (choice === 1) event.preventDefault()
+  })
 
   if (!DEV_URL) lockDown(win)
 

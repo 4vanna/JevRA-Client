@@ -500,6 +500,13 @@ test('node relations: counts and properties from the node, up to the limit of on
   assert.deepEqual(Array.from(all.nodes, n => `${n.type}:${n.id}`), ['person:V174'])
   assert.deepEqual(server.calls.filter(c => c.pathname.endsWith('/neighbors')).map(c => c.query.cursor ?? '-'), ['-', 'c2'])
   assert.deepEqual({ ...server.calls.at(-1).query }, { limit: '10', cursor: 'c2', types: 'PARTICIPATED_IN' })
+  // 새 이웃 없이 다음 쪽만 계속 알려 줘도 끝없이 부르지 않는다
+  server.route = ({ pathname }) => pathname === '/api/v1/graph/nodes/PROJECT:P0080/neighbors' ? json(200, {
+    nodes: [{ id: 'EMPLOYEE:V174', type: 'EMPLOYEE', label: 'V174' }], edges: [], nextCursor: 'again' }) : undefined
+  const before = server.calls.length
+  assert.deepEqual(Array.from((await graph.loadRelations('P0080', 'proj', people, 20)).nodes, n => n.id), ['V174'])
+  assert.equal(server.calls.slice(before).filter(c => c.pathname.endsWith('/neighbors')).length, 2)
+  server.route = undefined
   const std = await graph.loadGraph()
   assert.deepEqual(Array.from(graph.localNeighbors(std, 'S270', 'proj').nodes, n => n.id), ['P0079'])
   assert.deepEqual(Array.from(graph.localNeighbors(std, 'P0079', 'tech').nodes, n => n.id), ['S270'])
@@ -761,6 +768,9 @@ test('chat QA fixes (#93): person clarify builds graph, score rank/unranked stay
   const timeoutCause = Object.assign(new Error('timeout'), { name: 'TimeoutError' })
   assert.equal(new api.NetworkError(timeoutCause).timedOut, true)
   assert.equal(new api.NetworkError(new TypeError('Failed to fetch')).timedOut, false)
+  const aborted = new api.NetworkError(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+  assert.equal(aborted.timedOut, false)
+  assert.equal(aborted.message, '요청을 취소했습니다.')
 })
 
 test('compare follows server rules (#92): average only when provided, anonymous labels empty, no background compareOf fallback', async () => {
@@ -880,6 +890,12 @@ test('a rejected refresh ends the session once', async () => {
   assert.equal(expired, 1)
   assert.equal(store.size, 0)
   assert.equal(auth.hasSession(), false)
+})
+
+test('a successful response that is not JSON is reported as an unreadable response, not a connection failure', async () => {
+  const { server, auth } = await loggedIn()
+  server.route = ({ pathname }) => pathname === '/api/v1/users/me' ? new Response('<html>점검 중</html>', { status: 200 }) : undefined
+  await assert.rejects(auth.getMe(), { name: 'ApiError', status: 200, code: 'INVALID_RESPONSE', message: '서버 응답을 읽지 못했습니다.' })
 })
 
 test('connection and server failures keep the session', async () => {

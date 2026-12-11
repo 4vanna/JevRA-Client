@@ -17,7 +17,8 @@ export function ManagerReviewPage() {
   const [params, patch] = useSearchParamPatch()
   const [notice, setNotice] = useState<'revision' | 'sent' | null>(null)
   const [conflict, setConflict] = useState('')
-  const query = useServiceQuery(getManagerQueue)
+  // 처리 뒤 다시 불러오는 동안에도 목록과 성공 안내를 그대로 둔다 (화면 전체가 로딩으로 깜빡이지 않게)
+  const query = useServiceQuery(getManagerQueue, { keepPrevious: true })
   const closeNotice = useCallback(() => setNotice(null), [])
   const closeConflict = useCallback(() => setConflict(''), [])
   if (query.loading) return <LoadingState />
