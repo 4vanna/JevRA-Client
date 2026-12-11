@@ -1,7 +1,10 @@
 // 제출과 보완 요청 화면의 MM.DD 날짜.
+// 읽을 수 없는 날짜는 Intl이 오류를 던져 화면 전체가 깨지므로 대체 문구로 보여 준다.
 export function formatCareerDay(value: string): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '날짜 미상'
   return new Intl.DateTimeFormat('ko-KR', { month: '2-digit', day: '2-digit' })
-    .format(new Date(value)).replace(/\.$/, '').replace(/\. /g, '.')
+    .format(date).replace(/\.$/, '').replace(/\. /g, '.')
 }
 
 type CareerDateTimeStyle = 'numeric' | 'medium' | 'full'

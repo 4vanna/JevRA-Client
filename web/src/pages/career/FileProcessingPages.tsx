@@ -54,7 +54,7 @@ export function FileValidationPage() {
   return (
     <div className={styles.page}>
       <PageHeader title="경력 업로드" description="구성원의 경력 md 파일을 올리면 바로 정규화를 시작해요. 올리기 전에 형식·용량·중복을 확인해요." actions={<Link className={`${link} btn-primary`} to="/career/extraction">항목 추출 결과 보기 <img src={arrow} alt="" /></Link>} />
-      <Link className={link} to="/hr/processing">← 경력 처리 현황</Link>
+      {hr && <Link className={link} to="/hr/processing">← 경력 처리 현황</Link>}
       <div className={`${styles.reviewLayout} ${styles.batchLayout}`}>
         <section className="card"><h2 className="section-title">올릴 파일</h2>
           {!hr ? <p className={styles.sampleSummary}>경력 파일은 HR만 올릴 수 있어요.</p> : <>
@@ -89,6 +89,8 @@ export function FileValidationPage() {
 }
 
 export function ExtractionPage() {
+  const { user } = useAuth()
+  const hr = user?.role === 'hr'   // 경력 처리 현황·정규화 검토는 HR 화면이라 팀장에게는 링크를 보이지 않는다
   const files = useServiceQuery(getProfileFiles)
   const [params, setParams] = useSearchParams()
   const items = files.data ?? []
@@ -103,12 +105,12 @@ export function ExtractionPage() {
         {requested && !items.some(file => file.id === requested) && <option value={requested}>파일을 찾을 수 없음</option>}
         {items.map(file => <option key={file.id} value={file.id}>{file.title}</option>)}
       </select></label>}
-    {active && !files.loading && !files.error ? <ExtractionDetail key={active} fileId={active} /> : !files.loading && !files.error && <EmptyState>처리된 경력 파일이 없습니다.</EmptyState>}
-    <Link className={`${link} ${styles.back}`} to={`/hr/processing?${context}`}>← 경력 처리 현황</Link>
+    {active && !files.loading && !files.error ? <ExtractionDetail key={active} fileId={active} hr={hr} /> : !files.loading && !files.error && <EmptyState>처리된 경력 파일이 없습니다.</EmptyState>}
+    {hr && <Link className={`${link} ${styles.back}`} to={`/hr/processing?${context}`}>← 경력 처리 현황</Link>}
   </div>
 }
 
-function ExtractionDetail({ fileId }: { fileId: string }) {
+function ExtractionDetail({ fileId, hr }: { fileId: string; hr: boolean }) {
   const query = useServiceQuery(useCallback(() => getFileExtraction(fileId), [fileId]))
   const [page, setPage] = useState(1)
   if (query.loading) return <LoadingState />
@@ -133,7 +135,7 @@ function ExtractionDetail({ fileId }: { fileId: string }) {
         </table></div>
         <Pager page={current} pages={pages} onPage={setPage}><span>총 {rows.length}개 · {current} / {pages} 페이지</span></Pager>
       </>}
-      <Link className={link} to={`/hr/review?${fileContext(fileId)}&status=pending`}>정규화 검토로</Link>
+      {hr && <Link className={link} to={`/hr/review?${fileContext(fileId)}&status=pending`}>정규화 검토로</Link>}
     </section>
   </div>
 }

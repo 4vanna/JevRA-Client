@@ -95,8 +95,9 @@ export function levelResult(
   const same = target.grade ? pool.filter(h => h.grade && h.grade === target.grade).map(h => h.level) : []
   const showAverage = serverAverage === undefined ? true : serverAverage?.level != null
   const overallMean = serverAverage?.level != null ? serverAverage.level : avg(overallLevels)
-  const z = sd > 0 ? zScore(target.level, ref) : null
+  // 판정은 문장에 보이는 평균(같은 연차대가 없으면 서버 전체 평균)과 같은 기준으로 한다
   const refMean = peers.length ? mean : overallMean
+  const z = sd > 0 ? (target.level - refMean) / sd : null
   const tone = levelTone(target.level, refMean, sd, z, ref.length)
   return {
     basis, skillset, target, holders, showAverage, evidenceNames: evidenceNames ?? [],

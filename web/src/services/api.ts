@@ -23,14 +23,15 @@ export class ApiError extends Error {
   }
 }
 
-/** 서버에 연결하지 못했거나 응답을 기다리다 시간이 지났다. */
+/** 서버에 연결하지 못했거나, 응답을 기다리다 시간이 지났거나, 화면이 요청을 취소했다. */
 export class NetworkError extends Error {
   readonly timedOut: boolean
 
   constructor(cause: unknown) {
-    const timedOut = typeof cause === 'object' && cause !== null && 'name' in cause
-      && ((cause as { name?: unknown }).name === 'TimeoutError' || (cause as { name?: unknown }).name === 'AbortError')
-    super(timedOut ? '응답 시간이 초과되었습니다.' : '서버에 연결할 수 없습니다.', { cause })
+    const name = typeof cause === 'object' && cause !== null && 'name' in cause ? (cause as { name?: unknown }).name : undefined
+    // AbortError는 화면이 스스로 취소한 요청이다(시간 초과는 TimeoutError)
+    const timedOut = name === 'TimeoutError'
+    super(timedOut ? '응답 시간이 초과되었습니다.' : name === 'AbortError' ? '요청을 취소했습니다.' : '서버에 연결할 수 없습니다.', { cause })
     this.name = 'NetworkError'
     this.timedOut = timedOut
   }
@@ -250,12 +251,14 @@ async function send(path: string, { method = 'GET', body, query, timeoutMs, sign
 const PROBLEM_FIELDS = new Set(['type', 'title', 'status', 'detail', 'instance', 'code'])
 
 async function parse<T>(response: Response): Promise<T> {
-  let data: unknown
-  try {
-    const text = await response.text()
-    data = text ? JSON.parse(text) : undefined
-  } catch (error) {
+  let text = ''
+  try { text = await response.text() } catch (error) {
     if (response.ok) throw new NetworkError(error)
+  }
+  let data: unknown
+  try { data = text ? JSON.parse(text) : undefined } catch {
+    // 응답은 왔지만 JSON이 아니다(중계 서버의 HTML 안내 등). 연결 실패와 구분해 알린다
+    if (response.ok) throw new ApiError(response.status, '서버 응답을 읽지 못했습니다.', 'INVALID_RESPONSE')
   }
   if (response.ok) return data as T
   // 서버 오류는 ProblemDetail 형식이고, 401·403은 본문이 없을 수 있다.
