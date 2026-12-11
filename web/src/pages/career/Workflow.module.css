@@ -41,7 +41,7 @@
 .extractFields dd { margin: 0; overflow-wrap: anywhere; }
 .decisionList { list-style: none; margin: 0; padding: 12px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .decisionList li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; overflow-wrap: anywhere; }
-@media (max-width: 760px) { .reviewLayout { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .reviewLayout { grid-template-columns: 1fr; } .extractionLayout { grid-template-rows: repeat(2, minmax(0, 1fr)); } }
 
 .batchLayout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .tableArea { margin-top: 10px; overflow-x: auto; }
