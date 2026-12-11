@@ -100,6 +100,8 @@ export function extractCompareEvidence(
   const primaryLoose: CompareEvidenceItem[] = []
   const projectItems: CompareEvidenceItem[] = []
   const fallbackItems: CompareEvidenceItem[] = []
+  const jobItems: CompareEvidenceItem[] = []
+  const jobNorm = options.job ? norm(options.job) : null
   const seen = new Set<number>()
 
   const isProfileSec = (sec: string) => /프로필|기본\s*정보|요약/i.test(sec)
@@ -139,6 +141,11 @@ export function extractCompareEvidence(
           .filter(p => p.label && p.value)
         const text = pairs.map(p => `${p.label}: ${p.value}`).join(' · ') || cleanedCells.filter(Boolean).join(' · ')
         const item: CompareEvidenceItem = { line: row.line, section: section || '경력 원문', pairs, text }
+
+        if (!isSkill && jobNorm && (isJobSec(section) || headers.some(h => /스킬셋|직무/i.test(h)))
+          && cleanedCells.some(c => norm(c).includes(jobNorm))) {
+          jobItems.push({ ...item, section: section || '직무 및 스킬셋', text: pairs.map(p => `${p.label}: ${p.value}`).join(' · ') })
+        }
 
         if (isProfileSec(section) || hasCareerHeader) {
           if (isSkill || pairs.some(p => /경력/i.test(p.label))) pushUnique(profileItems, item)
@@ -180,29 +187,7 @@ export function extractCompareEvidence(
 
   // SKILLSET: 스킬셋 행이 없으면 같은 직무의 직무/스킬셋 행이라도 보조로 찾아 준다
   if (!isSkill && !primaryItems.length && !fallbackItems.length && options.job) {
-    const jobNorm = norm(options.job)
-    section = ''
-    for (let i = 0; i < lines.length;) {
-      const trimmed = lines[i].trim()
-      const heading = /^#{1,6}\s+(.*)$/.exec(trimmed)
-      if (heading) { section = cleanCell(heading[1].replace(/\s*\[[^\]]+\]\s*$/, '')); i++; continue }
-      if (trimmed.startsWith('|')) {
-        const { rows: tableRows, next } = readMarkdownTable(lines, i)
-        i = next
-        if (tableRows.length >= 2 && (isJobSec(section) || tableRows[0].cells.some(h => /스킬셋|직무/i.test(h)))) {
-          const headers = tableRows[0].cells.map(cleanCell)
-          for (const row of tableRows.slice(1)) {
-            const cleanedCells = row.cells.map(cleanCell)
-            if (cleanedCells.some(c => norm(c) === jobNorm || norm(c).includes(jobNorm))) {
-              const pairs = headers.map((label, idx) => ({ label, value: cleanedCells[idx] ?? '' })).filter(p => p.label && p.value)
-              pushUnique(fallbackItems, { line: row.line, section: section || '직무 및 스킬셋', pairs, text: pairs.map(p => `${p.label}: ${p.value}`).join(' · ') })
-            }
-          }
-        }
-        continue
-      }
-      i++
-    }
+    for (const item of jobItems) pushUnique(fallbackItems, item)
   }
 
   if (isSkill) {

@@ -53,7 +53,3 @@ export async function getEvidenceResult(employeeId: string, profile: ProfileMark
     .map(({ line, targets: hit }) => ({ line, targets: targets.filter(target => hit.includes(target)) }))
   return { lines, projectLookupFailed }
 }
-
-export async function getEvidenceLines(employeeId: string, profile: ProfileMarkdown, targets: EvidenceTarget[]): Promise<EvidenceLine[]> {
-  return (await getEvidenceResult(employeeId, profile, targets)).lines
-}

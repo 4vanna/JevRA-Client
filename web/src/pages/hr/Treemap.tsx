@@ -14,7 +14,7 @@ const tint = (c: string) => `color-mix(in srgb, ${c} 38%, var(--tile-tint))`
 export type TreeItem = { id: string; label: string; n: number; group?: string; pct?: number }   // pct = 집계 대상 사람 중 비율
 const pos = (r: Rect) => ({ left: `${r.x / W * 100}%`, top: `${r.y / H * 100}%`, width: `${r.w / W * 100}%`, height: `${r.h / H * 100}%` })
 
-export function Treemap({ items, color, onPick }: { items: TreeItem[]; color: string; onPick?: (t: TreeItem) => void }) {
+export function Treemap({ items, color }: { items: TreeItem[]; color: string }) {
   const [hover, setHover] = useState<string | null>(null)        // 올린 타일 id
   const [legend, setLegend] = useState<string | null>(null)      // 올린 범례 분류
   // 분류 → 합계 큰 순, 분류 안은 사람 수 큰 순 (분류가 없으면 한 묶음, 타일마다 색을 돌려 씀)
@@ -42,9 +42,7 @@ export function Treemap({ items, color, onPick }: { items: TreeItem[]; color: st
           }
           // 글자 배치는 타일 실제 크기로 CSS 가 정함 (컨테이너 쿼리): 두 줄 → 낮으면 한 줄 → 아주 작으면 숨김 (말풍선으로)
           const body = <span className={styles.tileBody}><b>{t.label}</b><span>{t.n}명</span></span>
-          return onPick
-            ? <button type="button" key={t.id} {...props} onClick={() => onPick(t)}>{body}</button>
-            : <div key={t.id} tabIndex={0} {...props}>{body}</div>
+          return <div key={t.id} tabIndex={0} {...props}>{body}</div>
         })}
         {on && (   // 말풍선: 타일 위 가운데 (위쪽 타일이면 아래로), 좌우 끝에서는 안쪽으로
           <div className={`${styles.treeTip} ${on.r.y / H < .2 ? styles.treeTipBelow : ''}`} role="tooltip" style={{
@@ -54,7 +52,6 @@ export function Treemap({ items, color, onPick }: { items: TreeItem[]; color: st
             <b>{on.t.label}</b>
             {on.g && <small><i style={{ background: on.color }} />{on.g} · 분류 안 {on.rank}위</small>}
             <span>{on.t.n}명{on.t.pct != null && ` · ${Math.round(on.t.pct * 100)}%`}</span>
-            {onPick && <small>누르면 그 사람들로 그래프</small>}
           </div>
         )}
       </div>

@@ -6,7 +6,7 @@ import type { User } from '../types'
 import type { CareerEntries } from '../config/careerFields'
 import { careerTemplate, parseCareerTemplate, populatedEntries, submissionMarkdown } from '../domain/careerTemplate'
 import { CareerSubmitError, CareerValidationError, SameCareerError, trimDateFields, validateCareerEntries } from '../domain/careerValidation'
-import { hasCareerRows, statusOf, type CareerRecord, type CareerStatus, type DeletionTarget, type Processing, type StageStatus, type Submission, type CareerDraft, type CareerImportResult } from '../domain/career'
+import { hasCareerRows, statusOf, type CareerRecord, type CareerStatus, type Processing, type StageStatus, type Submission, type CareerDraft, type CareerImportResult } from '../domain/career'
 import { ReviewConflictError } from './reviewConflict'
 
 export { ReviewConflictError }
@@ -60,7 +60,7 @@ function toSubmission(item: ServerSubmission, markdown = item.markdown): Submiss
   const status: CareerStatus | undefined = SERVER_STATUSES[item.status as keyof typeof SERVER_STATUSES]
   if (!status) return null
   return {
-    id: item.submissionId, kind: 'direct', template: true, createdAt: item.submittedAt, status,
+    id: item.submissionId, template: true, createdAt: item.submittedAt, status,
     entries: entriesOf(markdown), ...(markdown !== undefined && { markdown }),
     ...(item.revisionReason && { revisionReason: item.revisionReason }),
     ...(item.levelGrantReason && { levelReason: item.levelGrantReason }),
@@ -162,13 +162,12 @@ export async function getCareer(): Promise<CareerRecord> {
   }
 }
 
-/** 제출과 함께 삭제 요청 대상의 기존 경력 내용을 돌려준다. */
-export type SubmissionView = { submission: Submission; deletions: DeletionTarget[] }
+export type SubmissionView = { submission: Submission }
 
-export async function getSubmissionView(_userId: string, id: string): Promise<SubmissionView | null> {
+export async function getSubmissionView(id: string): Promise<SubmissionView | null> {
   try {
     const submission = toSubmission(await apiFetch<ServerSubmission>(`/api/v1/profile-submissions/${encodeURIComponent(id)}`))
-    return submission && { submission, deletions: [] }
+    return submission && { submission }
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null
     throw error
@@ -183,7 +182,7 @@ function requiredReason(reason: string, message: string) {
 }
 
 /** 팀장 처리 결과. 화면은 상태만 쓰므로 나머지는 비워 둔다. */
-const reviewed = (id: string, status: CareerStatus): Submission => ({ id, kind: 'direct', createdAt: null, status, entries: {} })
+const reviewed = (id: string, status: CareerStatus): Submission => ({ id, createdAt: null, status, entries: {} })
 
 async function reviewOnServer(id: string, action: 'request-revision' | 'approve', body: Record<string, string>) {
   try {
@@ -197,14 +196,14 @@ async function reviewOnServer(id: string, action: 'request-revision' | 'approve'
 }
 
 /** 보완 요청: 보완 요청 사유만 받는다. */
-export async function requestRevision(_userId: string, id: string, reason: string): Promise<Submission> {
+export async function requestRevision(id: string, reason: string): Promise<Submission> {
   const trimmed = requiredReason(reason, '보완 요청 사유를 입력해 주세요.')
   await reviewOnServer(id, 'request-revision', { reason: trimmed })
   return reviewed(id, 'revision')
 }
 
 /** HR 전송(최종 승인): 레벨 부여 사유만 받는다. */
-export async function sendToHr(_userId: string, id: string, levelReason: string): Promise<Submission> {
+export async function sendToHr(id: string, levelReason: string): Promise<Submission> {
   const trimmed = requiredReason(levelReason, '레벨 부여 사유를 입력해 주세요.')
   await reviewOnServer(id, 'approve', { levelGrantReason: trimmed })
   return reviewed(id, 'approved')
@@ -283,7 +282,7 @@ export async function getManagerReview(id: string): Promise<QueueItem | null> {
   if (!entry) return null
   // 승인된 템플릿 md가 없으면(원본 형식 포함) 정규화된 경력과 비교한다. 그것도 없으면 첫 제출로 보고 강조 없이 보여 준다.
   const registered = await registeredEntries(detail.employeeId, detail.approvedMarkdown)
-  return { ...entry, deletions: [], registered, approved: hasCareerRows(registered) ? careerTemplate(registered) : null }
+  return { ...entry, registered, approved: hasCareerRows(registered) ? careerTemplate(registered) : null }
 }
 
 export type { CareerDraft, CareerImportResult } from '../domain/career'

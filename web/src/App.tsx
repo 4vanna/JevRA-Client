@@ -35,7 +35,6 @@ const router = createHashRouter(createRoutesFromElements(
   <Route element={<Layout />}>
     <Route path="/me" element={<MyProfilePage />} />
     <Route path="/me/submissions/:id" element={<SubmissionPage />} />
-    <Route path="/me/submissions/:id/saved" element={<SubmissionPage saved />} />
     <Route element={<RequireRole roles={['hr']} />}>
       <Route path="/hr"            element={<HrDashboardPage />} />
       <Route path="/hr/processing" element={<CareerProcessingPage />} />
