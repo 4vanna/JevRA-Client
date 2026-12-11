@@ -5,7 +5,7 @@ import { koreaToday } from '../domain/koreaDate'
 // 그 밖의 관계는 노드를 누를 때 loadPersonRelations·loadDomainRelations·loadRelations 로 불러온다.
 // 노드 ID는 서버 ID의 접두어(EMPLOYEE: 등)를 뗀 표준 ID(V001 · P0296 · S001 · C18 · D05) — 챗봇 결과 노드가 같은 ID의 배경 노드를 재사용함
 import { categoryOfKind, categoryOfMemberSkill, TECH_CATEGORIES } from '../config/techCategories'
-import { apiFetch, apiFetchAll } from './api'
+import { apiFetch, apiFetchAll, getSessionRevision } from './api'
 import { getServerStandards, type StandardEntity } from './standardCache'
 
 type ServerNode = {
@@ -68,8 +68,31 @@ async function searchEmployees(filters?: Record<string, unknown>): Promise<Emplo
   return Array.isArray(res?.items) ? res.items : []
 }
 
-/** 서버 배경 그래프. */
-export async function loadGraph(): Promise<Std> {
+// 같은 로그인에서 5분간 재사용한다. 진행 중인 요청도 공유하고, 한국 날짜가 바뀌면 투입 상태를 다시 계산한다.
+const GRAPH_CACHE_MS = 5 * 60_000
+let background: { session: number; day: string; expires: number; request: Promise<Std>; data?: Std } | undefined
+
+export function getCachedGraph(): Std | undefined {
+  if (background && (background.session !== getSessionRevision() || background.day !== koreaToday() || background.expires <= Date.now())) {
+    background = undefined
+  }
+  return background?.data
+}
+
+/** 서버 배경 그래프. 실패한 요청은 보관하지 않아 다음 진입·다시 시도에서 재요청한다. */
+export function loadGraph(): Promise<Std> {
+  getCachedGraph()
+  if (background) return background.request
+  const entry = { session: getSessionRevision(), day: koreaToday(), expires: Infinity, request: fetchGraph(), data: undefined as Std | undefined }
+  background = entry
+  void entry.request.then(data => {
+    entry.data = data
+    entry.expires = Date.now() + GRAPH_CACHE_MS
+  }, () => { if (background === entry) background = undefined })
+  return entry.request
+}
+
+async function fetchGraph(): Promise<Std> {
   const [ov, clients, skills, skillsets, jobs, projects, domains, searchItems] = await Promise.all([
     apiFetch<{ nodes: ServerNode[] }>('/api/v1/graph/overview'),
     allStandards('CLIENT'), allStandards('SKILL'), allStandards('SKILLSET'), allStandards('JOB'), allStandards('PROJECT'), allStandards('DOMAIN'),
@@ -161,7 +184,7 @@ export async function loadGraph(): Promise<Std> {
   for (const d of domains) add({ id: d.standardId, t: 'domain', l: d.name, g: [-1, -1] })
   const links = [...weights].flatMap(([k, w]) => [...k.split(',').map(Number), w])
   return { groups: [{ key: 'group', name: '고객사 그룹', labels: groupLabels }, { key: 'kind', name: '기술 분류', labels: kindLabels }],
-    nodes, links, member: {}, proj: {}, client: {}, kind: {} }   // member·proj·client·kind는 옛 목업 챗봇(api.js)용, 이제 안 씀
+    nodes, links, member: {}, proj: {}, client: {}, kind: {} }   // member·proj·client·kind는 이전 그래프 데이터 형식의 호환 필드
 }
 
 /** 화면에 그릴 관계 노드 하나 */
@@ -241,8 +264,11 @@ export async function loadRelations(id: string, type: string, kind: RelationKind
   let cursor: string | null | undefined
   while (all.nodes.filter(n => n.id !== id).length < limit && cursor !== null) {
     const page = await loadMoreRelations(id, type, kind, cursor ?? undefined)
-    all.nodes.push(...page.nodes.filter(n => !all.nodes.some(x => x.id === n.id)))
+    const added = page.nodes.filter(n => !all.nodes.some(x => x.id === n.id))
+    all.nodes.push(...added)
     all.edges.push(...page.edges)
+    // 이미 본 이웃만 있어도 다음 쪽을 읽는다. 커서가 진행하지 않을 때만 반복 요청을 멈춘다.
+    if (page.cursor === cursor) break
     cursor = page.cursor
   }
   return all

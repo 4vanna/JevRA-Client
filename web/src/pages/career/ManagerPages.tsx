@@ -17,7 +17,8 @@ export function ManagerReviewPage() {
   const [params, patch] = useSearchParamPatch()
   const [notice, setNotice] = useState<'revision' | 'sent' | null>(null)
   const [conflict, setConflict] = useState('')
-  const query = useServiceQuery(getManagerQueue)
+  // 처리 뒤 다시 불러오는 동안에도 목록과 성공 안내를 그대로 둔다 (화면 전체가 로딩으로 깜빡이지 않게)
+  const query = useServiceQuery(getManagerQueue, { keepPrevious: true })
   const closeNotice = useCallback(() => setNotice(null), [])
   const closeConflict = useCallback(() => setConflict(''), [])
   if (query.loading) return <LoadingState />
@@ -48,7 +49,7 @@ export function ManagerReviewPage() {
               <strong>{person.name}</strong><Chip>{careerStatusLabels[statusOf(submission)]}</Chip>
               <small>{statusOf(submission) === 'revision'
                 ? `${submission.revisionAt ? `${formatCareerDay(submission.revisionAt)} ` : ''}보완 요청 · 재제출 대기`
-                : submission.kind === 'direct' ? '직접 입력' : '파일 제출'}</small>
+                : '직접 입력'}</small>
             </button>
           ))}
         </section>
@@ -104,7 +105,7 @@ function ReviewPanel({ person, submission, registered, approved, onDone, onStale
     }
     setSaving(true)
     try {
-      const next = action === 'send' ? await sendToHr(person.id, submission.id, trimmed) : await requestRevision(person.id, submission.id, trimmed)
+      const next = action === 'send' ? await sendToHr(submission.id, trimmed) : await requestRevision(submission.id, trimmed)
       setAction(null)
       onDone(next)
     } catch (caught) {
@@ -121,8 +122,7 @@ function ReviewPanel({ person, submission, registered, approved, onDone, onStale
       <div className={styles.row}><h2 className="section-title">{person.name} · 제출 내용</h2><Chip>{careerStatusLabels[status]}</Chip></div>
       {!diff.first && <p className={styles.reviewDesc}>팀원이 제출한 경력 전체(md)를 입력 순서대로 보여 주고, 승인된 최신 경력과 달라진 줄을 표시해요 (입력한 내용 그대로 · 정규화는 HR 전송 후 진행)</p>}
       {status === 'revision' && <p className={styles.reasonNote}>보완 요청 사유 · {revisionReasonOf(submission) || '–'}</p>}
-      {diff.groups.length ? <SubmissionDiff key={submission.id} diff={diff} /> : <EmptyState>{submission.kind === 'file'
-        ? '파일 제출 내역만 저장되어 있습니다. 추출된 경력 항목이 없습니다.' : '제출된 경력 항목이 없습니다.'}</EmptyState>}
+      {diff.groups.length ? <SubmissionDiff key={submission.id} diff={diff} /> : <EmptyState>제출된 경력 항목이 없습니다.</EmptyState>}
       {status === 'pending' && (
         <div className={styles.actions}>
           <span className="small muted">사유는 버튼을 누르면 입력해요</span>

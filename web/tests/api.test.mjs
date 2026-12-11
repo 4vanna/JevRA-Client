@@ -462,6 +462,38 @@ test('background graph: overview nodes without prefixes, links from participatio
   assert.equal(projectDomains.has('P0080'), false)
 })
 
+test('background graph reuses in-flight and completed requests, expires after five minutes, and resets with the session', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-11T01:00:00Z') })
+  const { graph, server, auth } = await loggedIn()
+  assert.equal(graph.getCachedGraph(), undefined)
+  const first = graph.loadGraph()
+  assert.equal(graph.loadGraph(), first)
+  const data = await first
+  assert.equal(graph.getCachedGraph(), data)
+  assert.equal(await graph.loadGraph(), data)
+  assert.equal(server.callsTo('/api/v1/graph/overview'), 1)
+  assert.equal(server.callsTo('/api/v1/employees/search'), 1)
+  t.mock.timers.tick(5 * 60_000)
+  assert.equal(graph.getCachedGraph(), undefined)
+  await graph.loadGraph()
+  assert.equal(server.callsTo('/api/v1/graph/overview'), 2)
+  await auth.logout()
+  assert.equal(graph.getCachedGraph(), undefined)
+  await auth.login('pm@sk.com', 'right')
+  await graph.loadGraph()
+  assert.equal(server.callsTo('/api/v1/graph/overview'), 3)
+})
+
+test('background graph retries a failed overview instead of caching the rejection', async () => {
+  const { graph, server } = await loggedIn()
+  server.route = ({ pathname }) => pathname === '/api/v1/graph/overview' ? problem(503, 'offline') : null
+  await assert.rejects(graph.loadGraph(), { status: 503 })
+  assert.equal(graph.getCachedGraph(), undefined)
+  server.route = null
+  assert.ok((await graph.loadGraph()).nodes.length)
+  assert.equal(server.callsTo('/api/v1/graph/overview'), 2)
+})
+
 test('graph projects remain ongoing through their Korea end date', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2023-11-12T14:59:59.999Z') })
   const { graph } = await loggedIn()
@@ -500,6 +532,13 @@ test('node relations: counts and properties from the node, up to the limit of on
   assert.deepEqual(Array.from(all.nodes, n => `${n.type}:${n.id}`), ['person:V174'])
   assert.deepEqual(server.calls.filter(c => c.pathname.endsWith('/neighbors')).map(c => c.query.cursor ?? '-'), ['-', 'c2'])
   assert.deepEqual({ ...server.calls.at(-1).query }, { limit: '10', cursor: 'c2', types: 'PARTICIPATED_IN' })
+  // 같은 커서를 계속 돌려줘도 끝없이 부르지 않는다
+  server.route = ({ pathname }) => pathname === '/api/v1/graph/nodes/PROJECT:P0080/neighbors' ? json(200, {
+    nodes: [{ id: 'EMPLOYEE:V174', type: 'EMPLOYEE', label: 'V174' }], edges: [], nextCursor: 'again' }) : undefined
+  const before = server.calls.length
+  assert.deepEqual(Array.from((await graph.loadRelations('P0080', 'proj', people, 20)).nodes, n => n.id), ['V174'])
+  assert.equal(server.calls.slice(before).filter(c => c.pathname.endsWith('/neighbors')).length, 2)
+  server.route = undefined
   const std = await graph.loadGraph()
   assert.deepEqual(Array.from(graph.localNeighbors(std, 'S270', 'proj').nodes, n => n.id), ['P0079'])
   assert.deepEqual(Array.from(graph.localNeighbors(std, 'P0079', 'tech').nodes, n => n.id), ['S270'])
@@ -761,6 +800,9 @@ test('chat QA fixes (#93): person clarify builds graph, score rank/unranked stay
   const timeoutCause = Object.assign(new Error('timeout'), { name: 'TimeoutError' })
   assert.equal(new api.NetworkError(timeoutCause).timedOut, true)
   assert.equal(new api.NetworkError(new TypeError('Failed to fetch')).timedOut, false)
+  const aborted = new api.NetworkError(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+  assert.equal(aborted.timedOut, false)
+  assert.equal(aborted.message, '요청을 취소했습니다.')
 })
 
 test('compare follows server rules (#92): average only when provided, anonymous labels empty, no background compareOf fallback', async () => {
@@ -880,6 +922,12 @@ test('a rejected refresh ends the session once', async () => {
   assert.equal(expired, 1)
   assert.equal(store.size, 0)
   assert.equal(auth.hasSession(), false)
+})
+
+test('a successful response that is not JSON is reported as an unreadable response, not a connection failure', async () => {
+  const { server, auth } = await loggedIn()
+  server.route = ({ pathname }) => pathname === '/api/v1/users/me' ? new Response('<html>점검 중</html>', { status: 200 }) : undefined
+  await assert.rejects(auth.getMe(), { name: 'ApiError', status: 200, code: 'INVALID_RESPONSE', message: '서버 응답을 읽지 못했습니다.' })
 })
 
 test('connection and server failures keep the session', async () => {
@@ -1129,12 +1177,11 @@ test('a submission detail shows the submitted md and how far it has been applied
   const { server, career, domain } = await loggedIn()
   const { careerTemplate } = domain('careerTemplate')
   careerServer(server, careerTemplate, { submissions: [submissionItem('sub-1', 'REVISION_REQUESTED', { revisionReason: '기간 확인' })] })
-  const view = await career.getSubmissionView('V072', 'sub-1')
+  const view = await career.getSubmissionView('sub-1')
   assert.equal(view.submission.status, 'revision')
   assert.equal(view.submission.revisionReason, '기간 확인')
   assert.equal(view.submission.entries.projects[0].values.프로젝트명, '상세 프로젝트')
-  assert.equal(view.deletions.length, 0)
-  assert.equal(await career.getSubmissionView('V072', 'missing'), null)
+  assert.equal(await career.getSubmissionView('missing'), null)
 })
 
 test('submitting sends the whole md; the server decides when it is blocked', async () => {
@@ -1252,16 +1299,16 @@ test('revision and HR send go to the server with their reasons; an already handl
   const { CareerSubmitError } = domain('careerValidation')
   const items = [leadItem('sub-1', 'SUBMITTED'), leadItem('sub-2', 'SUBMITTED')]
   leadServer(server, () => '', items)
-  assert.equal((await career.requestRevision('V010', 'sub-1', ' 기간 확인 ')).status, 'revision')
+  assert.equal((await career.requestRevision('sub-1', ' 기간 확인 ')).status, 'revision')
   assert.deepEqual(server.calls.at(-1).data, { reason: '기간 확인' })
-  assert.equal((await career.sendToHr('V010', 'sub-2', ' 레벨 인정 ')).status, 'approved')
+  assert.equal((await career.sendToHr('sub-2', ' 레벨 인정 ')).status, 'approved')
   assert.deepEqual(server.calls.at(-1).data, { levelGrantReason: '레벨 인정' })
   assert.equal(career.ReviewConflictError, reviews.ReviewConflictError)
-  await assert.rejects(career.sendToHr('V010', 'sub-1', '사유'), error =>
+  await assert.rejects(career.sendToHr('sub-1', '사유'), error =>
     error instanceof reviews.ReviewConflictError && error.message === '이미 처리됐거나 없는 제출이에요. 목록을 새로 불러왔어요.')
   items.push(leadItem('sub-3', 'SUBMITTED'))
   server.lead = () => json(409, { status: 409, detail: '동일한 내용의 경력 파일이 이미 등록되어 있습니다.', code: 'CLIENT_DUPLICATE_FILE' })
-  await assert.rejects(career.sendToHr('V010', 'sub-3', '사유'), error => error instanceof CareerSubmitError && /같은 내용/.test(error.message))
+  await assert.rejects(career.sendToHr('sub-3', '사유'), error => error instanceof CareerSubmitError && /같은 내용/.test(error.message))
 })
 
 test('an approved md that is not the career template is not used for comparison, so the review still opens', async () => {
@@ -1743,7 +1790,7 @@ test('recommendation evidence is found in the original: project rows by evidence
     17: '| Java | 숙련도 |', 18: '|---|---|', 19: '| java | 상 |', 20: '| Python | 중 |' })
   const skill = { kind: '기술', label: 'Java', projectIds: ['P0487', 'P0489'], names: ['Java'] }
   const client = { kind: '고객사', label: 'SK텔레콤', projectIds: ['P0487', 'P0488'], names: [] }
-  const found = await profiles.getEvidenceLines('V174', { markdown: lines.join('\n'), fileId: 'file-1' }, [skill, client])
+  const found = (await profiles.getEvidenceResult('V174', { markdown: lines.join('\n'), fileId: 'file-1' }, [skill, client])).lines
   assert.deepEqual(plain(found.map(item => [item.line, item.targets.map(target => target.label)])),
     [[14, ['Java', 'SK텔레콤']], [15, ['Java', 'SK텔레콤']], [20, ['Java']]])   // 표 머리 행(18줄)은 이름이 같아도 빼고, 대소문자는 가리지 않는다
   assert.ok(!server.calls.some(call => decodeURIComponent(call.pathname).endsWith('d-16')))
@@ -1751,7 +1798,7 @@ test('recommendation evidence is found in the original: project rows by evidence
 
   // 원문 파일을 모르면(승인본 없음) 이름으로만 찾고 서버에 묻지 않는다
   const before = server.calls.length
-  assert.deepEqual(plain((await profiles.getEvidenceLines('V174', { markdown: lines.join('\n'), fileId: null }, [skill, client])).map(item => item.line)), [14, 20])
+  assert.deepEqual(plain((await profiles.getEvidenceResult('V174', { markdown: lines.join('\n'), fileId: null }, [skill, client])).lines.map(item => item.line)), [14, 20])
   assert.equal(server.calls.length, before)
 })
 
@@ -2046,4 +2093,33 @@ test('graph and standards share in-flight lists, preserve caller failures, and r
   await auth.login('pm@sk.com', 'right')
   assert.equal((await graph.domainNames()).get('D05'), name)
   assert.equal(countDomains(), 4)
+})
+
+test('compare evidence uses same-job rows only when no named skillset matches, with original line numbers', () => {
+  const { extractCompareEvidence } = app(fakeServer()).domain('evidence')
+  const markdown = ['## 프로필', '| 총 경력 |', '| --- |', '| 10년 |',
+    '## 직무 및 스킬셋 [jobs]', '| 직무 | 스킬셋 | 직무별 경력 |', '| --- | --- | --- |',
+    '| Architect | Application Architect | 4년 |', '| Developer | Back-end | 6년 |'].join('\n')
+  const fallback = extractCompareEvidence(markdown, { basis: 'SKILLSET', name: 'Software Architect', job: 'Architect' })
+  assert.deepEqual(plain(fallback.map(item => [item.line, item.section])), [[8, '직무 및 스킬셋']])
+  assert.equal(fallback[0].text, '직무: Architect · 스킬셋: Application Architect · 직무별 경력: 4년')
+  const exact = extractCompareEvidence(markdown, { basis: 'SKILLSET', name: 'Back-end', job: 'Architect' })
+  assert.deepEqual(plain(exact.map(item => item.line)), [9])
+})
+
+test('relation pagination continues past repeated neighbours when the cursor advances', async () => {
+  const { server, graph } = await loggedIn()
+  const node = id => ({ id: `EMPLOYEE:${id}`, type: 'EMPLOYEE', label: id })
+  const edge = role => ({ source: 'PROJECT:P0079', target: 'EMPLOYEE:V026', type: role })
+  const pages = {
+    first: { nodes: [node('V026')], edges: [edge('PM')], nextCursor: 'c2' },
+    c2: { nodes: [node('V026')], edges: [edge('PL')], nextCursor: 'c3' },
+    c3: { nodes: [node('V174')], edges: [], nextCursor: null },
+  }
+  server.route = ({ pathname, query }) => pathname === '/api/v1/graph/nodes/PROJECT:P0079/neighbors'
+    ? json(200, pages[query.cursor ?? 'first']) : null
+  const result = await graph.loadRelations('P0079', 'proj', graph.RELATION_KINDS.proj[0], 20)
+  assert.deepEqual(plain(result.nodes.map(node => node.id)), ['V026', 'V174'])
+  assert.deepEqual(plain(result.edges.map(edge => edge.type)), ['PM', 'PL'])
+  assert.equal(server.calls.filter(call => call.pathname.endsWith('/neighbors')).length, 3)
 })

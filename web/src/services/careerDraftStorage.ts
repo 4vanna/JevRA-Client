@@ -3,7 +3,7 @@ import type { CareerDraft } from '../domain/career'
 
 const careerStorageKey = (userId: string) => `jevra.career.direct.${userId}`
 
-/** 저장소 값이 화면에서 쓰는 구조와 다르면 조회 실패로 알린다. 저장된 원본은 고치거나 지우지 않는다. */
+/** 저장된 초안이 화면에서 쓰는 구조와 다르다. 읽을 때는 초안이 없는 것으로 보고, 저장된 원본은 다음 저장 전까지 고치거나 지우지 않는다. */
 class CareerStorageError extends Error {
   constructor() {
     super('저장된 경력 데이터의 형식이 올바르지 않습니다.')
@@ -39,14 +39,19 @@ function readStored(userId: string): Stored {
   const raw = localStorage.getItem(careerStorageKey(userId))
   if (raw === null) return {}
   let stored: unknown
-  try { stored = JSON.parse(raw) } catch { throw new CareerStorageError() }
-  if (!isObject(stored)) throw new CareerStorageError()
-  return stored
+  try { stored = JSON.parse(raw) } catch { return {} }
+  // 읽을 수 없는 값은 비어 있는 것으로 본다. 다음 임시 저장이 새 값으로 덮어쓴다
+  return isObject(stored) ? stored : {}
 }
 
+/** 초안을 읽지 못하면(깨진 값, 막힌 저장소) 초안 없이 경력 입력을 열 수 있도록 null을 돌려준다. */
 export function readCareerDraft(userId: string): CareerDraft | null {
-  const { draft } = readStored(userId)
-  return draft === undefined || draft === null ? null : toDraft(draft)
+  try {
+    const { draft } = readStored(userId)
+    return draft === undefined || draft === null ? null : toDraft(draft)
+  } catch {
+    return null
+  }
 }
 
 export function saveCareerDraft(userId: string, draft: CareerDraft) {

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { isElectron } from '../domain/desktop'
+import { ROLE_HOME } from '../domain/users'
 import { useAuth } from '../contexts/AuthContext'
 import { ApiError } from '../services/api'
 import { getSlackConfig, SLACK_CALLBACK, slackAuthorizeUrl, slackRedirectUri, type SlackConfig } from '../services/auth'
@@ -15,17 +16,19 @@ import styles from './LoginPage.module.css'
 // three.js와 말 모델이 커서 로그인 화면에서만 따로 내려받는다. 불러오는 동안에도 로그인 폼은 바로 쓸 수 있다.
 const HorseCanvas = lazy(() => import('../components/HorseCanvas').then(module => ({ default: module.HorseCanvas })))
 
-const HOME = { hr: '/hr', pm: '/pm/graph', employee: '/me', manager: '/manager/review' } as const
 const AUTO_LOGOUT = {
   idle: '1시간 동안 사용하지 않아 로그아웃되었습니다. 다시 로그인해 주세요.',
   lock: '절전 모드 또는 화면 잠금으로 로그아웃되었습니다. 다시 로그인해 주세요.',
+  expired: '로그인이 만료되어 로그아웃되었습니다. 다시 로그인해 주세요.',
 } as const
 const CONNECTION_FAILURE = { title: '로그인 서버 연결에 실패했습니다.', detail: '연결을 확인하고 다시 시도해 주세요.' }
 
 type ToastState = { title: string; detail?: string; ok?: boolean }
 
 export function LoginPage() {
-  const { login, loginWithSlack, autoLogout } = useAuth()
+  const { user, login, loginWithSlack, autoLogout } = useAuth()
+  // 이미 로그인한 채 로그인 화면에 오면(없는 주소 등) 내 첫 화면으로 보낸다. 여기서 로그인한 경우는 아래 navigate가 맡는다
+  const [signedInAtOpen] = useState(() => user)
   const navigate = useNavigate()
   const horse = useRef<HorseHandle>(null)
   const [id, setId] = useState('')
@@ -51,7 +54,7 @@ export function LoginPage() {
     setSaving(true)
     try {
       const user = await loginWithSlack(callbackUrl)
-      navigate(takePendingPath() ?? HOME[user.role])
+      navigate(takePendingPath() ?? ROLE_HOME[user.role])
     } catch (error) { fail(error, 'slack') } finally { setSaving(false) }
   }
   const finishRef = useRef(finishSlack)
@@ -79,6 +82,8 @@ export function LoginPage() {
     setSlackWaiting(true)
   }
 
+  if (signedInAtOpen) return <Navigate to={ROLE_HOME[signedInAtOpen.role]} replace />
+
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const next = {
@@ -90,7 +95,7 @@ export function LoginPage() {
     setSaving(true)
     try {
       const user = await login(id, pw)
-      navigate(takePendingPath() ?? HOME[user.role])
+      navigate(takePendingPath() ?? ROLE_HOME[user.role])
     } catch (error) { fail(error, 'auth') } finally { setSaving(false) }
   }
 

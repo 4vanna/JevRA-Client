@@ -279,7 +279,7 @@ const DIST_META: { key: keyof Omit<ServerDistribution, 'totalEmployees'>; kind: 
 
 const REVIEW = new Set(['project_review', 'skill_distribution'])
 const NO_RANK = new Set([...REVIEW, 'growth_check'])   // 성장 확인: 한 명 + 평균 비교 (추천 없음)
-const PER = 3, EXPAND_MAX = 15, TOP = 10, AGG_MAX = 30   // 사람마다 펼칠 정보 3개, 그래프에는 여러 사람이 공유하는 것부터 15개 (api.js와 같음)
+const PER = 3, EXPAND_MAX = 15, TOP = 10, AGG_MAX = 30   // 사람마다 펼칠 정보 3개, 그래프에는 여러 사람이 공유하는 것부터 15개
 
 const recent = (ps: Project[]) => [...ps].sort((a, b) => (b.start ?? '').localeCompare(a.start ?? ''))
 const uniq = <T,>(xs: T[]) => [...new Set(xs)]
@@ -540,7 +540,7 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
         const items = dist[meta.key]
         if (!items?.length) return null
         return {
-          kind: meta.kind, field: '', name: meta.name,
+          kind: meta.kind, name: meta.name,
           items: items.slice(0, AGG_MAX).map(x => ({
             id: x.id, label: x.name || name(x.id), n: x.count,
             pct: x.count / (total || 1),
@@ -776,7 +776,7 @@ async function fromAnswer(a: Answer, people: Person[]): Promise<{ reply: Reply; 
         count.set(id, { label, n: (count.get(id)?.n ?? 0) + 1 })
       }))
       return {
-        kind, field: '', name: { tech: review ? '기술' : '보유 기술', proj: '프로젝트', role: '역할', domain: '도메인', client: '고객사' }[kind] ?? kind,
+        kind, name: { tech: review ? '기술' : '보유 기술', proj: '프로젝트', role: '역할', domain: '도메인', client: '고객사' }[kind] ?? kind,
         items: [...count].sort((x, y) => y[1].n - x[1].n).slice(0, AGG_MAX).map(([id, c]) => ({
           id, label: c.label, n: c.n, pct: c.n / (details.length || 1),
           group: kind === 'tech' ? kinds.get(id) ?? kinds.get(c.label.toLowerCase()) : undefined,

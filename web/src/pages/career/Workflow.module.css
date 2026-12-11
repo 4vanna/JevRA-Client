@@ -28,12 +28,20 @@
 .reviewDesc { margin: 0; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--review-description-ink); }
 .fileSelect { display: flex; align-items: center; gap: 10px; }
 .fileSelect select { max-width: 480px; }
-.extractionLayout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.extractionPanel { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.source { max-height: 560px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; padding: 12px; background: var(--auto); border-radius: var(--r-ctl); }
-.extractionPanel .tableArea { max-height: 560px; overflow: auto; }
-.extractionPanel td { padding-block: 10px; vertical-align: top; overflow-wrap: anywhere; }
-@media (max-width: 760px) { .reviewLayout { grid-template-columns: 1fr; } }
+.fitPage { height: 100%; min-height: 0; }   /* 페이지는 화면에 맞추고 패널 안만 스크롤 */
+.extractionLayout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
+.extractionPanel { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.source { flex: 1; min-height: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; padding: 12px; background: var(--auto); border-radius: var(--r-ctl); }
+.extractList { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
+.extractItem { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-ctl); }
+.extractLine { align-self: flex-start; font-size: 12px; font-weight: 600; color: var(--mute); }
+.extractFields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; }
+.extractFields > div { display: contents; }
+.extractFields dt { font-weight: 600; }
+.extractFields dd { margin: 0; overflow-wrap: anywhere; }
+.decisionList { list-style: none; margin: 0; padding: 12px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.decisionList li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .reviewLayout { grid-template-columns: 1fr; } .extractionLayout { grid-template-rows: repeat(2, minmax(0, 1fr)); } }
 
 .batchLayout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .tableArea { margin-top: 10px; overflow-x: auto; }

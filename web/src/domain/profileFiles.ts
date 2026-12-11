@@ -1,16 +1,16 @@
-import type { Processing, StageStatus } from './career'
+import type { StageStatus } from './career'
 import { selectPageRow, slicePage } from './listPage'
 import type { SourceRow } from '../types'
 
-/** 화면용 로컬 모델. 서버 DTO는 API 연결 단계에서 변환한다. */
+/** 화면용 경력 파일 모델. 서버 DTO는 fromServerFile에서 변환한다. */
 export type FileSource = 'submission' | 'bulk'
 export type FileStageKey = 'approval' | 'upload' | 'extract' | 'normalize' | 'hrReview' | 'store' | 'graph'
 export type FileStage = { key: FileStageKey; status: StageStatus; result?: string }
 export type ProfileFile = {
   id: string; source: FileSource; memberId: string; name: string; title: string
   receivedAt: string | null; actor?: string; submissionId?: string
-  sha256?: string; duplicate?: boolean; markdown?: string; rows: SourceRow[]
-  stages: FileStage[]; retries: number; manualRetries: number; lastAttemptAt?: string
+  rows: SourceRow[]
+  stages: FileStage[]; retries: number
   failure?: { stage: FileStageKey; reason: string }
   retryAllowed: boolean; pendingReviewCount: number; pendingReviewCountUnknown?: boolean; relationCount?: number
   /** 같은 구성원의 새 버전 파일이 먼저 반영돼 이 파일은 그래프에 반영하지 않는다. */
@@ -54,10 +54,6 @@ export function selectFilePage(files: ProfileFile[], source: FileSource | '', pa
   return { items, pages, page: currentPage, total: filtered.length, selected: selectPageRow(items, selectedId) ?? null }
 }
 export const fileContext = (fileId: string) => new URLSearchParams({ fileId }).toString()
-export const processingStages = (processing: Processing): FileStage[] =>
-  (['normalize', 'hrReview', 'store', 'graph'] as const).map(key => ({ key, status: processing.stages[key],
-    ...(processing.failure?.stage === key ? { result: processing.failure.reason } : {}) }))
-
 /* 서버 경력 파일 (#64, JEV-213). 목록(ProfileFileListItem)·상세(ProfileFileDetailResponse)를 같은 모양으로 받는다.
    목록에는 summary·failure 가 없고 graphSyncStatus 만, 상세에는 graphSync.status 가 있다. */
 export type ServerFileStatus = 'QUEUED' | 'PROCESSING' | 'REVIEW_REQUIRED' | 'COMPLETED' | 'FAILED'
@@ -100,7 +96,7 @@ export function fromServerFile(file: ServerProfileFile): ProfileFile {
     name: file.fileName, title: `${file.employeeId} · ${file.submissionId ? '제출 건' : file.fileName}`,
     receivedAt: file.approvedAt ?? file.uploadedAt, rows: [],
     stages: superseded ? stages.map(stage => stage.key === 'graph' ? { ...stage, status: 'skipped' } : stage) : stages,
-    retries: file.autoRetryCount, manualRetries: 0,
+    retries: file.autoRetryCount,
     ...(failedAt ? { failure: { stage: failedAt, reason: file.failure?.message || file.failure?.code
       || (failedAt === 'graph' ? '그래프 반영에 실패했어요.' : '처리하지 못했어요.') } } : {}),
     retryAllowed: failedAt === 'graph' ? file.isActive !== false : Boolean(failedAt) && file.failure?.retryable !== false,

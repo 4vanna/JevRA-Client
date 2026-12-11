@@ -11,7 +11,6 @@ import logo from '../assets/login-logo.png'
 import { readSidebarClosed, saveSidebarClosed } from '../services/preferences'
 import { RevisionNotice } from './RevisionNotice'
 import { useRevisionNotices } from '../hooks/useRevisionNotices'
-import { Toast } from './Feedback'
 import { Icon } from './Icon'
 import { Menu, MenuButton } from './Menu'
 import { ThemeSwitch } from './ThemeSwitch'
@@ -49,19 +48,14 @@ export function Layout() {
   // 사이드바는 스크롤 영역이라 메뉴가 잘리지 않도록 화면 기준(fixed)으로 아바타 오른쪽에 연다.
   const [menu, setMenu] = useState<{ anchor: HTMLButtonElement; left: number; bottom: number } | null>(null)
   const menuOpen = menu !== null
-  const [loggingOut, setLoggingOut] = useState(false)
-  const [logoutError, setLogoutError] = useState(false)
   const revisions = useRevisionNotices(user?.id)
   const revisionCount = revisions.current.length
   useLayoutEffect(() => { mainRef.current?.scrollTo(0, 0) }, [pathname])
   if (!user) return <Navigate to="/login" replace />
 
-  async function signOut() {
-    if (loggingOut) return
-    setLoggingOut(true)
-    try { await logout(); navigate('/login', { replace: true }) }
-    catch { setLogoutError(true) }
-    finally { setLoggingOut(false) }
+  function signOut() {
+    logout()
+    navigate('/login', { replace: true })
   }
 
   function toggle() {
@@ -110,7 +104,7 @@ export function Layout() {
             <Link role="menuitem" to="/me" onClick={() => setMenu(null)}>
               마이페이지{revisionCount > 0 && <span className={styles.menuBadge} aria-label={`보완 요청 ${revisionCount}건`}>{revisionCount}</span>}
             </Link>
-            <MenuButton disabled={loggingOut} onClick={() => void signOut()}>{loggingOut ? '로그아웃 중…' : '로그아웃'}</MenuButton>
+            <MenuButton onClick={signOut}>로그아웃</MenuButton>
           </Menu>}
         </div>
       </aside>
@@ -118,7 +112,6 @@ export function Layout() {
         <Outlet />
       </main>
       <RevisionNotice key={user.id} initial={revisions.initial} arrived={revisions.arrived} onCloseArrived={revisions.clearArrived} />
-      {logoutError && <Toast title="로그아웃하지 못했습니다." onClose={() => setLogoutError(false)} />}
     </div>
   )
 }

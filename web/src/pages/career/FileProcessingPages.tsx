@@ -13,6 +13,7 @@ import { slicePage } from '../../domain/listPage'
 import styles from './Workflow.module.css'
 
 const link = `btn ${styles.link}`
+const DECISION_CHIP: Record<string, string> = { AUTO_CONFIRMED: 'chip-done', REVIEW_REQUIRED: 'chip-review', HR_CONFIRMED: 'chip-hr' }
 const DECISION_LABEL: Record<string, string> = { AUTO_CONFIRMED: '자동 확정', REVIEW_REQUIRED: '검토 필요', HR_CONFIRMED: 'HR 확정', EXCLUDED: '제외' }
 
 // HR 경력 업로드 (#64, JEV-213): md 여러 개를 골라 올리기 전에 검사하고, 통과한 파일만 서버로 보낸다(API-017).
@@ -54,7 +55,7 @@ export function FileValidationPage() {
   return (
     <div className={styles.page}>
       <PageHeader title="경력 업로드" description="구성원의 경력 md 파일을 올리면 바로 정규화를 시작해요. 올리기 전에 형식·용량·중복을 확인해요." actions={<Link className={`${link} btn-primary`} to="/career/extraction">항목 추출 결과 보기 <img src={arrow} alt="" /></Link>} />
-      <Link className={link} to="/hr/processing">← 경력 처리 현황</Link>
+      {hr && <Link className={link} to="/hr/processing">← 경력 처리 현황</Link>}
       <div className={`${styles.reviewLayout} ${styles.batchLayout}`}>
         <section className="card"><h2 className="section-title">올릴 파일</h2>
           {!hr ? <p className={styles.sampleSummary}>경력 파일은 HR만 올릴 수 있어요.</p> : <>
@@ -89,13 +90,15 @@ export function FileValidationPage() {
 }
 
 export function ExtractionPage() {
+  const { user } = useAuth()
+  const hr = user?.role === 'hr'   // 경력 처리 현황·정규화 검토는 HR 화면이라 팀장에게는 링크를 보이지 않는다
   const files = useServiceQuery(getProfileFiles)
   const [params, setParams] = useSearchParams()
   const items = files.data ?? []
   const requested = params.get('fileId')
   const active = requested ?? items[0]?.id ?? ''
   const context = active ? fileContext(active) : ''
-  return <div className={styles.page}>
+  return <div className={`${styles.page} ${styles.fitPage}`}>
     <PageHeader title="프로필 항목 추출 결과" description="원문에서 경력 항목과 출처를 확인합니다." actions={active && <Link className={`${link} btn-primary`} to={`/career/normalization?${context}`}>정규화 결과 보기 <img src={arrow} alt="" /></Link>} />
     {files.loading ? <LoadingState /> : files.error ? <RetryState title="경력 파일을 불러오지 못했습니다." onRetry={files.refresh} />
       : <label className={styles.fileSelect}>경력 파일 <select className="input" value={active} onChange={event => setParams({ fileId: event.target.value })}>
@@ -103,12 +106,12 @@ export function ExtractionPage() {
         {requested && !items.some(file => file.id === requested) && <option value={requested}>파일을 찾을 수 없음</option>}
         {items.map(file => <option key={file.id} value={file.id}>{file.title}</option>)}
       </select></label>}
-    {active && !files.loading && !files.error ? <ExtractionDetail key={active} fileId={active} /> : !files.loading && !files.error && <EmptyState>처리된 경력 파일이 없습니다.</EmptyState>}
-    <Link className={`${link} ${styles.back}`} to={`/hr/processing?${context}`}>← 경력 처리 현황</Link>
+    {active && !files.loading && !files.error ? <ExtractionDetail key={active} fileId={active} hr={hr} /> : !files.loading && !files.error && <EmptyState>처리된 경력 파일이 없습니다.</EmptyState>}
+    {hr && <Link className={`${link} ${styles.back}`} to={`/hr/processing?${context}`}>← 경력 처리 현황</Link>}
   </div>
 }
 
-function ExtractionDetail({ fileId }: { fileId: string }) {
+function ExtractionDetail({ fileId, hr }: { fileId: string; hr: boolean }) {
   const query = useServiceQuery(useCallback(() => getFileExtraction(fileId), [fileId]))
   const [page, setPage] = useState(1)
   if (query.loading) return <LoadingState />
@@ -124,16 +127,21 @@ function ExtractionDetail({ fileId }: { fileId: string }) {
     </section>
     <section className={`card ${styles.extractionPanel}`}><h2 className="section-title">추출된 경력 항목</h2>
       {!rows.length ? <EmptyState>추출된 항목이 없습니다.</EmptyState> : <>
-        <div className={styles.tableArea}><table className="table"><thead><tr><th>원문 행</th><th>경력 항목</th>{decisions && <th>정규화 판정</th>}</tr></thead>
-          <tbody>{visible.map(row => <tr key={row.rowId}><td>{row.line}</td><td>{Object.entries(row.cells).filter(([, value]) => value).map(([key, value]) => <div key={key}><b>{key}</b> · {value}</div>)}</td>
+        <ol className={styles.extractList}>{visible.map(row => {
+          const rowDecisions = decisions?.filter(d => d.sourceRowId === row.rowId) ?? []
+          return <li key={row.rowId} className={styles.extractItem}>
+            <span className={styles.extractLine}>{row.line}행</span>
+            <dl className={styles.extractFields}>{Object.entries(row.cells).filter(([, value]) => value).map(([key, value]) =>
+              <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
             {/* 서버 판정(API-024): 이 행에서 나온 표기 → 표준 항목 */}
-            {decisions && <td>{decisions.filter(d => d.sourceRowId === row.rowId).map(d => <div key={d.decisionId}>
-              "{d.rawText}" → <b>{d.standardName ?? '표준 없음'}</b> <span className="muted">{DECISION_LABEL[d.status] ?? d.status}</span></div>)}</td>}
-          </tr>)}</tbody>
-        </table></div>
+            {rowDecisions.length > 0 && <ul className={styles.decisionList} aria-label="정규화 판정">{rowDecisions.map(d => <li key={d.decisionId}>
+              <span className="muted">{d.rawText}</span> → <b>{d.standardName ?? '표준 없음'}</b>
+              <span className={`chip ${DECISION_CHIP[d.status] ?? ''}`}>{DECISION_LABEL[d.status] ?? d.status}</span></li>)}</ul>}
+          </li>
+        })}</ol>
         <Pager page={current} pages={pages} onPage={setPage}><span>총 {rows.length}개 · {current} / {pages} 페이지</span></Pager>
       </>}
-      <Link className={link} to={`/hr/review?${fileContext(fileId)}&status=pending`}>정규화 검토로</Link>
+      {hr && <Link className={link} to={`/hr/review?${fileContext(fileId)}&status=pending`}>정규화 검토로</Link>}
     </section>
   </div>
 }

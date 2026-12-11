@@ -7,12 +7,13 @@ export type CareerStatus = 'pending' | 'revision' | 'approved'
 export type CareerDraft = { entries: CareerEntries; revisionId?: string; importInfo?: { name: string; size: number } }
 export type CareerImportResult = { entries: CareerEntries; importInfo: { name: string; size: number } }
 type RowRef = { group: Section; id: string }
+type CareerRow = NonNullable<CareerEntries[Section]>[number]
 
 export type StageKey = 'normalize' | 'hrReview' | 'store' | 'graph'
 export type StageStatus = 'waiting' | 'running' | 'done' | 'failed' | 'skipped'
 /** HR 전송(최종 승인) 이후 정규화 → HR 정규화 검토 → DB 저장 → 그래프 반영 단계별 상태 */
 export type Processing = { stages: Record<StageKey, StageStatus>; failure?: { stage: StageKey; reason: string }; retries: number
-  retryAllowed?: boolean; manualRetries?: number; lastAttemptAt?: string }
+  retryAllowed?: boolean }
 
 type SubmissionMeta = {
   template?: boolean; importInfo?: CareerDraft['importInfo']; id: string; createdAt: string | null
@@ -20,32 +21,20 @@ type SubmissionMeta = {
   markdown?: string
   /** 12/1 이전 형식의 행 단위 삭제 요청. 새 제출은 md 전체를 보내므로 만들지 않는다. */
   deletedRows?: RowRef[]
-  status?: CareerStatus; normalized?: CareerEntries
+  status?: CareerStatus
   /** 이전 형식의 검토 의견. 보완 요청 사유가 없을 때만 대신 보여준다. */
   note?: string
   revisionReason?: string; revisionAt?: string; revisionSeen?: boolean
   levelReason?: string; approvedAt?: string; approvedBy?: string; processing?: Processing
 }
-type DirectSubmission = SubmissionMeta & { kind: 'direct'; entries: CareerEntries }
-type FileSubmission = SubmissionMeta & { kind: 'file'; name: string; size: number; extracted?: CareerEntries }
-export type Submission = DirectSubmission | FileSubmission
+export type Submission = SubmissionMeta & { entries: CareerEntries }
 
 export const careerStatusLabels: Record<CareerStatus, string> = { pending: '승인 대기', revision: '보완 요청', approved: '승인 완료' }
-export const stageKeys: StageKey[] = ['normalize', 'hrReview', 'store', 'graph']
-export const stageLabels: Record<StageKey, string> = { normalize: '정규화', hrReview: 'HR 정규화 검토', store: 'DB 저장', graph: '그래프 반영' }
 export const stageStatusLabels: Record<StageStatus, string> = { waiting: '대기', running: '처리 중', done: '완료', failed: '실패', skipped: '해당 없음' }
 export const statusOf = (item: Submission): CareerStatus => item.status ?? 'pending'
 export const revisionReasonOf = (item: Submission) => item.revisionReason ?? item.note ?? ''
 /** 모든 처리 단계가 끝나 등록 경력에 반영됐는지 */
 export const isApplied = (item: Submission) => item.processing?.stages.graph === 'done'
-
-export type ProcessingState = 'running' | 'hrReview' | 'failed' | 'applied'
-export const processingStateLabels: Record<ProcessingState, string> = { running: '처리 중', hrReview: 'HR 검토 대기', failed: '실패', applied: '반영 완료' }
-export function processingState({ stages }: Processing): ProcessingState {
-  if (stageKeys.some(key => stages[key] === 'failed')) return 'failed'
-  if (stages.graph === 'done') return 'applied'
-  return stages.hrReview === 'running' ? 'hrReview' : 'running'
-}
 
 export type DiffRow = { kind: 'added' | 'deleted' | 'same'; id: string; values: Record<string, string>; levelFrom?: string }
 export type SubmissionDiff = { first: boolean; groups: { group: Section; rows: DiffRow[] }[]; added: number; deleted: number; levelChanges: number }
@@ -140,12 +129,8 @@ export function submissionDiff(item: Submission, registered: CareerEntries = {},
   }
   return result
 }
-export const submissionEntries = (item: Submission) => item.kind === 'direct' ? item.entries : item.extracted ?? {}
+export const submissionEntries = (item: Submission) => item.entries
 export const hasCareerRows = (entries: CareerEntries) => Object.values(entries).some(rows => rows?.length)
-export const submissionTitle = (item: Submission) => item.kind === 'file' ? item.name
-  : item.markdown !== undefined ? item.importInfo?.name ?? '경력 입력'
-  : item.entries.projects?.[0]?.values['프로젝트명']
-    || (!hasCareerRows(item.entries) && item.deletedRows?.length ? '등록 경력 삭제 요청' : '경력 직접 입력')
 
 /** unlinked: 계정에 팀원 번호가 연결되지 않아 경력을 제출할 수 없다(HR·PM 계정 등). */
 export type CareerRecord = { entries: CareerEntries; submissions: Submission[]; registered?: CareerEntries; unlinked?: boolean }
@@ -169,23 +154,6 @@ export function latestCareerEntries(record: CareerRecord): CareerEntries {
   if (current) return structuredClone(submissionEntries(current))
   const markdown = approvedMarkdown(record)
   return markdown ? parseCareerTemplate(markdown) : {}
-}
-
-type CareerRow = NonNullable<CareerEntries[Section]>[number]
-/** values가 null이면 저장된 어떤 경력에서도 삭제 대상 행을 찾지 못한 경우다. */
-export type DeletionTarget = { group: Section; id: string; values: CareerRow['values'] | null }
-
-/**
- * 제출의 삭제 요청을 기존 경력 내용과 연결한다. 승인 전에는 현재 등록 경력에서 찾고,
- * 이미 반영되어 등록 경력에서 빠진 행은 다른 제출에 남은 스냅샷·원본에서 찾는다.
- */
-export function deletionTargets(item: Submission, record: CareerRecord): DeletionTarget[] {
-  const others = record.submissions.filter(other => other.id !== item.id)
-  const sources = [record.registered ?? {}, ...others.map(other => other.normalized ?? {}), ...others.map(submissionEntries)]
-  return (item.deletedRows ?? []).map(({ group, id }) => ({
-    group, id,
-    values: sources.map(entries => entries[group]?.find(row => row.id === id)).find(Boolean)?.values ?? null,
-  }))
 }
 
 /** 현재 등록 경력의 보유기술을 기준으로 하고, 이전 형식의 전문성·보유 기술도 함께 표시한다. */

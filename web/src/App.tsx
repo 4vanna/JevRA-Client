@@ -15,13 +15,16 @@ import { FileValidationPage, ExtractionPage } from './pages/career/FileProcessin
 import { ManagerReviewPage } from './pages/career/ManagerPages'
 import { MyProfilePage, SubmissionPage } from './pages/MyProfilePage'
 import type { UserRole } from './types'
+import { ROLE_HOME } from './domain/users'
 import { setPendingPath, watchLinks } from './services/deepLink'
 
 const CareerUploadPage = lazy(() => import('./pages/career/CareerUploadPage').then(module => ({ default: module.CareerUploadPage })))
 
 function RequireRole({ roles }: { roles: UserRole[] }) {
   const { user } = useAuth()
-  if (!user || !roles.includes(user.role)) return <Navigate to="/login" replace />
+  if (!user) return <Navigate to="/login" replace />
+  // 로그인했지만 권한이 없는 화면(다른 역할의 링크·알림 등)은 내 첫 화면으로 보낸다
+  if (!roles.includes(user.role)) return <Navigate to={ROLE_HOME[user.role]} replace />
   return <Outlet />
 }
 
@@ -32,7 +35,6 @@ const router = createHashRouter(createRoutesFromElements(
   <Route element={<Layout />}>
     <Route path="/me" element={<MyProfilePage />} />
     <Route path="/me/submissions/:id" element={<SubmissionPage />} />
-    <Route path="/me/submissions/:id/saved" element={<SubmissionPage saved />} />
     <Route element={<RequireRole roles={['hr']} />}>
       <Route path="/hr"            element={<HrDashboardPage />} />
       <Route path="/hr/processing" element={<CareerProcessingPage />} />
