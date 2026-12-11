@@ -9,6 +9,7 @@ COPY web/package.json web/package-lock.json ./
 RUN npm ci
 
 COPY web/ ./
+ARG VITE_API_BASE_URL
 RUN npm run build
 
 FROM nginx:stable-alpine
