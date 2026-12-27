@@ -302,7 +302,7 @@ function fakeServer() {
     if (pathname === '/api/v1/auth/login') {
       return data.password === 'right' ? json(200, server.issue()) : problem(401, '이메일 또는 비밀번호가 올바르지 않습니다.')
     }
-    if (pathname === '/api/v1/auth/slack/config') return json(200, server.slackConfig ?? { enabled: true, clientId: '123.456', teamId: 'T089ENT4A2D' })
+    if (pathname === '/api/v1/auth/slack/config') return json(200, server.slackConfig ?? { enabled: true, clientId: '123.456', teamId: 'T01EXAMPLE' })
     if (pathname === '/api/v1/auth/slack') {
       return data.code === 'good' ? json(200, server.issue()) : problem(403, 'HR이 등록하지 않은 이메일입니다.')
     }
@@ -838,15 +838,15 @@ test('Slack login: config hides the button when off, authorize URL carries state
   const server = fakeServer()
   const { auth, store } = app(server)
   const config = await auth.getSlackConfig()
-  assert.deepEqual({ ...config }, { enabled: true, clientId: '123.456', teamId: 'T089ENT4A2D' })
+  assert.deepEqual({ ...config }, { enabled: true, clientId: '123.456', teamId: 'T01EXAMPLE' })
   server.slackConfig = { enabled: false, clientId: null, teamId: null }
   assert.equal(await auth.getSlackConfig(), null)
 
-  const redirect = 'https://p3-4.skala-ai.com/auth/slack/callback'
+  const redirect = 'https://api.example.com/auth/slack/callback'
   const url = new URL(auth.slackAuthorizeUrl(config, redirect))
   assert.equal(url.origin + url.pathname, 'https://slack.com/openid/connect/authorize')
   const q = Object.fromEntries(url.searchParams)
-  assert.deepEqual([q.response_type, q.scope, q.client_id, q.redirect_uri, q.team], ['code', 'openid email profile', '123.456', redirect, 'T089ENT4A2D'])
+  assert.deepEqual([q.response_type, q.scope, q.client_id, q.redirect_uri, q.team], ['code', 'openid email profile', '123.456', redirect, 'T01EXAMPLE'])
   assert.ok(q.state && q.nonce && q.state !== q.nonce)
 
   // 요청 A(q) 뒤에 B(again)를 시작한 상태. A의 콜백이 늦게 오거나 state 가 다르면 서버에 보내지 않고, B는 그대로 남는다

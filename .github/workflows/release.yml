@@ -118,7 +118,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # 서버 주소는 빌드할 때 정해진다. 지정하지 않으면 배포 서버(https://p3-4.skala-ai.com)를 쓴다.
+      # 서버 주소는 빌드할 때 정해진다. 지정하지 않으면 기본 배포 주소(https://api.example.com)를 쓴다.
       - name: Build web bundle
         run: npm run build
 
