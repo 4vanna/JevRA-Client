@@ -13,7 +13,7 @@ test('딥링크: Slack 로그인 콜백과 화면 열기 주소만 받는다', (
   assert.deepEqual(parseDeepLink('jevra://open/hr?x=1#y'), { kind: 'open', path: '/hr' })
 
   for (const bad of [
-    'https://p3-4.skala-ai.com/auth/slack/callback?code=x', 'jevra://evil/slack/callback?code=x', 'jevra://auth/other',
+    'https://api.example.com/auth/slack/callback?code=x', 'jevra://evil/slack/callback?code=x', 'jevra://auth/other',
     'jevra://open', 'jevra://open/', 'jevra://open/..', 'jevra://open//evil.com', 'jevra://open/%2F%2Fevil',
     'jevra://open/javascript:alert(1)', 'jevra://open/hr review', 'JEVRA://open/hr'.replace('JEVRA', 'http'), `jevra://open/${'a'.repeat(5000)}`,
     'not a url', 42, null,

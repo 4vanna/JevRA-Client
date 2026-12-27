@@ -26,8 +26,8 @@ Electron 창이 자동으로 열립니다.
 
 ### 데이터와 요구사항 기준
 
-- [요구사항정의서 v3.0](https://jevra.atlassian.net/wiki/spaces/4/pages/5701637)
-- [데이터 정리 v3.0](https://jevra.atlassian.net/wiki/spaces/4/pages/12058626/v+3.0)
+- 요구사항정의서 v3.0
+- 데이터 정리 v3.0
 - [두 문서와 현재 코드의 차이·수정 목록](model.md)
 
 2026-11-23 기존 샘플 JSON·가상 사용자·표준 예제 행·기본 제출·고정 추출/검색/추천 결과를 삭제했습니다. 목록과 그래프는 빈 상태이며 새 샘플은 아직 넣지 않았습니다. 역할별 로그인은 화면 확인용으로 유지합니다.
@@ -249,6 +249,6 @@ Docker 빌드는 Nginx로 웹 번들(`dist/`)만 서빙합니다. Electron 바�
 
 | 변수 | 기본값 | 용도 |
 |---|---|---|
-| VITE_API_BASE_URL | 개발 `http://localhost:8080`, 빌드 `https://p3-4.skala-ai.com` | 서버 주소 (빌드할 때 정해짐) |
+| VITE_API_BASE_URL | 개발 `http://localhost:8080`, 빌드 `https://api.example.com` | 서버 주소 (빌드할 때 정해짐) |
 
 서버는 허용한 출처(`app://jevra`, `http://localhost:5173`)의 호출만 받습니다. 다른 주소로 화면을 띄우면 서버의 `CORS_ALLOWED_ORIGINS`에 추가해야 합니다.

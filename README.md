@@ -231,7 +231,7 @@ VITE_API_BASE_URL=http://localhost:8080
 
 | 변수 | 기본값 | 용도 |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | 개발: `http://localhost:8080` / 빌드: `https://p3-4.skala-ai.com` | API 서버 주소 |
+| `VITE_API_BASE_URL` | 개발: `http://localhost:8080` / 빌드: `https://api.example.com` | API 서버 주소 |
 
 ### 빌드·검증·패키징
 
