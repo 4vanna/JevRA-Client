@@ -11,7 +11,7 @@
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)](https://www.electronjs.org/)
 
-[📂 프론트엔드](https://github.com/4vanna/JevRA-Client) · [📘 개발·검증 기록](docs/development.md)
+[📂 프론트엔드](https://github.com/4vanna/JevRA-Client) · [⚙️ 백엔드](https://github.com/4vanna/JevRA-Server) · [🤖 AI](https://github.com/4vanna/JevRA-AI) · [📘 개발·검증 기록](docs/development.md)
 
 <!-- 대표 배너, 발표 자료, Figma 링크는 자료 확보 후 추가합니다. -->
 
